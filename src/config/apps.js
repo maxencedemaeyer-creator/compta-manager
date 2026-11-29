@@ -1,4 +1,4 @@
-import { Activity, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -114,6 +114,15 @@ export const APPS = [
     icon: Scissors,
     couleur: 'from-pink-300 via-pink-400 to-rose-500',
     profils: ['julie'],
+  },
+  {
+    id: 'todo',
+    to: '/maxence/todo',
+    nom: 'À faire',
+    description: 'La to-do list de Maxence et Julie',
+    icon: ListChecks,
+    couleur: 'from-green-400 via-emerald-400 to-pink-400',
+    pourTous: true,
   },
   {
     id: 'requetes',
