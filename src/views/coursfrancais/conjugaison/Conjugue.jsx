@@ -41,9 +41,9 @@ function Exercice({ ex, dernier, onFini }) {
   return (
     <Ecran>
       <p className="text-center text-white/60 text-base sm:text-lg">Conjugue le verbe au présent de l’indicatif</p>
-      <p className="cj-mot mt-1 text-center text-4xl sm:text-6xl font-bold text-amber-300">{verbe.inf}</p>
+      <p className="cj-mot mt-1 text-center text-[clamp(1.8rem,6vh,3.5rem)] leading-tight font-bold text-amber-300">{verbe.inf}</p>
 
-      <div className="mt-6 grid gap-2 sm:gap-2.5 max-w-xl mx-auto">
+      <div className="mt-3 grid sm:grid-cols-2 gap-2 max-w-3xl mx-auto">
         {PRONOMS.map((p, i) => {
           const d = decoupe(verbe, i)
           return (
@@ -51,13 +51,13 @@ function Exercice({ ex, dernier, onFini }) {
               key={i}
               type="button"
               onClick={() => toucherLigne(i)}
-              className={`flex items-center gap-4 rounded-2xl border-[3px] px-4 sm:px-6 py-2.5 text-left transition-all ${ligneKo === i ? 'cj-tremble border-rose-400 bg-rose-500/15' : placees[i] ? 'border-green-400/60 bg-green-400/10' : choix !== null ? 'border-dashed border-cyan-300/70 hover:bg-cyan-300/15' : 'border-dashed border-white/25'}`}
+              className={`flex items-center gap-4 rounded-2xl border-[3px] px-3 sm:px-4 py-1.5 text-left transition-all ${ligneKo === i ? 'cj-tremble border-rose-400 bg-rose-500/15' : placees[i] ? 'border-green-400/60 bg-green-400/10' : choix !== null ? 'border-dashed border-cyan-300/70 hover:bg-cyan-300/15' : 'border-dashed border-white/25'}`}
             >
-              <span className="cj-mot w-28 sm:w-36 shrink-0 text-2xl sm:text-4xl text-white/80 font-semibold text-right">{pronomLigne(verbe, i, PRONOMS)}</span>
+              <span className="cj-mot w-24 sm:w-28 shrink-0 text-[clamp(1.2rem,3.8vh,2rem)] text-white/80 font-semibold text-right">{pronomLigne(verbe, i, PRONOMS)}</span>
               {placees[i] ? (
-                <span className="cj-pop text-2xl sm:text-4xl">{d ? <Mot radical={d.radical} terminaison={d.terminaison} /> : <span className="cj-mot font-semibold text-green-200">{verbe.formes[i]}</span>}</span>
+                <span className="cj-pop text-[clamp(1.2rem,3.8vh,2rem)]">{d ? <Mot radical={d.radical} terminaison={d.terminaison} /> : <span className="cj-mot font-semibold text-green-200">{verbe.formes[i]}</span>}</span>
               ) : (
-                <span className="text-2xl sm:text-4xl text-white/25">…</span>
+                <span className="text-[clamp(1.2rem,3.8vh,2rem)] text-white/25">…</span>
               )}
             </button>
           )
@@ -66,15 +66,15 @@ function Exercice({ ex, dernier, onFini }) {
 
       {!fini && (
         <>
-          <p className="mt-6 text-center text-white/60">{choix === null ? 'Touche une étiquette…' : '… puis touche la ligne du bon pronom.'}</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-3">
+          <p className="mt-3 text-center text-white/60">{choix === null ? 'Touche une étiquette…' : '… puis touche la ligne du bon pronom.'}</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
             {restantes.map((t) => (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setChoix(t.id === choix ? null : t.id)}
+                onClick={() => { setInvite(false); setChoix(t.id === choix ? null : t.id) }}
                 aria-pressed={t.id === choix}
-                className={`cj-mot rounded-2xl px-5 py-2.5 text-2xl sm:text-3xl font-semibold border-[3px] transition-all ${t.id === choix ? 'bg-amber-300 border-amber-300 text-slate-900 scale-110 -rotate-2' : 'bg-white/10 border-white/30 hover:bg-white/20 hover:-translate-y-1'}`}
+                className={`cj-mot rounded-2xl px-4 py-1.5 text-[clamp(1.2rem,3.8vh,2rem)] font-semibold border-[3px] transition-all ${t.id === choix ? 'bg-amber-300 border-amber-300 text-slate-900 scale-110 -rotate-2' : 'bg-white/10 border-white/30 hover:bg-white/20 hover:-translate-y-1'}`}
               >
                 {t.forme}
               </button>
@@ -83,7 +83,7 @@ function Exercice({ ex, dernier, onFini }) {
         </>
       )}
 
-      <div className="mt-6 space-y-4 min-h-[4rem]">
+      <div className="mt-3 space-y-3 min-h-[3rem]">
         {invite && !fini && <Bulle>Choisis d’abord une étiquette, puis touche la ligne où elle va.</Bulle>}
         {ligneKo !== null && <Bulle ton="ko">Cette forme ne va pas avec ce pronom. Regarde la terminaison !</Bulle>}
         {fini && (

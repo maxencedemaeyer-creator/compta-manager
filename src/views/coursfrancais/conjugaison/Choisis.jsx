@@ -26,14 +26,14 @@ function Exercice({ ex, dernier, onFini }) {
       <p className="text-center text-white/60 text-base sm:text-lg">
         Verbe : <strong className="text-amber-200 text-xl sm:text-2xl">{ex.verbe.inf}</strong> · présent de l’indicatif
       </p>
-      <p className="cj-mot mt-6 text-center text-3xl sm:text-5xl leading-snug sm:leading-snug font-semibold">
+      <p className="cj-mot mt-3 text-center text-[clamp(1.6rem,6vh,3.2rem)] leading-tight font-semibold">
         <span className={aide ? 'rounded-xl px-2 py-0.5 bg-cyan-400/25 underline decoration-cyan-300 decoration-4 underline-offset-8' : ''}>{phrase.avant}</span>
         {phrase.elide ? '' : ' '}
         <span className={`inline-block min-w-[3.5em] rounded-xl px-3 mx-1 ${ok ? 'cj-pop bg-green-400/25 text-green-200' : 'border-b-4 border-dashed border-white/50 text-transparent'}`}>{ok ? ex.bonne : '…'}</span>{' '}
         {phrase.apres}
       </p>
 
-      <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+      <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {ex.options.map((o) => {
           const faux = fausses.includes(o)
           const bon = ok && o === ex.bonne
@@ -43,7 +43,7 @@ function Exercice({ ex, dernier, onFini }) {
               type="button"
               onClick={() => choisir(o)}
               disabled={faux || ok}
-              className={`cj-mot rounded-2xl border-[3px] px-4 py-4 text-2xl sm:text-4xl font-semibold transition-all ${
+              className={`cj-mot rounded-2xl border-[3px] px-4 py-2.5 text-[clamp(1.4rem,4.5vh,2.5rem)] font-semibold transition-all ${
                 bon ? 'cj-pop border-green-400 bg-green-400/25 text-green-100' : faux ? 'cj-tremble border-rose-400/60 bg-rose-500/15 text-rose-200/60 line-through' : ok ? 'border-white/10 text-white/30' : 'border-white/30 bg-white/5 hover:bg-white/15 hover:-translate-y-1'
               }`}
             >
@@ -53,7 +53,7 @@ function Exercice({ ex, dernier, onFini }) {
         })}
       </div>
 
-      <div className="mt-6 space-y-4 min-h-[5rem]">
+      <div className="mt-4 space-y-3 min-h-[5rem]">
         {fausses.length > 0 && !ok && <Bulle ton="ko">Pas tout à fait. Cherche le <strong>sujet</strong> (il est souligné) : à quelle personne est-il ?</Bulle>}
         {ok && (
           <>

@@ -153,8 +153,8 @@ function Cadre({ children, retour, titre }) {
           <span key={i} className="cj-etoile rounded-full" style={{ left: `${e.x}%`, top: '100%', width: `${e.t * 4}px`, height: `${e.t * 4}px`, background: e.c, animationDuration: `${e.d}s`, animationDelay: `-${e.r}s` }} />
         ))}
       </div>
-      <div className="relative max-w-5xl mx-auto px-4 sm:px-8 pt-4 pb-14">
-        <div className="flex items-center gap-3 mb-5">
+      <div className="relative max-w-5xl mx-auto px-4 sm:px-8 pt-3 pb-6">
+        <div className="flex items-center gap-3 mb-3">
           <Link to={retour} className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 text-white/90 px-4 py-2.5 text-sm sm:text-base font-semibold transition-colors">
             <ArrowLeft size={18} /> Retour
           </Link>
@@ -235,7 +235,7 @@ function Volet({ actuel, groupes, setGroupes }) {
   const { Composant } = actuel
   return (
     <Cadre retour={BASE} titre={`MISSION PRÉSENT · ${actuel.nom.toUpperCase()}`}>
-      <nav className="flex flex-wrap items-center gap-2 mb-6" aria-label="Volets du jeu">
+      <nav className="flex flex-wrap items-center gap-2 mb-3" aria-label="Volets du jeu">
         {VOLETS.map((v) => {
           const Icone = v.icone
           const sur = v.id === actuel.id

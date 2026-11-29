@@ -130,7 +130,7 @@ export function FinDeManche({ reussis, total, onRejouer }) {
   const titre = parfait ? 'Mission parfaite !' : bien ? 'Bravo, astronaute !' : 'Mission à retenter'
   const sous = parfait ? 'Tu conjugues comme un pro de l’espace.' : bien ? 'Encore une mission pour atteindre la perfection ?' : 'Chaque astronaute s’entraîne : relance une mission !'
   return (
-    <div className="relative overflow-hidden cj-papier rounded-3xl shadow-2xl text-slate-800 text-center px-6 py-10 sm:py-14 cj-pop">
+    <div className="relative overflow-hidden cj-papier rounded-3xl shadow-2xl text-slate-800 text-center px-6 py-8 sm:py-10 cj-pop">
       {parfait &&
         Array.from({ length: 16 }).map((_, i) => (
           <span key={i} className="cj-confetti text-2xl" style={{ left: `${(i * 6.4) % 96}%`, animationDelay: `${(i % 6) * 0.25}s` }} aria-hidden="true">
@@ -140,7 +140,7 @@ export function FinDeManche({ reussis, total, onRejouer }) {
       <div className="text-6xl sm:text-7xl cj-flotte" aria-hidden="true">
         {parfait ? '🏆' : bien ? '🚀' : '🛰️'}
       </div>
-      <h2 className="cj-mot mt-4 text-3xl sm:text-5xl font-bold text-indigo-950">{titre}</h2>
+      <h2 className="cj-mot mt-4 text-3xl sm:text-4xl font-bold text-indigo-950">{titre}</h2>
       <p className="mt-3 text-xl sm:text-2xl text-slate-600">
         <strong className="text-indigo-700">{reussis}</strong> sur {total} du premier coup
       </p>
@@ -158,12 +158,12 @@ export function Bulle({ ton = 'info', children }) {
     ko: 'bg-rose-100 text-rose-900 border-rose-300',
     info: 'bg-indigo-50 text-indigo-900 border-indigo-200',
   }
-  return <div className={`cj-apparait rounded-2xl border-2 px-4 py-3 text-base sm:text-xl ${styles[ton]}`}>{children}</div>
+  return <div className={`cj-apparait rounded-2xl border-2 px-4 py-2 text-base sm:text-lg ${styles[ton]}`}>{children}</div>
 }
 
 export function BoutonSuivant({ onClick, dernier }) {
   return (
-    <button type="button" onClick={onClick} autoFocus className="cj-pop inline-flex items-center gap-2 rounded-full bg-amber-300 hover:bg-amber-200 text-slate-900 text-lg sm:text-xl font-bold px-7 py-3 shadow-lg transition-colors">
+    <button type="button" onClick={onClick} autoFocus className="cj-pop inline-flex items-center gap-2 rounded-full bg-amber-300 hover:bg-amber-200 text-slate-900 text-lg sm:text-xl font-bold px-7 py-2 shadow-lg transition-colors">
       {dernier ? 'Terminer' : 'Suivant'} →
     </button>
   )
@@ -171,5 +171,5 @@ export function BoutonSuivant({ onClick, dernier }) {
 
 // Cadre sombre d'un exercice
 export function Ecran({ children }) {
-  return <div className="rounded-3xl bg-white/[0.07] border border-white/15 shadow-2xl px-5 sm:px-10 py-7 sm:py-10">{children}</div>
+  return <div className="rounded-3xl bg-white/[0.07] border border-white/15 shadow-2xl px-4 sm:px-8 py-4 sm:py-5">{children}</div>
 }

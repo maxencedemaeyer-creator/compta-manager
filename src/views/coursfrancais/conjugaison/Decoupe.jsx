@@ -25,7 +25,7 @@ function Exercice({ ex, dernier, onFini }) {
       <p className="text-center text-white/60 text-base sm:text-lg">
         Touche la <strong className="text-amber-300">première lettre de la terminaison</strong>
       </p>
-      <div className={`mt-7 flex flex-wrap items-end justify-center gap-y-3 ${pronom.endsWith('’') ? 'gap-x-0' : 'gap-x-4'}`}>
+      <div className={`mt-4 flex flex-wrap items-end justify-center gap-y-3 ${pronom.endsWith('’') ? 'gap-x-0' : 'gap-x-4'}`}>
         <span className="cj-mot text-3xl sm:text-5xl text-white/70 font-semibold pb-1.5">{pronom}</span>
         <div className="flex items-end" role="group" aria-label={`Lettres du verbe ${ex.forme}`}>
           {lettres.map((l, k) => {
@@ -37,7 +37,7 @@ function Exercice({ ex, dernier, onFini }) {
                 key={k}
                 type="button"
                 onClick={() => toucher(k)}
-                className={`cj-mot w-[1.15em] sm:w-[1.2em] py-1.5 text-4xl sm:text-6xl font-semibold rounded-lg transition-all ${aide ? 'cj-brille' : ''} ${erreurs.includes(k) ? 'cj-tremble bg-rose-500/30 text-rose-200' : ''} ${
+                className={`cj-mot w-[1.15em] sm:w-[1.2em] py-1 text-[clamp(2rem,9vh,4.5rem)] font-semibold rounded-lg transition-all ${aide ? 'cj-brille' : ''} ${erreurs.includes(k) ? 'cj-tremble bg-rose-500/30 text-rose-200' : ''} ${
                   ok ? '' : 'hover:bg-white/15 hover:-translate-y-1'
                 } ${terminaison ? 'text-amber-300 underline decoration-4 underline-offset-8 bg-amber-300/10' : radical ? 'text-sky-300' : erreurs.includes(k) ? '' : 'text-white'}`}
                 style={ok && k === coupe ? { marginLeft: '.25em' } : undefined}
@@ -52,7 +52,7 @@ function Exercice({ ex, dernier, onFini }) {
         verbe : <strong className="text-amber-200">{ex.verbe.inf}</strong>
       </p>
 
-      <div className="mt-6 space-y-4 min-h-[5rem]">
+      <div className="mt-4 space-y-3 min-h-[5rem]">
         {erreurs.length > 0 && !ok && (
           <Bulle ton="ko">
             {erreurs.length >= 2 ? 'Regarde la lettre qui brille.' : 'Pas ici. La terminaison, c’est la fin du verbe : elle change quand le sujet change.'}
@@ -72,7 +72,7 @@ function Exercice({ ex, dernier, onFini }) {
           </>
         )}
       </div>
-      <div className="mt-4">
+      <div className="mt-2">
         <Legende />
       </div>
     </Ecran>
