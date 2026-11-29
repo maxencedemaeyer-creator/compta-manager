@@ -1,14 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, CalendarCheck, CalendarDays, Check, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, Camera, Check, ChevronDown, ExternalLink, FileText, Link2, Paperclip, Plus, Trash2, X } from 'lucide-react'
 import Modal from '../../components/ui/Modal.jsx'
 import { trouverProfil } from '../../config/profils.js'
-import { useTodo } from './useTodo.js'
+import { usePieces, useTodo } from './useTodo.js'
+import { hoteDe, normaliserLien, preparerFichier, tailleLisible } from './piecesUtils.js'
 import {
   QUI,
   aujourdhui,
   correspond,
-  dateCourte,
   etatFenetre,
   etiquetteEcheance,
   messageBravo,
@@ -85,8 +85,73 @@ function Confettis({ rafale }) {
   )
 }
 
+// ---------- Pièces jointes : vignette et aperçu ----------
+function Vignette({ piece, onOuvrir, onRetirer }) {
+  return (
+    <li className="relative">
+      <button
+        type="button"
+        onClick={() => onOuvrir(piece)}
+        className="flex h-20 w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-slate-200"
+        title={piece.nom}
+      >
+        {piece.estImage ? (
+          <img src={piece.data} alt={piece.nom} className="h-full w-full object-cover" />
+        ) : (
+          <>
+            <FileText size={24} className="text-slate-400" />
+            <span className="mt-1 w-full truncate px-1.5 text-[10px] text-slate-500">{piece.nom}</span>
+          </>
+        )}
+      </button>
+      <button
+        type="button"
+        onClick={onRetirer}
+        aria-label="Retirer"
+        className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-white shadow"
+      >
+        <X size={13} />
+      </button>
+    </li>
+  )
+}
+
+function Apercu({ piece, onFermer }) {
+  return (
+    <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/85 p-4" onClick={onFermer}>
+      <button type="button" onClick={onFermer} aria-label="Fermer" className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white">
+        <X size={22} />
+      </button>
+      {piece.estImage ? (
+        <img src={piece.data} alt={piece.nom} className="max-h-[80dvh] max-w-full rounded-xl object-contain" onClick={(e) => e.stopPropagation()} />
+      ) : (
+        <div className="rounded-2xl bg-white p-6 text-center" onClick={(e) => e.stopPropagation()}>
+          <FileText size={40} className="mx-auto text-slate-400" />
+          <p className="mt-2 font-semibold text-slate-700 break-all">{piece.nom}</p>
+          <p className="text-xs text-slate-400">{tailleLisible(piece.taille || 0)}</p>
+        </div>
+      )}
+      <a
+        href={piece.data}
+        download={piece.nom}
+        onClick={(e) => e.stopPropagation()}
+        className="mt-4 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-800"
+      >
+        Télécharger
+      </a>
+    </div>
+  )
+}
+
 // ---------- Formulaire ----------
 function Formulaire({ initial, profilId, onEnregistrer, onAnnuler }) {
+  const { pieces: existantes } = usePieces(initial?.id)
+  const [liens, setLiens] = useState(initial?.liens || [])
+  const [lienSaisi, setLienSaisi] = useState('')
+  const [ajoutees, setAjoutees] = useState([]) // pièces préparées, pas encore enregistrées
+  const [retirees, setRetirees] = useState([]) // ids de pièces déjà enregistrées à supprimer
+  const [lecture, setLecture] = useState(false)
+  const [apercu, setApercu] = useState(null)
   const [titre, setTitre] = useState(initial?.titre || '')
   const [description, setDescription] = useState(initial?.description || '')
   const [qui, setQui] = useState(initial?.qui || (profilId === 'julie' ? 'julie' : profilId === 'maxence' ? 'maxence' : 'les-deux'))
@@ -97,8 +162,47 @@ function Formulaire({ initial, profilId, onEnregistrer, onAnnuler }) {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
 
+  function ajouterLien() {
+    if (!lienSaisi.trim()) return true
+    const url = normaliserLien(lienSaisi)
+    if (!url) {
+      setErreur('Ce lien ne ressemble pas à une adresse web (ex. monsite.be/page).')
+      return false
+    }
+    setErreur('')
+    if (!liens.some((l) => l.url === url)) setLiens((l) => [...l, { url }])
+    setLienSaisi('')
+    return true
+  }
+
+  async function choisirFichiers(e) {
+    const fichiers = [...(e.target.files || [])]
+    e.target.value = ''
+    if (!fichiers.length) return
+    setLecture(true)
+    setErreur('')
+    try {
+      const pretes = []
+      for (const f of fichiers) pretes.push({ ...(await preparerFichier(f)), cle: `${Date.now()}-${Math.random()}` })
+      setAjoutees((a) => [...a, ...pretes])
+    } catch (err) {
+      setErreur(err.message || 'Impossible d’ajouter ce fichier.')
+    }
+    setLecture(false)
+  }
+
+  // Lien tapé mais pas encore validé avec « + » : on le prend aussi
+  function liensFinaux() {
+    const url = normaliserLien(lienSaisi)
+    return url && !liens.some((l) => l.url === url) ? [...liens, { url }] : liens
+  }
+
   async function envoyer(e) {
     e.preventDefault()
+    if (lienSaisi.trim() && !normaliserLien(lienSaisi)) {
+      setErreur('Ce lien ne ressemble pas à une adresse web (ex. monsite.be/page).')
+      return
+    }
     if (!titre.trim()) {
       setErreur('Donne un nom à la tâche.')
       return
@@ -118,7 +222,8 @@ function Formulaire({ initial, profilId, onEnregistrer, onAnnuler }) {
         rdv,
         rdvDebut: rdv ? rdvDebut : '',
         rdvFin: rdv ? rdvFin || rdvDebut : '',
-      })
+        liens: liensFinaux(),
+      }, { ajoutees, retirees })
     } catch (err) {
       setErreur(err.message || 'La tâche n’a pas pu être enregistrée.')
       setEnvoi(false)
@@ -204,6 +309,76 @@ function Formulaire({ initial, profilId, onEnregistrer, onAnnuler }) {
         )}
       </div>
 
+      {/* Liens et pièces jointes */}
+      <div className="rounded-2xl bg-slate-50 p-3.5 space-y-4">
+        <div>
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-2">
+            <Link2 size={16} className="text-sky-500" /> Liens
+          </span>
+          {liens.length > 0 && (
+            <ul className="mb-2 space-y-1.5">
+              {liens.map((l) => (
+                <li key={l.url} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-200">
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-sky-600 hover:underline">
+                    {hoteDe(l.url)}
+                  </a>
+                  <button type="button" aria-label="Retirer le lien" onClick={() => setLiens((x) => x.filter((y) => y.url !== l.url))} className="text-slate-400 hover:text-red-500">
+                    <X size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex gap-2">
+            <input
+              className={champClass}
+              value={lienSaisi}
+              onChange={(e) => setLienSaisi(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  ajouterLien()
+                }
+              }}
+              placeholder="Coller une adresse web"
+              inputMode="url"
+              autoCapitalize="off"
+            />
+            <button type="button" onClick={ajouterLien} aria-label="Ajouter le lien" className="shrink-0 rounded-2xl bg-sky-500 text-white px-4 hover:bg-sky-600">
+              <Plus size={20} />
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-2">
+            <Paperclip size={16} className="text-pink-500" /> Photos et fichiers
+          </span>
+          {(existantes.filter((p) => !retirees.includes(p.id)).length > 0 || ajoutees.length > 0) && (
+            <ul className="mb-2 grid grid-cols-3 gap-2">
+              {existantes.filter((p) => !retirees.includes(p.id)).map((p) => (
+                <Vignette key={p.id} piece={p} onOuvrir={setApercu} onRetirer={() => setRetirees((r) => [...r, p.id])} />
+              ))}
+              {ajoutees.map((p) => (
+                <Vignette key={p.cle} piece={p} onOuvrir={setApercu} onRetirer={() => setAjoutees((a) => a.filter((x) => x.cle !== p.cle))} />
+              ))}
+            </ul>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-pink-50">
+              <Camera size={17} className="text-pink-500" /> Photo
+              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={choisirFichiers} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-pink-50">
+              <FileText size={17} className="text-pink-500" /> Fichier
+              <input type="file" multiple className="hidden" onChange={choisirFichiers} />
+            </label>
+          </div>
+          <p className="mt-1.5 text-xs text-slate-400">{lecture ? 'Préparation…' : `Photos réduites automatiquement · autres fichiers : ${tailleLisible(600000)} max`}</p>
+        </div>
+      </div>
+      {apercu && <Apercu piece={apercu} onFermer={() => setApercu(null)} />}
+
       {erreur && <p className="text-sm text-red-600">{erreur}</p>}
 
       <div className="flex gap-2 pt-1">
@@ -212,7 +387,7 @@ function Formulaire({ initial, profilId, onEnregistrer, onAnnuler }) {
         </button>
         <button
           type="submit"
-          disabled={envoi}
+          disabled={envoi || lecture}
           className="flex-[2] rounded-2xl py-3 text-sm font-bold text-white bg-gradient-to-r from-green-500 to-pink-400 hover:brightness-105 disabled:opacity-50"
         >
           {envoi ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Ajouter à la liste'}
@@ -261,6 +436,16 @@ function Tache({ tache, onCoche, onOuvrir }) {
             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${etat ? etat.classe : 'bg-slate-100 text-slate-500 ring-slate-200'}`}>
               📅 Rdv {fenetre}
               {etat && <span className="font-normal"> · {etat.nom}</span>}
+            </span>
+          )}
+          {tache.liens?.length > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200">
+              <ExternalLink size={12} /> {tache.liens.length}
+            </span>
+          )}
+          {tache.nbPieces > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-2.5 py-1 text-xs font-semibold text-pink-600 ring-1 ring-pink-200">
+              <Paperclip size={12} /> {tache.nbPieces}
             </span>
           )}
           {tache.rdv && !fenetre && (
@@ -458,9 +643,9 @@ export default function TodoView() {
               initial={formulaire === 'nouvelle' ? null : formulaire}
               profilId={profilId}
               onAnnuler={fermer}
-              onEnregistrer={async (champs) => {
-                if (formulaire === 'nouvelle') await ajouter(champs)
-                else await modifier(formulaire.id, champs)
+              onEnregistrer={async (champs, { ajoutees, retirees }) => {
+                if (formulaire === 'nouvelle') await ajouter(champs, ajoutees)
+                else await modifier(formulaire.id, champs, { ajoutees, retirees, nbPiecesAvant: formulaire.nbPieces || 0 })
                 fermer()
               }}
             />
