@@ -28,8 +28,10 @@ export const INSTALLABLES = [
   { id: 'jardin', app: 'jardin', chemin: '/maxence/jardin', nom: 'Mon jardin', theme: '#ecfdf5' },
   { id: 'coach', app: 'coach', chemin: '/maxence/coach', nom: 'Coach', theme: '#f0f9ff' },
   { id: 'requetes', app: 'requetes', chemin: '/maxence/requetes', nom: 'Requêtes', theme: '#f4f1ea' },
+  { id: 'todo', app: 'todo', chemin: '/maxence/todo', nom: 'À faire', theme: '#f4f1ea' },
   // Espace de Julie (écran de chargement rose)
   { id: 'couture-atelier', app: 'couture', chemin: '/julie/couture', nom: 'Couture', theme: '#fffafc', julie: true },
+  { id: 'todo-julie', app: 'todo', chemin: '/julie/todo', nom: 'À faire', theme: '#fcf5f7', julie: true },
   { id: 'requetes-julie', app: 'requetes', chemin: '/julie/requetes', nom: 'Requêtes', theme: '#fcf5f7', julie: true },
 ]
 

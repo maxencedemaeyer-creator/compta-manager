@@ -1,0 +1,33 @@
+{
+  "id": "/julie/todo",
+  "name": "À faire",
+  "short_name": "À faire",
+  "description": "La to-do list de Maxence et Julie",
+  "lang": "fr",
+  "orientation": "any",
+  "start_url": "/julie/todo",
+  "scope": "/julie/todo",
+  "display": "standalone",
+  "background_color": "#fcf5f7",
+  "theme_color": "#fcf5f7",
+  "icons": [
+    {
+      "src": "/icons/todo-julie/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/todo-julie/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/todo-julie/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
