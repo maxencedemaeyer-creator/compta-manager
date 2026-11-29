@@ -1,4 +1,4 @@
-import { Activity, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, ChefHat, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -86,6 +86,15 @@ export const APPS = [
     description: 'Ma cave à vin et l’accord avec le plat du soir',
     icon: Wine,
     couleur: 'from-rose-500 to-red-800',
+    profils: ['maxence'],
+  },
+  {
+    id: 'cuisine',
+    to: '/maxence/cuisine',
+    nom: 'Cuisine',
+    description: 'Mes idées de plats pour ce soir',
+    icon: ChefHat,
+    couleur: 'from-orange-400 to-rose-500',
     profils: ['maxence'],
   },
   {

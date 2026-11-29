@@ -24,6 +24,7 @@ import ProjectionEcranView from './views/projection/ProjectionEcranView.jsx'
 import ProjectionGalerieView from './views/projection/ProjectionGalerieView.jsx'
 import RequetesView from './views/RequetesView.jsx'
 import TodoView from './views/todo/TodoView.jsx'
+const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
 import AtlasView from './views/atlas/AtlasView.jsx'
 import AtlasBelgiqueView from './views/atlas/AtlasBelgiqueView.jsx'
 import AtlasMondeView from './views/atlas/AtlasMondeView.jsx'
@@ -250,6 +251,8 @@ export default function App() {
         <Route path="/maxence/coach" element={<Protege><CoachView /></Protege>} />
         <Route path="/maxence/coach/:onglet" element={<Protege><CoachView /></Protege>} />
 
+        {/* Cuisine : mes idées de plats */}
+        <Route path="/maxence/cuisine" element={<Protege><Suspense fallback={<Chargement />}><CuisineView /></Suspense></Protege>} />
         {/* Cave : gestionnaire de cave et accords mets-vins */}
         <Route path="/maxence/cave" element={<Protege><Suspense fallback={<Chargement />}><CaveView /></Suspense></Protege>} />
         <Route path="/maxence/cave/:onglet" element={<Protege><Suspense fallback={<Chargement />}><CaveView /></Suspense></Protege>} />
@@ -307,6 +310,7 @@ export default function App() {
         <Route path="/coach/*" element={<VersMaxence />} />
         <Route path="/jardin/*" element={<VersMaxence />} />
         <Route path="/cave/*" element={<VersMaxence />} />
+        <Route path="/cuisine/*" element={<VersMaxence />} />
         <Route path="/settings" element={<VersMaxence />} />
         <Route path="/setting" element={<Navigate to="/maxence/settings" replace />} />
         <Route path="/parametres" element={<Navigate to="/maxence/settings" replace />} />
