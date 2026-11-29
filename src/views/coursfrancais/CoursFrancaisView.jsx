@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpenText, Lock, Maximize, Minimize, PencilLine, Sparkles } from 'lucide-react'
+import { BookOpenText, Lock, Maximize, Minimize, PencilLine, Search, Sparkles } from 'lucide-react'
 
 // =============================================================
 //  Application « Français » : le dossier des petits jeux pour les
@@ -17,6 +17,14 @@ import { BookOpenText, Lock, Maximize, Minimize, PencilLine, Sparkles } from 'lu
 //  le jeu demande le code PIN de Maxence).
 // =============================================================
 const JEUX = [
+  {
+    id: 'cc',
+    titre: 'LES CC',
+    texte: 'Enquête au manoir : les compléments circonstanciels',
+    couleur: 'from-amber-300 via-orange-400 to-rose-500',
+    icon: Search,
+    to: '/cours-francais/cc',
+  },
   {
     id: 'savoir-ecrire',
     titre: 'SAVOIR ÉCRIRE',

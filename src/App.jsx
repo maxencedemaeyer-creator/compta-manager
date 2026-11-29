@@ -53,6 +53,7 @@ const SalleView = lazy(() => import('./views/labo/SalleView.jsx'))
 const SavoirEcrireView = lazy(() => import('./views/SavoirEcrireView.jsx'))
 // Français (dossier de jeux pour les cours, public : sans code)
 const CoursFrancaisView = lazy(() => import('./views/coursfrancais/CoursFrancaisView.jsx'))
+const CCView = lazy(() => import('./views/coursfrancais/cc/CCView.jsx'))
 const fondFrancais = <div style={{ minHeight: '100dvh', background: '#14103a' }} />
 const LectureView = lazy(() => import('./views/lecture/LectureView.jsx'))
 const LectureDetailView = lazy(() => import('./views/lecture/LectureDetailView.jsx'))
@@ -217,6 +218,8 @@ export default function App() {
 
         {/* ================= Français (public, pour projeter en classe) ================= */}
         <Route path="/cours-francais" element={<Suspense fallback={fondFrancais}><CoursFrancaisView /></Suspense>} />
+        {/* Les CC (compléments circonstanciels) : « Enquête au manoir », public, 4 volets : retrouve / trie / complete / atelier */}
+        <Route path="/cours-francais/cc/:volet?" element={<Suspense fallback={fondFrancais}><CCView /></Suspense>} />
         {/* Savoir écrire : idées d'écriture (programme P5-P6), rangé dans l'app Français, avec le code PIN de Maxence */}
         <Route path="/cours-francais/savoir-ecrire" element={<Protege><Suspense fallback={<Chargement />}><SavoirEcrireView /></Suspense></Protege>} />
 
