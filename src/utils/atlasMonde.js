@@ -261,3 +261,6 @@ export function frontieresGeo(donnees) {
     contestees: { type: 'MultiLineString', coordinates: donnees.contestees },
   }
 }
+
+// Les pays, un MultiPolygon chacun (pour reconnaître le pays touché) : { id: nom Natural Earth, geo }
+export const paysGeo = (donnees) => donnees.pays.map((p) => ({ id: p.n, geo: { type: 'MultiPolygon', coordinates: p.p } }))

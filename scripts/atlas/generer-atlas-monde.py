@@ -217,8 +217,18 @@ def main():
     frontieres, frontieres_contestees = vers_json(ordinaires), vers_json(contestees)
     print(f'frontières : {len(frontieres)} lignes, {len(frontieres_contestees)} contestées')
 
+    # Contours de chaque pays : seulement pour reconnaître le pays touché (invisibles à l'écran), donc simplifiés davantage
+    liste_pays = []
+    for nom in noms:
+        g = pays[nom].simplify(0.12, preserve_topology=True)
+        polys = [g] if g.geom_type == 'Polygon' else [p for p in g.geoms if p.geom_type == 'Polygon']
+        gros = [p for p in polys if p.area > 0.1] or sorted(polys, key=lambda p: -p.area)[:1]  # les très petits États gardent leur plus gros morceau
+        coords = [[[[round(x, 1), round(y, 1)] for x, y in r.coords] for r in [q.exterior, *q.interiors]] for q in (orient(q, sign=-1.0) for q in gros)]
+        liste_pays.append({'n': nom, 'p': coords})
+    print(f'pays : {len(liste_pays)}')
+
     with open(SORTIE, 'w') as f:
-        json.dump({'continents': sortie, 'frontieres': frontieres, 'contestees': frontieres_contestees}, f, separators=(',', ':'))
+        json.dump({'continents': sortie, 'frontieres': frontieres, 'contestees': frontieres_contestees, 'pays': liste_pays}, f, separators=(',', ':'))
     print(f'{SORTIE} : {os.path.getsize(SORTIE) / 1024:.0f} Ko')
 
 

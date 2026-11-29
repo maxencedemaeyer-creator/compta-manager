@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Minus, Plus, Maximize2, MapPin } from 'lucide-react'
+import { fichePaysMonde } from '../../utils/atlasMondePays.js'
 import {
   FUSEAUX,
   HEMISPHERES,
@@ -60,7 +61,7 @@ const Terres = memo(function Terres({ continents, mode, zones }) {
   )
 })
 
-export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, heure, climat, avecGrille, tissot, centre, selection, onSelection }) {
+export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, heure, climat, avecGrille, tissot, centre, selection, onSelection }) {
   const W = vue.largeur
   const H = vue.hauteur
   const boite = useRef(null)
@@ -90,6 +91,8 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
     [donneesContinents, listeContinents, vue]
   )
   const dPays = useMemo(() => (avecPays ? { ordinaires: vue.path(frontieres.pays), contestees: vue.path(frontieres.contestees) } : null), [avecPays, frontieres, vue])
+  // Contours des pays, invisibles : ils servent à reconnaître le pays touché (seulement quand les limites des pays sont affichées)
+  const dPaysTouchables = useMemo(() => (avecPays ? pays.map((p) => ({ id: `p:${p.id}`, d: vue.path(p.geo) })) : []), [avecPays, pays, vue])
   const bandesHemispheres = useMemo(
     () =>
       HEMISPHERES.filter((h) => hemispheres[h.groupe]).map((h) => ({ ...h, d: vue.path(bandeGeo({ lat: h.lat, lon: h.lon })), p: vue.place(...h.label) })),
@@ -221,8 +224,9 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
     [climat, zonesClimat, vue]
   )
 
-  const continentChoisi = selection ? listeContinents.find((c) => c.id === selection) : null
-  const dChoisi = selection ? continents.find((c) => c.id === selection)?.d : null
+  const paysChoisi = avecPays && selection?.startsWith('p:') ? fichePaysMonde(selection.slice(2)) : null
+  const continentChoisi = selection && !selection.startsWith('p:') ? listeContinents.find((c) => c.id === selection) : null
+  const dChoisi = selection ? (selection.startsWith('p:') ? dPaysTouchables.find((c) => c.id === selection)?.d : continents.find((c) => c.id === selection)?.d) : null
   const boutons =
     'w-12 h-12 rounded-xl bg-white/90 backdrop-blur border border-slate-300 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-white shadow-sm transition'
   const modeCouleur = climat ? 'climat' : couleurs ? 'continents' : 'neutre'
@@ -273,6 +277,15 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
             <g pointerEvents="none">
               {bandesHemispheres.map((h) => (
                 <path key={h.id} d={h.d} fill={h.couleur} />
+              ))}
+            </g>
+          )}
+
+          {/* Pays touchables (invisibles), sous les traits des frontières */}
+          {dPaysTouchables.length > 0 && (
+            <g fill="transparent" stroke="none">
+              {dPaysTouchables.map((p) => (
+                <path key={p.id} d={p.d} data-id={p.id} />
               ))}
             </g>
           )}
@@ -447,6 +460,17 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
       </div>
 
       {/* Nom du continent touché */}
+      {paysChoisi && (
+        <div className="absolute bottom-4 left-4 pointer-events-none">
+          <div className="rounded-2xl bg-white/95 border border-slate-300 px-4 py-2 shadow-md">
+            <p className="flex items-center gap-2 text-lg font-bold text-slate-900">
+              <MapPin size={18} className="shrink-0 text-sky-600" />
+              {paysChoisi.nom}
+            </p>
+            {paysChoisi.capitale && <p className="pl-[26px] -mt-0.5 text-[12px] italic text-slate-500">{paysChoisi.capitale}</p>}
+          </div>
+        </div>
+      )}
       {continentChoisi && (
         <div className="absolute bottom-4 left-4 pointer-events-none">
           <span className="inline-flex items-center gap-2 rounded-2xl bg-white/95 border border-slate-300 px-4 py-2 text-lg font-bold text-slate-900 shadow-md">

@@ -167,3 +167,12 @@ describe('ATLAS · Monde · projections', () => {
     }
   })
 })
+
+describe('ATLAS · Monde · pays touchables', () => {
+  it('chaque pays des données a son nom français et sa capitale', async () => {
+    const { fichePaysMonde } = await import('../atlasMondePays.js')
+    for (const p of donnees.pays) expect(fichePaysMonde(p.n), p.n).not.toBeNull()
+    expect(fichePaysMonde('France')).toEqual({ nom: 'France', capitale: 'Paris' })
+    expect(fichePaysMonde('Belgium')).toEqual({ nom: 'Belgique', capitale: 'Bruxelles' })
+  })
+})

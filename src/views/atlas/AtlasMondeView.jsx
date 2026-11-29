@@ -88,14 +88,14 @@ function ReglagesCommuns({ pays, setPays, scinde, setScinde }) {
   return (
     <>
       <Titre>Pays et continents</Titre>
-      <Ligne carre actif={pays} titre="Limites des pays" aide="Pointillés : tracé contesté" onClick={() => setPays((x) => !x)} />
+      <Ligne carre actif={pays} titre="Limites des pays" aide="Pointillés : tracé contesté. Toucher un pays pour son nom" onClick={() => setPays((x) => !x)} />
       <Ligne carre actif={scinde} titre="Séparer l’Amérique" aide="Amérique du Nord et du Sud" onClick={() => setScinde((x) => !x)} />
     </>
   )
 }
 
 export default function AtlasMondeView() {
-  const { continents, frontieres, erreur } = useAtlasMonde()
+  const { continents, frontieres, pays: contoursPays, erreur } = useAtlasMonde()
   const racine = useRef(null)
   const [volet, setVolet] = useState('affichage')
   const [pleinEcran, setPleinEcran] = useState(false)
@@ -322,6 +322,7 @@ export default function AtlasMondeView() {
           donneesContinents={continents}
           listeContinents={listeContinents}
           frontieres={frontieres}
+          pays={contoursPays}
           avecPays={!!affichage.pays}
           hemispheres={affichage.hemispheres || { ns: false, eo: false }}
           poles={!!affichage.poles}
