@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Plus, RotateCcw, Scissors } from 'lucide-react'
 import { CAT, libelleCC } from './categories.js'
 import { composerAtelier, texteAtelier } from './logique.js'
@@ -12,6 +12,36 @@ import { BoutonLire, Fantome, useGlisser } from './ui.jsx'
 //  - toucher un CC de la réserve = l'ajouter à la phrase.
 //  La ponctuation et les majuscules s'adaptent toutes seules.
 // =============================================================
+// Sur ordinateur en paysage : la phrase tient sur UNE ligne, d'une seule taille de police
+// (la plus grande possible pour la largeur de l'écran). Ailleurs : retour à la ligne normal.
+function useUneLigne(dep) {
+  const cont = useRef(null)
+  const inner = useRef(null)
+  const [taille, setTaille] = useState(null)
+  useLayoutEffect(() => {
+    const mq = window.matchMedia('(orientation: landscape) and (min-width: 900px)')
+    const calc = () => {
+      if (!mq.matches || !cont.current || !inner.current) return setTaille(null)
+      const MAX = 80
+      inner.current.style.fontSize = `${MAX}px`
+      const place = cont.current.clientWidth
+      let t = MAX
+      for (let k = 0; k < 4; k++) {
+        const besoin = inner.current.getBoundingClientRect().width
+        if (besoin <= place && k > 0) break
+        t = Math.max(16, Math.floor((t * place) / besoin) - (k > 0 ? 1 : 0))
+        inner.current.style.fontSize = `${t}px`
+      }
+      setTaille(t)
+    }
+    calc()
+    const ro = new ResizeObserver(calc)
+    ro.observe(cont.current)
+    return () => ro.disconnect()
+  }, [dep])
+  return { cont, inner, taille }
+}
+
 function positionsDepart(prep) {
   let k = 0
   const res = []
@@ -72,6 +102,8 @@ export default function Atelier() {
   const gapActuel = cible !== null && cible !== undefined ? positions.find((p) => p.i === cible)?.gap : undefined
   const placesCible = cible !== null && cible !== undefined ? prep.ccs[cible].places.filter((g) => g !== gapActuel) : []
 
+  const ligne = useUneLigne(`${texte}|${placesCible.join(',')}|${selection}`)
+
   const fente = (gap) => {
     if (!placesCible.includes(gap)) return null
     const survol = glisse?.zone === `g${gap}`
@@ -81,7 +113,7 @@ export default function Atelier() {
         type="button"
         data-zone={`g${gap}`}
         onClick={() => selection !== null && placer(selection, gap)}
-        className={`cc-brille inline-flex items-center justify-center align-middle mx-1 w-12 sm:w-16 h-12 sm:h-14 rounded-2xl border-[3px] border-dashed text-2xl transition-all ${
+        className={`cc-brille inline-flex items-center justify-center align-middle mx-1 w-[1.1em] h-[1.1em] rounded-[0.3em] border-[3px] border-dashed text-[1em] leading-none transition-all ${
           survol ? 'bg-amber-300 border-amber-500 scale-110 text-slate-900' : 'border-indigo-500 bg-indigo-100 text-indigo-700'
         }`}
         style={{ '--cc-glow': '#6366f1aa' }}
@@ -119,12 +151,12 @@ export default function Atelier() {
         <button
           type="button"
           {...props(e.i, e.t)}
-          className={`cc-pop rounded-2xl px-3 py-0.5 font-semibold text-slate-900 shadow-lg cursor-grab active:cursor-grabbing select-none transition-transform ${
+          className={`cc-pop rounded-[0.35em] px-[0.3em] py-0 font-semibold text-slate-900 shadow-lg cursor-grab active:cursor-grabbing select-none transition-transform ${
             selection === e.i ? 'ring-4 ring-indigo-500 scale-105' : 'hover:-translate-y-0.5'
           } ${glisse?.id === e.i ? 'opacity-40' : ''}`}
           style={{ background: c.couleur }}
         >
-          <span className="text-[0.7em] mr-1.5" aria-hidden="true">
+          <span className="mr-[0.25em]" aria-hidden="true">
             {c.emoji}
           </span>
           {e.t}
@@ -163,7 +195,11 @@ export default function Atelier() {
       {/* La phrase */}
       <div className="cc-parchemin rounded-3xl shadow-2xl px-5 sm:px-10 py-8 sm:py-12 text-slate-800">
         <p className="font-mono text-xs sm:text-sm tracking-[0.25em] text-rose-700/70 mb-5">🛠️ L’ATELIER : DÉPLACE, RETIRE, AJOUTE</p>
-        <p className="cc-mot text-3xl sm:text-5xl leading-[2.2] sm:leading-[2.1]">{corps}</p>
+        <p ref={ligne.cont} className="cc-mot text-3xl sm:text-5xl leading-[2.2] sm:leading-[2.1] tab:text-base tab:leading-[1.9] tab:whitespace-nowrap">
+          <span ref={ligne.inner} className="tab:inline-block" style={ligne.taille ? { fontSize: `${ligne.taille}px` } : undefined}>
+            {corps}
+          </span>
+        </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <BoutonLire texte={texte} />
           {positions.length === 0 && <span className="text-slate-500">La phrase n’a plus aucun CC… et elle est toujours correcte !</span>}
