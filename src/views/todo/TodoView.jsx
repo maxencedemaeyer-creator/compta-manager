@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, CalendarCheck, Camera, Check, ChevronDown, ExternalLink, FileText, Link2, Paperclip, Plus, Trash2, X } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, FileText, Link2, Paperclip, Pencil, Plus, Trash2, X } from 'lucide-react'
 import Modal from '../../components/ui/Modal.jsx'
 import { trouverProfil } from '../../config/profils.js'
 import { usePieces, useTodo } from './useTodo.js'
@@ -9,6 +9,7 @@ import {
   QUI,
   aujourdhui,
   correspond,
+  dateCourte,
   etatFenetre,
   etiquetteEcheance,
   messageBravo,
@@ -116,29 +117,235 @@ function Vignette({ piece, onOuvrir, onRetirer }) {
   )
 }
 
-function Apercu({ piece, onFermer }) {
+// Visionneuse intégrée : photos, PDF, texte, audio/vidéo ; flèches pour passer d'une pièce à l'autre
+function useUrlObjet(piece) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    if (!piece || piece.estImage) {
+      setUrl('')
+      return
+    }
+    let actif = true
+    let cree = ''
+    fetch(piece.data)
+      .then((r) => r.blob())
+      .then((blob) => {
+        cree = URL.createObjectURL(blob)
+        if (actif) setUrl(cree)
+        else URL.revokeObjectURL(cree)
+      })
+      .catch(() => {})
+    return () => {
+      actif = false
+      if (cree) URL.revokeObjectURL(cree)
+    }
+  }, [piece])
+  return url
+}
+
+function CorpsPiece({ piece }) {
+  const url = useUrlObjet(piece)
+  const [texte, setTexte] = useState('')
+  const estTexte = !piece.estImage && (piece.type?.startsWith('text/') || piece.type === 'application/json')
+  useEffect(() => {
+    setTexte('')
+    if (!estTexte || !piece.data) return
+    fetch(piece.data).then((r) => r.text()).then((t) => setTexte(t.slice(0, 20000))).catch(() => {})
+  }, [piece, estTexte])
+
+  if (piece.estImage) return <img src={piece.data} alt={piece.nom} className="max-h-full max-w-full rounded-xl object-contain" />
+  if (piece.type === 'application/pdf') {
+    return url ? <iframe title={piece.nom} src={url} className="h-full w-full rounded-xl bg-white" /> : <p className="text-white/70 text-sm">Chargement…</p>
+  }
+  if (estTexte) return <pre className="h-full w-full overflow-auto rounded-xl bg-white p-4 text-left text-xs text-slate-700 whitespace-pre-wrap">{texte}</pre>
+  if (piece.type?.startsWith('video/') && url) return <video src={url} controls className="max-h-full max-w-full rounded-xl" />
+  if (piece.type?.startsWith('audio/') && url) return <audio src={url} controls />
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/85 p-4" onClick={onFermer}>
-      <button type="button" onClick={onFermer} aria-label="Fermer" className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white">
-        <X size={22} />
-      </button>
-      {piece.estImage ? (
-        <img src={piece.data} alt={piece.nom} className="max-h-[80dvh] max-w-full rounded-xl object-contain" onClick={(e) => e.stopPropagation()} />
-      ) : (
-        <div className="rounded-2xl bg-white p-6 text-center" onClick={(e) => e.stopPropagation()}>
-          <FileText size={40} className="mx-auto text-slate-400" />
-          <p className="mt-2 font-semibold text-slate-700 break-all">{piece.nom}</p>
-          <p className="text-xs text-slate-400">{tailleLisible(piece.taille || 0)}</p>
+    <div className="rounded-2xl bg-white p-6 text-center">
+      <FileText size={44} className="mx-auto text-slate-400" />
+      <p className="mt-2 font-semibold text-slate-700 break-all">{piece.nom}</p>
+      <p className="text-xs text-slate-400">{tailleLisible(piece.taille || 0)} · pas d’aperçu pour ce type de fichier</p>
+    </div>
+  )
+}
+
+function Visionneuse({ pieces, index, onChange, onFermer }) {
+  const piece = pieces[index]
+  const precedent = () => onChange((index - 1 + pieces.length) % pieces.length)
+  const suivant = () => onChange((index + 1) % pieces.length)
+  useEffect(() => {
+    function touche(e) {
+      if (e.key === 'Escape') onFermer()
+      else if (e.key === 'ArrowLeft' && pieces.length > 1) onChange((index - 1 + pieces.length) % pieces.length)
+      else if (e.key === 'ArrowRight' && pieces.length > 1) onChange((index + 1) % pieces.length)
+    }
+    document.addEventListener('keydown', touche)
+    return () => document.removeEventListener('keydown', touche)
+  })
+  if (!piece) return null
+  return (
+    <div className="fixed inset-0 z-[80] flex flex-col bg-black/90">
+      <div className="flex items-center gap-3 px-4 py-3 text-white">
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{piece.nom}</p>
+        {pieces.length > 1 && <span className="text-xs text-white/60">{index + 1} / {pieces.length}</span>}
+        <a href={piece.data} download={piece.nom} aria-label="Télécharger" className="rounded-full bg-white/15 p-2 hover:bg-white/25">
+          <Download size={18} />
+        </a>
+        <button type="button" onClick={onFermer} aria-label="Fermer" className="rounded-full bg-white/15 p-2 hover:bg-white/25">
+          <X size={18} />
+        </button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6" onClick={onFermer}>
+        <div className="flex h-full w-full max-w-3xl items-center justify-center" onClick={(e) => e.stopPropagation()}>
+          <CorpsPiece piece={piece} />
         </div>
-      )}
-      <a
-        href={piece.data}
-        download={piece.nom}
-        onClick={(e) => e.stopPropagation()}
-        className="mt-4 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-800"
-      >
-        Télécharger
-      </a>
+        {pieces.length > 1 && (
+          <>
+            <button type="button" onClick={(e) => { e.stopPropagation(); precedent() }} aria-label="Précédent" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-2.5 text-white hover:bg-white/30">
+              <ChevronLeft size={22} />
+            </button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); suivant() }} aria-label="Suivant" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-2.5 text-white hover:bg-white/30">
+              <ChevronRight size={22} />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ---------- Fiche d'une tâche (vue en lecture) ----------
+function Fiche({ tache, onFermer, onModifier, onCoche }) {
+  const { pieces } = usePieces(tache.id)
+  const [ouvert, setOuvert] = useState(null) // index de la pièce dans la visionneuse
+  const bouton = useRef(null)
+  const ech = etiquetteEcheance(tache.echeance)
+  const fenetre = tache.rdv ? texteFenetre(tache.rdvDebut, tache.rdvFin) : ''
+  const etat = tache.rdv && !tache.fait ? FENETRES[etatFenetre(tache.rdvDebut, tache.rdvFin)] : null
+  const nomQui = QUI.find((q) => q.id === tache.qui)?.nom || 'Les deux'
+  const faitPar = tache.fait && tache.faitPar ? trouverProfil(tache.faitPar)?.nom : ''
+  const photos = pieces.filter((p) => p.estImage)
+  const documents = pieces.filter((p) => !p.estImage)
+
+  useEffect(() => {
+    if (ouvert !== null) return
+    const touche = (e) => e.key === 'Escape' && onFermer()
+    document.addEventListener('keydown', touche)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', touche)
+      document.body.style.overflow = ''
+    }
+  }, [onFermer, ouvert])
+
+  const bandeau = tache.qui === 'maxence' ? 'from-green-400 to-emerald-500' : tache.qui === 'julie' ? 'from-pink-400 to-rose-400' : 'from-green-400 to-pink-400'
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-slate-900/40" onClick={onFermer} />
+      <div className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-soft max-h-[92dvh] overflow-y-auto overscroll-contain safe-bottom">
+        <div className={`relative bg-gradient-to-br ${bandeau} px-5 pt-5 pb-8 text-white rounded-t-3xl sm:rounded-t-3xl`}>
+          <div className="flex items-center justify-between">
+            <button type="button" onClick={onFermer} aria-label="Fermer" className="rounded-full bg-white/25 p-2 hover:bg-white/35">
+              <X size={18} />
+            </button>
+            <button type="button" onClick={onModifier} className="flex items-center gap-1.5 rounded-full bg-white/25 px-3.5 py-2 text-sm font-semibold hover:bg-white/35">
+              <Pencil size={15} /> Modifier
+            </button>
+          </div>
+          <div className="mt-4 flex items-center gap-3">
+            <span className="rounded-full bg-white p-1"><Pastille qui={tache.qui} taille="w-12 h-12 text-lg" /></span>
+            <p className="text-sm font-semibold text-white/90">{tache.fait ? '✅ Fait' : 'À faire'} · {nomQui}</p>
+          </div>
+          <h2 className={`mt-3 font-display text-3xl font-semibold leading-tight ${tache.fait ? 'line-through opacity-80' : ''}`}>{tache.titre}</h2>
+        </div>
+
+        <div className="-mt-4 rounded-t-3xl bg-white px-5 pt-5 pb-6 space-y-5">
+          <div className="flex flex-wrap gap-2">
+            {tache.echeance && (
+              <span className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ${tache.fait ? 'bg-slate-100 text-slate-500 ring-slate-200' : TONS[ech.ton]}`}>
+                ⏰ {tache.fait ? dateCourte(tache.echeance) : ech.texte}
+              </span>
+            )}
+            {tache.fait && faitPar && <span className="rounded-full bg-green-50 px-3 py-1.5 text-sm font-semibold text-green-700 ring-1 ring-green-200">Fait par {faitPar} 🎉</span>}
+            {!tache.echeance && !tache.rdv && <span className="text-sm text-slate-400">Pas d’échéance</span>}
+          </div>
+
+          {tache.rdv && (
+            <div className="rounded-2xl bg-violet-50 p-4 ring-1 ring-violet-200">
+              <p className="text-sm font-bold text-violet-700">📅 Rendez-vous à prendre</p>
+              <p className="mt-0.5 text-sm text-violet-900/80">{fenetre ? `Fenêtre : ${fenetre}` : 'Pas de date précisée'}</p>
+              {etat && <span className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${etat.classe}`}>{etat.nom}</span>}
+            </div>
+          )}
+
+          {tache.description && <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-slate-700">{tache.description}</p>}
+
+          {tache.liens?.length > 0 && (
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-400"><Link2 size={14} /> Liens</p>
+              <ul className="space-y-2">
+                {tache.liens.map((l) => (
+                  <li key={l.url}>
+                    <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-sky-50 p-3 ring-1 ring-sky-100 transition-colors hover:bg-sky-100">
+                      <img src={`https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(l.url)}`} alt="" className="h-8 w-8 shrink-0 rounded-lg bg-white p-1" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-sky-800">{hoteDe(l.url)}</span>
+                        <span className="block truncate text-xs text-sky-700/60">{l.url}</span>
+                      </span>
+                      <ExternalLink size={16} className="shrink-0 text-sky-500" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {photos.length > 0 && (
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-400"><Camera size={14} /> Photos</p>
+              <div className="grid grid-cols-3 gap-2">
+                {photos.map((p) => (
+                  <button key={p.id} type="button" onClick={() => setOuvert(pieces.indexOf(p))} className="aspect-square overflow-hidden rounded-2xl ring-1 ring-black/5 hover:opacity-90">
+                    <img src={p.data} alt={p.nom} className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {documents.length > 0 && (
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-400"><Paperclip size={14} /> Documents</p>
+              <ul className="space-y-2">
+                {documents.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" onClick={() => setOuvert(pieces.indexOf(p))} className="flex w-full items-center gap-3 rounded-2xl bg-pink-50 p-3 text-left ring-1 ring-pink-100 hover:bg-pink-100">
+                      <FileText size={22} className="shrink-0 text-pink-500" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-slate-700">{p.nom}</span>
+                        <span className="block text-xs text-slate-400">{tailleLisible(p.taille || 0)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <button
+            ref={bouton}
+            type="button"
+            onClick={() => onCoche(tache, bouton.current)}
+            className={`w-full rounded-2xl py-3.5 text-sm font-bold transition-transform active:scale-95 ${
+              tache.fait ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-gradient-to-r from-green-500 to-pink-400 text-white hover:brightness-105'
+            }`}
+          >
+            {tache.fait ? 'Remettre à faire' : '✓ C’est fait !'}
+          </button>
+        </div>
+      </div>
+      {ouvert !== null && <Visionneuse pieces={pieces} index={ouvert} onChange={setOuvert} onFermer={() => setOuvert(null)} />}
     </div>
   )
 }
@@ -377,7 +584,7 @@ function Formulaire({ initial, profilId, onEnregistrer, onAnnuler }) {
           <p className="mt-1.5 text-xs text-slate-400">{lecture ? 'Préparation…' : `Photos réduites automatiquement · autres fichiers : ${tailleLisible(600000)} max`}</p>
         </div>
       </div>
-      {apercu && <Apercu piece={apercu} onFermer={() => setApercu(null)} />}
+      {apercu && <Visionneuse pieces={[apercu]} index={0} onChange={() => {}} onFermer={() => setApercu(null)} />}
 
       {erreur && <p className="text-sm text-red-600">{erreur}</p>}
 
@@ -465,6 +672,7 @@ export default function TodoView() {
   const profil = trouverProfil(profilId)
   const [filtre, setFiltre] = useState('tous')
   const [formulaire, setFormulaire] = useState(null) // null | 'nouvelle' | tâche
+  const [ficheId, setFicheId] = useState(null) // tâche affichée en lecture
   const [voirFaites, setVoirFaites] = useState(false)
   const [confettis, setConfettis] = useState(null)
   const [bravo, setBravo] = useState('')
@@ -476,6 +684,7 @@ export default function TodoView() {
     () => visibles.filter((t) => t.fait).sort((a, b) => (b.faitLe?.toMillis?.() || 0) - (a.faitLe?.toMillis?.() || 0)),
     [visibles]
   )
+  const ficheTache = ficheId ? taches.find((t) => t.id === ficheId) : null
   const total = visibles.length
   const pct = total ? Math.round((faites.length / total) * 100) : 0
   const enRetard = aFaire.filter((t) => t.echeance && t.echeance < aujourdhui()).length
@@ -585,7 +794,7 @@ export default function TodoView() {
 
         <ul className="space-y-3">
           {aFaire.map((t) => (
-            <Tache key={t.id} tache={t} onCoche={cocher} onOuvrir={setFormulaire} />
+            <Tache key={t.id} tache={t} onCoche={cocher} onOuvrir={(x) => setFicheId(x.id)} />
           ))}
         </ul>
 
@@ -605,7 +814,7 @@ export default function TodoView() {
             {voirFaites && (
               <ul className="mt-3 space-y-3">
                 {faites.map((t) => (
-                  <Tache key={t.id} tache={t} onCoche={cocher} onOuvrir={setFormulaire} />
+                  <Tache key={t.id} tache={t} onCoche={cocher} onOuvrir={(x) => setFicheId(x.id)} />
                 ))}
               </ul>
             )}
@@ -629,6 +838,15 @@ export default function TodoView() {
         <div className="todo-toast fixed left-1/2 bottom-28 z-[70] rounded-full bg-slate-800 text-white px-5 py-3 text-sm font-semibold shadow-xl whitespace-nowrap max-w-[90vw]">
           {bravo}
         </div>
+      )}
+
+      {ficheTache && !formulaire && (
+        <Fiche
+          tache={ficheTache}
+          onFermer={() => setFicheId(null)}
+          onCoche={cocher}
+          onModifier={() => setFormulaire(ficheTache)}
+        />
       )}
 
       <Modal
@@ -660,6 +878,7 @@ export default function TodoView() {
                       type="button"
                       onClick={async () => {
                         await supprimer(formulaire.id)
+                        setFicheId(null)
                         fermer()
                       }}
                       className="flex-1 rounded-2xl py-2.5 text-sm font-semibold bg-red-500 text-white"
