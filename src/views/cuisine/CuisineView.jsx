@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Dices, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ArrowLeft, Camera, Dices, ExternalLink, FileText, Link2, Paperclip, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import Modal from '../../components/ui/Modal.jsx'
 import { trouverProfil } from '../../config/profils.js'
-import { useCuisine } from './useCuisine.js'
+import { useCuisine, usePieces } from './useCuisine.js'
+import { hoteDe, normaliserLien, preparerFichier, tailleLisible } from './piecesUtils.js'
 import { TYPES, filtrer, tirer, trier, typeDe } from './cuisineUtils.js'
 import { usePin } from '../../context/PinContext.jsx'
 
@@ -15,12 +16,112 @@ import { usePin } from '../../context/PinContext.jsx'
 const champClass =
   'w-full rounded-2xl border border-orange-900/10 bg-white px-4 py-3 text-[15px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent'
 
+// ---------- Pièces jointes : vignette et aperçu ----------
+function Vignette({ piece, onOuvrir, onRetirer }) {
+  return (
+    <li className="relative">
+      <button
+        type="button"
+        onClick={() => onOuvrir(piece)}
+        className="flex h-20 w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-slate-200"
+        title={piece.nom}
+      >
+        {piece.estImage ? (
+          <img src={piece.data} alt={piece.nom} className="h-full w-full object-cover" />
+        ) : (
+          <>
+            <FileText size={24} className="text-slate-400" />
+            <span className="mt-1 w-full truncate px-1.5 text-[10px] text-slate-500">{piece.nom}</span>
+          </>
+        )}
+      </button>
+      <button
+        type="button"
+        onClick={onRetirer}
+        aria-label="Retirer"
+        className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-white shadow"
+      >
+        <X size={13} />
+      </button>
+    </li>
+  )
+}
+
+function Apercu({ piece, onFermer }) {
+  return (
+    <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/85 p-4" onClick={onFermer}>
+      <button type="button" onClick={onFermer} aria-label="Fermer" className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white">
+        <X size={22} />
+      </button>
+      {piece.estImage ? (
+        <img src={piece.data} alt={piece.nom} className="max-h-[80dvh] max-w-full rounded-xl object-contain" onClick={(e) => e.stopPropagation()} />
+      ) : (
+        <div className="rounded-2xl bg-white p-6 text-center" onClick={(e) => e.stopPropagation()}>
+          <FileText size={40} className="mx-auto text-slate-400" />
+          <p className="mt-2 font-semibold text-slate-700 break-all">{piece.nom}</p>
+          <p className="text-xs text-slate-400">{tailleLisible(piece.taille || 0)}</p>
+        </div>
+      )}
+      <a
+        href={piece.data}
+        download={piece.nom}
+        onClick={(e) => e.stopPropagation()}
+        className="mt-4 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-800"
+      >
+        Télécharger
+      </a>
+    </div>
+  )
+}
+
 function Formulaire({ initial, onEnregistrer, onSupprimer, onAnnuler }) {
+  const { pieces: existantes } = usePieces(initial?.id)
+  const [liens, setLiens] = useState(initial?.liens || [])
+  const [lienSaisi, setLienSaisi] = useState('')
+  const [ajoutees, setAjoutees] = useState([]) // pièces préparées, pas encore enregistrées
+  const [retirees, setRetirees] = useState([]) // ids de pièces déjà enregistrées à supprimer
+  const [lecture, setLecture] = useState(false)
+  const [apercu, setApercu] = useState(null)
   const [nom, setNom] = useState(initial?.nom || '')
   const [type, setType] = useState(initial?.type || 'autre')
   const [note, setNote] = useState(initial?.note || '')
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
+
+  function ajouterLien() {
+    if (!lienSaisi.trim()) return true
+    const url = normaliserLien(lienSaisi)
+    if (!url) {
+      setErreur('Ce lien ne ressemble pas à une adresse web (ex. marmiton.org/recette).')
+      return false
+    }
+    setErreur('')
+    if (!liens.some((l) => l.url === url)) setLiens((l) => [...l, { url }])
+    setLienSaisi('')
+    return true
+  }
+
+  async function choisirFichiers(e) {
+    const fichiers = [...(e.target.files || [])]
+    e.target.value = ''
+    if (!fichiers.length) return
+    setLecture(true)
+    setErreur('')
+    try {
+      const pretes = []
+      for (const f of fichiers) pretes.push({ ...(await preparerFichier(f)), cle: `${Date.now()}-${Math.random()}` })
+      setAjoutees((a) => [...a, ...pretes])
+    } catch (err) {
+      setErreur(err.message || 'Impossible d’ajouter ce fichier.')
+    }
+    setLecture(false)
+  }
+
+  // Lien tapé mais pas encore validé avec « + » : on le prend aussi
+  function liensFinaux() {
+    const url = normaliserLien(lienSaisi)
+    return url && !liens.some((l) => l.url === url) ? [...liens, { url }] : liens
+  }
 
   async function envoyer(e) {
     e.preventDefault()
@@ -31,7 +132,7 @@ function Formulaire({ initial, onEnregistrer, onSupprimer, onAnnuler }) {
     setEnvoi(true)
     setErreur('')
     try {
-      await onEnregistrer({ nom: nom.trim(), type, note: note.trim() })
+      await onEnregistrer({ nom: nom.trim(), type, note: note.trim(), liens: liensFinaux() }, { ajoutees, retirees })
     } catch (err) {
       setErreur(err.message || 'Le plat n’a pas pu être enregistré.')
       setEnvoi(false)
@@ -70,6 +171,76 @@ function Formulaire({ initial, onEnregistrer, onSupprimer, onAnnuler }) {
         <textarea className={`${champClass} min-h-[5rem] resize-y`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Une astuce, d’où vient l’idée…" />
       </label>
 
+      {/* Liens et pièces jointes */}
+      <div className="rounded-2xl bg-slate-50 p-3.5 space-y-4">
+        <div>
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-2">
+            <Link2 size={16} className="text-sky-500" /> Liens
+          </span>
+          {liens.length > 0 && (
+            <ul className="mb-2 space-y-1.5">
+              {liens.map((l) => (
+                <li key={l.url} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-200">
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-sky-600 hover:underline">
+                    {hoteDe(l.url)}
+                  </a>
+                  <button type="button" aria-label="Retirer le lien" onClick={() => setLiens((x) => x.filter((y) => y.url !== l.url))} className="text-slate-400 hover:text-red-500">
+                    <X size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex gap-2">
+            <input
+              className={champClass}
+              value={lienSaisi}
+              onChange={(e) => setLienSaisi(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  ajouterLien()
+                }
+              }}
+              placeholder="Coller une adresse web"
+              inputMode="url"
+              autoCapitalize="off"
+            />
+            <button type="button" onClick={ajouterLien} aria-label="Ajouter le lien" className="shrink-0 rounded-2xl bg-sky-500 text-white px-4 hover:bg-sky-600">
+              <Plus size={20} />
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-2">
+            <Paperclip size={16} className="text-orange-500" /> Photos et fichiers
+          </span>
+          {(existantes.filter((p) => !retirees.includes(p.id)).length > 0 || ajoutees.length > 0) && (
+            <ul className="mb-2 grid grid-cols-3 gap-2">
+              {existantes.filter((p) => !retirees.includes(p.id)).map((p) => (
+                <Vignette key={p.id} piece={p} onOuvrir={setApercu} onRetirer={() => setRetirees((r) => [...r, p.id])} />
+              ))}
+              {ajoutees.map((p) => (
+                <Vignette key={p.cle} piece={p} onOuvrir={setApercu} onRetirer={() => setAjoutees((a) => a.filter((x) => x.cle !== p.cle))} />
+              ))}
+            </ul>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-orange-50">
+              <Camera size={17} className="text-orange-500" /> Photo
+              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={choisirFichiers} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-orange-50">
+              <FileText size={17} className="text-orange-500" /> Fichier
+              <input type="file" multiple className="hidden" onChange={choisirFichiers} />
+            </label>
+          </div>
+          <p className="mt-1.5 text-xs text-slate-400">{lecture ? 'Préparation…' : `Photos réduites automatiquement · autres fichiers : ${tailleLisible(600000)} max`}</p>
+        </div>
+      </div>
+      {apercu && <Apercu piece={apercu} onFermer={() => setApercu(null)} />}
+
       {erreur && <p className="rounded-2xl bg-red-50 text-red-600 text-sm p-3">{erreur}</p>}
 
       <div className="flex items-center gap-2 pt-1">
@@ -106,9 +277,9 @@ export default function CuisineView() {
     setTirage(tirer(visibles, tirage?.id))
   }
 
-  async function enregistrer(champs) {
-    if (formulaire && formulaire !== 'nouveau') await modifier(formulaire.id, champs)
-    else await ajouter(champs)
+  async function enregistrer(champs, { ajoutees, retirees }) {
+    if (formulaire && formulaire !== 'nouveau') await modifier(formulaire.id, champs, { ajoutees, retirees, nbPiecesAvant: formulaire.nbPieces || 0 })
+    else await ajouter(champs, ajoutees)
     setFormulaire(null)
   }
 
@@ -148,6 +319,11 @@ export default function CuisineView() {
               <div className="text-5xl mb-2">{t.emoji}</div>
               <p className="text-2xl font-bold text-slate-800">{tirage.nom}</p>
               {tirage.note && <p className="mt-1 text-sm text-slate-500 whitespace-pre-line">{tirage.note}</p>}
+              {(tirage.liens?.length > 0 || tirage.nbPieces > 0) && (
+                <button type="button" onClick={() => setFormulaire(tirage)} className="mt-2 text-sm font-semibold text-orange-600 hover:underline">
+                  Voir la fiche ({[tirage.liens?.length ? `${tirage.liens.length} lien${tirage.liens.length > 1 ? 's' : ''}` : '', tirage.nbPieces ? `${tirage.nbPieces} pièce${tirage.nbPieces > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ')})
+                </button>
+              )}
             </div>
           ) : (
             <p className="text-slate-500 text-sm">Pas d’idée pour ce soir ? Je tire un plat au sort{type !== 'tous' ? ` parmi « ${typeDe(type).nom} »` : ''}.</p>
@@ -211,6 +387,12 @@ export default function CuisineView() {
                     <span className="block font-semibold text-slate-800 truncate">{p.nom}</span>
                     {p.note && <span className="block text-xs text-slate-500 truncate">{p.note}</span>}
                   </span>
+                  {p.liens?.length > 0 && (
+                    <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-sky-600"><ExternalLink size={12} />{p.liens.length}</span>
+                  )}
+                  {p.nbPieces > 0 && (
+                    <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-orange-600"><Paperclip size={12} />{p.nbPieces}</span>
+                  )}
                   <Pencil size={15} className="shrink-0 text-slate-300" />
                 </button>
               </li>
@@ -232,6 +414,7 @@ export default function CuisineView() {
       <Modal open={!!formulaire} onClose={() => setFormulaire(null)} title={formulaire === 'nouveau' ? 'Nouvelle idée de plat' : 'Modifier le plat'}>
         {formulaire && (
           <Formulaire
+            key={formulaire === 'nouveau' ? 'new' : formulaire.id}
             initial={formulaire === 'nouveau' ? null : formulaire}
             onEnregistrer={enregistrer}
             onSupprimer={formulaire === 'nouveau' ? null : retirer}
