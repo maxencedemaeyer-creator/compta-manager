@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpenText, Lock, Maximize, Minimize, PencilLine, Search, Sparkles } from 'lucide-react'
+import { BookOpenText, Lock, Maximize, Minimize, PencilLine, Rocket, Search, Sparkles } from 'lucide-react'
 
 // =============================================================
 //  Application « Français » : le dossier des petits jeux pour les
@@ -24,6 +24,14 @@ const JEUX = [
     couleur: 'from-amber-300 via-orange-400 to-rose-500',
     icon: Search,
     to: '/cours-francais/cc',
+  },
+  {
+    id: 'conjugaison',
+    titre: 'LE PRÉSENT',
+    texte: 'Mission conjugaison : l’indicatif présent',
+    couleur: 'from-cyan-300 via-sky-400 to-indigo-500',
+    icon: Rocket,
+    to: '/cours-francais/conjugaison',
   },
   {
     id: 'savoir-ecrire',
