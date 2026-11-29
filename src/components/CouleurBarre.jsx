@@ -16,7 +16,7 @@ function couleurPour(pathname, profilId, unlocked) {
   if (estSiteGalerie() || pathname.startsWith('/couture') || (unlocked && pathname.startsWith('/julie/couture'))) return '#fffafc'
   if (pathname.startsWith('/labo')) return '#070b16'
   if (pathname.startsWith('/lecture')) return '#fbf7f0'
-  if (pathname.startsWith('/cours-francais/savoir-ecrire')) return unlocked ? '#f8fafc' : FOND_PIN.maxence
+  if (pathname.startsWith('/cours-francais/savoir-ecrire')) return '#f8fafc'
   if (pathname.startsWith('/cours-francais')) return '#14103a'
   if (unlocked && pathname.startsWith('/maxence/lecture')) return '#fbf7f0'
   if (!profilId) return CREME.maxence

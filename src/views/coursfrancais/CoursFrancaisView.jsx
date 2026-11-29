@@ -13,8 +13,8 @@ import { BookOpenText, Lock, Maximize, Minimize, PencilLine, Sparkles } from 'lu
 //
 //  Cette page d'accueil est autonome (aucune donnée, aucun code PIN) :
 //  seulement React, React Router et lucide-react. Les jeux qu'elle
-//  range ont leurs propres fichiers (ex. Savoir écrire : code: true =
-//  le jeu demande le code PIN de Maxence).
+//  range ont leurs propres fichiers (ex. Savoir écrire, qui enregistre
+//  ses fiches dans Firebase, sans code).
 // =============================================================
 const JEUX = [
   {
@@ -24,7 +24,6 @@ const JEUX = [
     couleur: 'from-sky-400 via-indigo-500 to-violet-600',
     icon: PencilLine,
     to: '/cours-francais/savoir-ecrire',
-    code: true,
   },
   // {
   //   id: 'exemple',
@@ -144,7 +143,6 @@ function CarteJeu({ jeu }) {
           <div className={`w-20 h-20 rounded-2xl bg-gradient-to-br ${jeu.couleur} flex items-center justify-center shadow-lg`}>
             <Icone size={40} className="text-white" />
           </div>
-          {jeu.code && <Lock size={14} className="absolute top-3 right-3 text-white/40" aria-label="Accès avec code" />}
           <p className="mt-4 font-black text-xl tracking-tight text-white">{jeu.titre}</p>
           {jeu.texte && <p className="mt-1 text-sm text-white/60">{jeu.texte}</p>}
         </div>

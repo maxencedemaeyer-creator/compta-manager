@@ -217,8 +217,8 @@ export default function App() {
 
         {/* ================= Français (public, pour projeter en classe) ================= */}
         <Route path="/cours-francais" element={<Suspense fallback={fondFrancais}><CoursFrancaisView /></Suspense>} />
-        {/* Savoir écrire : idées d'écriture (programme P5-P6), rangé dans l'app Français, avec le code PIN de Maxence */}
-        <Route path="/cours-francais/savoir-ecrire" element={<Protege><Suspense fallback={<Chargement />}><SavoirEcrireView /></Suspense></Protege>} />
+        {/* Savoir écrire : idées d'écriture (programme P5-P6), rangé dans l'app Français (sans code) */}
+        <Route path="/cours-francais/savoir-ecrire" element={<SansPin><Suspense fallback={<Chargement />}><SavoirEcrireView /></Suspense></SansPin>} />
 
         {/* ================= Espace Maxence ================= */}
         {/* Application Compta */}
