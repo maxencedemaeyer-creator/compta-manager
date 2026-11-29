@@ -51,6 +51,9 @@ const SalleView = lazy(() => import('./views/labo/SalleView.jsx'))
 // Lis-moi (aide à la lecture, public, pour les tablettes de la classe)
 // Savoir écrire (ancienne appli Français) : chargé seulement quand on l'ouvre
 const SavoirEcrireView = lazy(() => import('./views/SavoirEcrireView.jsx'))
+// Français (dossier de jeux pour les cours, public : sans code)
+const CoursFrancaisView = lazy(() => import('./views/coursfrancais/CoursFrancaisView.jsx'))
+const fondFrancais = <div style={{ minHeight: '100dvh', background: '#14103a' }} />
 const LectureView = lazy(() => import('./views/lecture/LectureView.jsx'))
 const LectureDetailView = lazy(() => import('./views/lecture/LectureDetailView.jsx'))
 const EntrainementSonsView = lazy(() => import('./views/lecture/EntrainementSonsView.jsx'))
@@ -211,6 +214,9 @@ export default function App() {
 
         {/* Lis-moi : entraînement des sons en couleur (Max seulement, avec son code PIN) */}
         <Route path="/maxence/lecture/entrainement" element={<Protege><Suspense fallback={fondLecture}><EntrainementSonsView /></Suspense></Protege>} />
+
+        {/* ================= Français (public, pour projeter en classe) ================= */}
+        <Route path="/cours-francais" element={<Suspense fallback={fondFrancais}><CoursFrancaisView /></Suspense>} />
 
         {/* ================= Espace Maxence ================= */}
         {/* Application Compta */}

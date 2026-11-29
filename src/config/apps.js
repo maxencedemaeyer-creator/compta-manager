@@ -1,4 +1,4 @@
-import { Activity, Globe, BookAudio, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, PenLine, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, PenLine, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -59,6 +59,15 @@ export const APPS = [
     description: 'Game Center : tous les jeux',
     icon: Gamepad2,
     couleur: 'from-fuchsia-500 to-cyan-400',
+  },
+  {
+    id: 'cours-francais',
+    to: '/cours-francais',
+    nom: 'Français',
+    description: 'Jeux pour les cours de français (sans code)',
+    icon: BookOpenText,
+    couleur: 'from-amber-400 via-rose-500 to-violet-600',
+    profils: ['maxence'],
   },
   {
     id: 'jardin',

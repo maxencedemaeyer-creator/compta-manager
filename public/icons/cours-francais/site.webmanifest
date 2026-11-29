@@ -1,0 +1,33 @@
+{
+  "id": "/cours-francais",
+  "name": "Français",
+  "short_name": "Français",
+  "description": "Jeux pour les cours de français (sans code)",
+  "lang": "fr",
+  "orientation": "any",
+  "start_url": "/cours-francais",
+  "scope": "/cours-francais",
+  "display": "standalone",
+  "background_color": "#14103a",
+  "theme_color": "#14103a",
+  "icons": [
+    {
+      "src": "/icons/cours-francais/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/cours-francais/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/cours-francais/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

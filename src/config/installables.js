@@ -25,6 +25,7 @@ export const INSTALLABLES = [
   { id: 'francais', app: 'francais', chemin: '/maxence/francais', nom: 'Savoir écrire', theme: '#f8fafc' },
   { id: 'atlas', app: 'atlas', chemin: '/maxence/atlas', nom: 'Atlas', theme: '#f4f6f8' },
   { id: 'jeux', app: 'jeux', chemin: '/maxence/jeux', nom: 'Jeux', theme: '#07031a' },
+  { id: 'cours-francais', app: 'cours-francais', chemin: '/cours-francais', nom: 'Français', theme: '#14103a' },
   { id: 'jardin', app: 'jardin', chemin: '/maxence/jardin', nom: 'Mon jardin', theme: '#ecfdf5' },
   { id: 'coach', app: 'coach', chemin: '/maxence/coach', nom: 'Coach', theme: '#f0f9ff' },
   { id: 'requetes', app: 'requetes', chemin: '/maxence/requetes', nom: 'Requêtes', theme: '#f4f1ea' },
