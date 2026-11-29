@@ -217,6 +217,8 @@ export default function App() {
 
         {/* ================= Français (public, pour projeter en classe) ================= */}
         <Route path="/cours-francais" element={<Suspense fallback={fondFrancais}><CoursFrancaisView /></Suspense>} />
+        {/* Savoir écrire : idées d'écriture (programme P5-P6), rangé dans l'app Français, avec le code PIN de Maxence */}
+        <Route path="/cours-francais/savoir-ecrire" element={<Protege><Suspense fallback={<Chargement />}><SavoirEcrireView /></Suspense></Protege>} />
 
         {/* ================= Espace Maxence ================= */}
         {/* Application Compta */}
@@ -246,8 +248,8 @@ export default function App() {
         <Route path="/maxence/cave" element={<Protege><Suspense fallback={<Chargement />}><CaveView /></Suspense></Protege>} />
         <Route path="/maxence/cave/:onglet" element={<Protege><Suspense fallback={<Chargement />}><CaveView /></Suspense></Protege>} />
 
-        {/* Savoir écrire : générateur d'idées d'écriture (programme Français P5-P6) */}
-        <Route path="/maxence/francais" element={<Protege><Suspense fallback={<Chargement />}><SavoirEcrireView /></Suspense></Protege>} />
+        {/* Ancienne adresse de Savoir écrire (maintenant dans l'app Français) */}
+        <Route path="/maxence/francais" element={<Navigate to="/cours-francais/savoir-ecrire" replace />} />
 
         {/* Application Projection (photo du téléphone → écran de la classe) */}
         <Route path="/maxence/projection" element={<SansPin><ProjectionView /></SansPin>} />

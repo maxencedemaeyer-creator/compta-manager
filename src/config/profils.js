@@ -51,6 +51,8 @@ export function trouverProfil(id) {
 
 // Profil correspondant à une adresse (/julie/settings → julie), sinon null
 export function profilDepuisChemin(pathname) {
+  // Savoir écrire (rangé dans l'app Français, publique) s'ouvre avec le code de Maxence
+  if (/^\/cours-francais\/savoir-ecrire(\/|$)/i.test(pathname || '')) return PROFIL_PRINCIPAL
   const premier = (pathname || '').split('/')[1] || ''
   return trouverProfil(premier.toLowerCase())?.id || null
 }

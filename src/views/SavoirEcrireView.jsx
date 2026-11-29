@@ -8,8 +8,8 @@ import { attendu, chercher, parcourir, resume, tagsPour } from '../lib/savoirEcr
 import TableauIdees from '../components/savoirEcrire/TableauIdees.jsx'
 
 // =============================================================
-//  Savoir écrire — générateur d'idées d'écriture (ancienne appli Français)
-//  Route : /maxence/francais
+//  Savoir écrire — générateur d'idées d'écriture, rangé dans l'app Français
+//  Route : /cours-francais/savoir-ecrire (code PIN de Maxence)
 //  1. Le prof tape ce qu'il veut évaluer (« imparfait », « phrase claire »).
 //  2. Le site retrouve les attendus P5-P6 du programme qui correspondent.
 //  3. Le prof coche ceux qu'il évalue, puis « Générer des idées » ouvre le
@@ -166,13 +166,13 @@ export default function SavoirEcrireView() {
               <PenLine size={22} />
             </div>
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Maxence · Français P5-P6</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Français · P5-P6</p>
               <h1 className="text-2xl font-semibold text-slate-800">Savoir écrire</h1>
               <p className="text-sm text-slate-500">Dis ce que tu veux évaluer : le site retrouve les attendus et invente des sujets d’écriture.</p>
             </div>
           </div>
-          <Link to="/maxence" className="mt-1 inline-flex shrink-0 items-center gap-1 text-xs text-slate-400 hover:text-slate-600">
-            <ArrowLeft size={14} /> Maxence
+          <Link to="/cours-francais" className="mt-1 inline-flex shrink-0 items-center gap-1 text-xs text-slate-400 hover:text-slate-600">
+            <ArrowLeft size={14} /> Français
           </Link>
         </div>
 

@@ -11,10 +11,21 @@ import { BookOpenText, Lock, Maximize, Minimize, PencilLine, Sparkles } from 'lu
 //  (to = adresse du jeu, ex. '/cours-francais/dictee'), puis sa
 //  route dans src/App.jsx.
 //
-//  Appli autonome (transposable) : aucune donnée, aucun code PIN,
-//  seulement React, React Router et lucide-react.
+//  Cette page d'accueil est autonome (aucune donnée, aucun code PIN) :
+//  seulement React, React Router et lucide-react. Les jeux qu'elle
+//  range ont leurs propres fichiers (ex. Savoir écrire : code: true =
+//  le jeu demande le code PIN de Maxence).
 // =============================================================
 const JEUX = [
+  {
+    id: 'savoir-ecrire',
+    titre: 'SAVOIR ÉCRIRE',
+    texte: 'Idées de productions d’écrit (P5-P6)',
+    couleur: 'from-sky-400 via-indigo-500 to-violet-600',
+    icon: PencilLine,
+    to: '/cours-francais/savoir-ecrire',
+    code: true,
+  },
   // {
   //   id: 'exemple',
   //   titre: 'EXEMPLE',
@@ -129,10 +140,11 @@ function CarteJeu({ jeu }) {
   return (
     <Link to={jeu.to} className="block group">
       <div className={`rounded-3xl p-[3px] bg-gradient-to-br ${jeu.couleur} shadow-xl transition-transform duration-200 group-hover:-translate-y-1.5 group-hover:rotate-[-1deg] group-hover:scale-[1.03]`}>
-        <div className="rounded-[21px] bg-[#17124a]/95 p-5 flex flex-col items-center text-center h-full">
+        <div className="relative rounded-[21px] bg-[#17124a]/95 p-5 flex flex-col items-center text-center h-full">
           <div className={`w-20 h-20 rounded-2xl bg-gradient-to-br ${jeu.couleur} flex items-center justify-center shadow-lg`}>
             <Icone size={40} className="text-white" />
           </div>
+          {jeu.code && <Lock size={14} className="absolute top-3 right-3 text-white/40" aria-label="Accès avec code" />}
           <p className="mt-4 font-black text-xl tracking-tight text-white">{jeu.titre}</p>
           {jeu.texte && <p className="mt-1 text-sm text-white/60">{jeu.texte}</p>}
         </div>

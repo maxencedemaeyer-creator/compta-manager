@@ -1,4 +1,4 @@
-import { Activity, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, PenLine, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -27,14 +27,6 @@ export const APPS = [
     description: 'Arbre familial, éventail et photos',
     icon: GitBranch,
     couleur: 'from-rose-400 to-orange-500',
-  },
-  {
-    id: 'francais',
-    to: '/maxence/francais',
-    nom: 'Savoir écrire',
-    description: 'Idées d’écriture selon le programme P5-P6',
-    icon: PenLine,
-    couleur: 'from-sky-400 to-indigo-600',
   },
   {
     id: 'projection',

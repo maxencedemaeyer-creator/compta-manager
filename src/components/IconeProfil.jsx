@@ -13,7 +13,7 @@ import { installablePour, VERSION_ICONES_APPLIS } from '../config/installables.j
 //    /maxence/projection → photo projetée violet-ambre (appli Projection)
 //    /labo      → fiole d'Erlenmeyer fluo (labo de sciences)
 //    /lecture   → livre audio blanc sur dégradé indigo-violet (Lis-moi, même dessin que son bouton)
-//    /maxence/compta, /genealogie, /francais, /jeux, /jardin, /coach, /requetes, /julie/couture,
+//    /maxence/compta, /genealogie, /cours-francais, /jeux, /jardin, /coach, /requetes, /julie/couture,
 //    /julie/requetes → l'icône de chaque appli (liste : src/config/installables.js, icônes dans
 //    public/icons/<id>/ fabriquées par scripts/icones/generer-icones-applis.mjs)
 //    /couture et couture-julie.vercel.app (galerie) → « J. » rose aussi,
