@@ -155,9 +155,9 @@ const DECOR = [
   { s: '📜', x: 50, y: 92, t: 3.5, d: 0.5 },
 ]
 
-function Cadre({ children, retour, titre }) {
+function Cadre({ children, retour, titre, large = false }) {
   return (
-    <div className="min-h-dvh text-white relative overflow-hidden" style={{ background: 'linear-gradient(160deg,#1c1030 0%,#2a1038 45%,#3a1230 100%)' }}>
+    <div className="min-h-dvh text-white relative overflow-clip" style={{ background: 'linear-gradient(160deg,#1c1030 0%,#2a1038 45%,#3a1230 100%)' }}>
       <style>{STYLES}</style>
       <div className="pointer-events-none absolute -top-32 -left-24 w-[26rem] h-[26rem] rounded-full bg-amber-400/15 blur-3xl" />
       <div className="pointer-events-none absolute bottom-0 -right-32 w-[30rem] h-[30rem] rounded-full bg-rose-600/20 blur-3xl" />
@@ -168,7 +168,7 @@ function Cadre({ children, retour, titre }) {
           </span>
         ))}
       </div>
-      <div className="relative max-w-5xl mx-auto px-4 sm:px-8 pt-4 pb-14">
+      <div className={`relative mx-auto px-4 sm:px-8 pt-4 pb-14 ${large ? 'max-w-5xl tab:max-w-none tab:px-6' : 'max-w-5xl'}`}>
         <div className="flex items-center gap-3 mb-5">
           <Link to={retour} className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 text-white/90 px-4 py-2.5 text-sm sm:text-base font-semibold transition-colors">
             <ArrowLeft size={18} /> Retour
@@ -272,7 +272,7 @@ function Volet({ actuel, cats, setCats }) {
   const [reglages, setReglages] = useState(false)
   const { Composant } = actuel
   return (
-    <Cadre retour="/cours-francais/cc" titre={`LES CC · ${actuel.nom.toUpperCase()}`}>
+    <Cadre retour="/cours-francais/cc" titre={`LES CC · ${actuel.nom.toUpperCase()}`} large={actuel.id === 'atelier'}>
       <nav className="flex flex-wrap items-center gap-2 mb-6" aria-label="Volets du jeu">
         {VOLETS.map((v) => {
           const Icone = v.icone
