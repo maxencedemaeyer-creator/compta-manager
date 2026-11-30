@@ -141,15 +141,27 @@ function Labo({ children }) {
 
 // Chaque espace (/maxence, /julie…) est protégé par le code PIN de son profil
 // (une seule saisie par session), puis attend la connexion anonyme à Firebase.
-function Protege({ children }) {
+// `verrou` : habillage propre à une appli publique qui réutilise le code (ex. Français).
+function Protege({ children, verrou }) {
   const { profilId, unlocked, authReady } = usePin()
 
   if (!profilId) return <Navigate to="/" replace />
-  if (!unlocked) return <PinLock />
+  if (!unlocked) return <PinLock {...verrou} />
   if (!authReady) {
     return <Chargement message="Connexion à la base de données…" />
   }
   return children
+}
+
+// Écran du code de « Savoir écrire » : propre à l'app Français (même code que Maxence),
+// « Retour » ramène à l'accueil « Cours de français », pas au choix des profils.
+const VERROU_SAVOIR_ECRIRE = {
+  titre: 'Savoir écrire',
+  sousTitre: 'Entre le code pour ouvrir cette page',
+  fond: 'bg-gradient-to-b from-indigo-600 to-violet-950',
+  retourA: '/cours-francais',
+  retourLabel: 'Cours de français',
+  sansOubli: true,
 }
 
 // Pages ouvertes sans code PIN (ex. écran et galerie de projection sur
@@ -225,7 +237,7 @@ export default function App() {
         <Route path="/cours-francais/cc/:volet?" element={<Suspense fallback={fondFrancais}><CCView /></Suspense>} />
         <Route path="/cours-francais/conjugaison/:volet?" element={<Suspense fallback={fondFrancais}><ConjugaisonView /></Suspense>} />
         {/* Savoir écrire : idées d'écriture (programme P5-P6), rangé dans l'app Français, avec le code PIN de Maxence */}
-        <Route path="/cours-francais/savoir-ecrire" element={<Protege><Suspense fallback={<Chargement />}><SavoirEcrireView /></Suspense></Protege>} />
+        <Route path="/cours-francais/savoir-ecrire" element={<Protege verrou={VERROU_SAVOIR_ECRIRE}><Suspense fallback={<Chargement />}><SavoirEcrireView /></Suspense></Protege>} />
 
         {/* ================= Espace Maxence ================= */}
         {/* Application Compta */}
