@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Bug, BookOpen, ListChecks, Rocket, Scissors, SlidersHorizontal, Table } from 'lucide-react'
+import { ArrowLeft, Bug, BookOpen, ListChecks, PenLine, Rocket, SlidersHorizontal, Table } from 'lucide-react'
 import { FINS, GROUPE, GROUPES, GROUPES_PAR_DEFAUT, NIVEAUX, PRONOMS, VERBES } from './verbes.js'
 import { decoupe } from './logique.js'
 import { BoutonPleinEcran, Legende, Mot, STYLES } from './ui.jsx'
-import Decoupe from './Decoupe.jsx'
+import Ecris from './Ecris.jsx'
 import Choisis from './Choisis.jsx'
 import Conjugue from './Conjugue.jsx'
 import Erreur from './Erreur.jsx'
@@ -12,7 +12,7 @@ import Erreur from './Erreur.jsx'
 // =============================================================
 //  « Mission Présent » — conjugaison à l'indicatif présent
 //  Adresse : /cours-francais/conjugaison  (public, sans code), puis
-//            /cours-francais/conjugaison/decoupe | choisis | conjugue | erreur
+//            /cours-francais/conjugaison/ecris | choisis | conjugue | erreur
 //
 //  Ce dossier est autonome : il n'utilise que React, React Router et
 //  lucide-react (voir LISEZMOI.md pour le copier sur un autre site).
@@ -20,7 +20,7 @@ import Erreur from './Erreur.jsx'
 const BASE = '/cours-francais/conjugaison'
 
 const VOLETS = [
-  { id: 'decoupe', nom: 'Découpe', icone: Scissors, texte: 'Touche la première lettre de la terminaison : où s’arrête le radical ?', couleur: 'from-amber-300 via-orange-400 to-rose-500', Composant: Decoupe },
+  { id: 'ecris', nom: 'Écris', icone: PenLine, texte: 'Complète la phrase : écris toi-même le verbe conjugué.', couleur: 'from-amber-300 via-orange-400 to-rose-500', Composant: Ecris },
   { id: 'choisis', nom: 'Choisis', icone: ListChecks, texte: 'Trouve le sujet et choisis la bonne forme du verbe.', couleur: 'from-sky-300 via-cyan-400 to-teal-500', Composant: Choisis },
   { id: 'conjugue', nom: 'Conjugue', icone: Table, texte: 'Complète le tableau : range chaque forme avec son pronom.', couleur: 'from-lime-300 via-green-400 to-emerald-500', Composant: Conjugue },
   { id: 'erreur', nom: 'Chasse l’erreur', icone: Bug, texte: 'Une phrase est mal conjuguée : trouve-la et corrige !', couleur: 'from-pink-300 via-fuchsia-400 to-purple-500', Composant: Erreur },
@@ -273,6 +273,7 @@ export default function ConjugaisonView() {
   }, [groupes])
 
   if (!volet) return <Menu groupes={groupes} setGroupes={setGroupes} />
+  if (volet === 'decoupe') return <Navigate to={`${BASE}/ecris`} replace /> // ancien volet
   const actuel = VOLETS.find((v) => v.id === volet)
   if (!actuel) return <Navigate to={BASE} replace />
   return <Volet actuel={actuel} groupes={groupes} setGroupes={setGroupes} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FINS, GROUPES, SUJETS, VERBES } from './verbes.js'
-import { composer, creerChoisis, creerConjugue, creerDecoupe, creerErreur, decoupe, formesFautives, melanger, pronomLigne } from './logique.js'
+import { composer, creerChoisis, creerConjugue, analyserReponse, creerEcris, creerErreur, decoupe, formesFautives, melanger, pronomLigne } from './logique.js'
 
 const TOUS = GROUPES.map((g) => g.id)
 
@@ -67,11 +67,12 @@ describe('tirages', () => {
         }
       }
     })
-    it(`Découpe : la terminaison n'est jamais vide (${groupes.join(',')})`, () => {
+    it(`Écris : la bonne réponse est toujours acceptée (${groupes.join(',')})`, () => {
       for (let k = 0; k < 40; k++) {
-        for (const ex of creerDecoupe(groupes, 8)) {
-          expect(ex.terminaison.length).toBeGreaterThan(0)
-          expect(ex.radical + ex.terminaison).toBe(ex.forme)
+        for (const ex of creerEcris(groupes, 8)) {
+          expect(ex.bonne).toBe(ex.verbe.formes[ex.personne])
+          expect(analyserReponse(ex, ex.bonne).ok).toBe(true)
+          expect(analyserReponse(ex, `  ${ex.sujet.t} ${ex.bonne.toUpperCase()}. `).ok).toBe(true)
         }
       }
     })
@@ -79,6 +80,19 @@ describe('tirages', () => {
       for (const ex of creerConjugue(groupes, 3)) expect(ex.tuiles.map((t) => t.forme).sort()).toEqual([...ex.verbe.formes].sort())
     })
   }
+  it('Écris : diagnostic des erreurs', () => {
+    const danser = { inf: 'danser', groupe: 'er', formes: ['danse', 'danses', 'danse', 'dansons', 'dansez', 'dansent'], comps: ['x'] }
+    const ex = { verbe: danser, personne: 1, sujet: { t: 'tu', p: 1 }, bonne: 'danses' }
+    expect(analyserReponse(ex, '').type).toBe('vide')
+    expect(analyserReponse(ex, 'danser').type).toBe('infinitif')
+    expect(analyserReponse(ex, 'dansent')).toEqual({ ok: false, type: 'personne', personne: 5 })
+    expect(analyserReponse(ex, 'dansés').type).toBe('accent')
+    expect(analyserReponse(ex, 'dansee').type).toBe('terminaison')
+    expect(analyserReponse(ex, 'saute').type).toBe('autre')
+    const acheter = VERBES.find((v) => v.inf === 'acheter')
+    expect(analyserReponse({ verbe: acheter, personne: 0, bonne: 'achète' }, 'achete').type).toBe('accent')
+    expect(analyserReponse({ verbe: acheter, personne: 0, bonne: 'achète' }, "j’achète").ok).toBe(true)
+  })
   it('formes fautives : toujours différentes de la bonne forme', () => {
     for (const v of VERBES) for (let p = 0; p < 6; p++) for (const f of formesFautives(v, p)) expect(f).not.toBe(v.formes[p])
   })

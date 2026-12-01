@@ -5,7 +5,7 @@ Jeu de l'app « Français » (public, sans code) : `/cours-francais/conjugaison`
 Lien avec le programme P5-P6 (domaine Écrire, 4.6.2 « Conjuguer à l'écrit », attendus 445, 450, 452, 453, 454 de
 `src/data/labo/programme_francais_P5-P6_attendus.json`, déjà reliés à l'app Savoir écrire par le mot-clé « présent »).
 
-Quatre volets : **Découpe** (toucher la 1re lettre de la terminaison), **Choisis** (phrase à trou, accord verbe-sujet),
+Quatre volets : **Écris** (phrase à compléter : taper le verbe conjugué, aide graduée), **Choisis** (phrase à trou, accord verbe-sujet),
 **Conjugue** (tableau des 6 personnes : toucher l'étiquette puis le pronom), **Chasse l'erreur** (trouver la phrase mal conjuguée).
 Réglage « Quels verbes ? » : 3 niveaux (-ER / + -IR et -DRE / + irréguliers) ou à la carte.
 
@@ -13,7 +13,7 @@ Réglage « Quels verbes ? » : 3 niveaux (-ER / + -IR et -DRE / + irréguliers)
 | Fichier | Rôle |
 |---|---|
 | `ConjugaisonView.jsx` | page du jeu : menu, choix des verbes, fiche mémo, onglets |
-| `Decoupe.jsx`, `Choisis.jsx`, `Conjugue.jsx`, `Erreur.jsx` | les quatre volets |
+| `Ecris.jsx`, `Choisis.jsx`, `Conjugue.jsx`, `Erreur.jsx` | les quatre volets |
 | `ui.jsx` | styles, radical/terminaison en couleurs, progression, fin de manche |
 | `verbes.js` | les verbes (6 formes chacun), groupes, niveaux, sujets |
 | `logique.js` | fonctions pures (découpe radical/terminaison, phrases, tirage des manches) |

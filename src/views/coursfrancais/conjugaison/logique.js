@@ -77,19 +77,38 @@ export function creerChoisis(groupes, n = 8, alea = Math.random) {
   })
 }
 
-// ---------- Volet « Découpe » ----------
-export function creerDecoupe(groupes, n = 8, alea = Math.random) {
-  let verbes = verbesPour(groupes).filter((v) => decoupe(v, 0))
-  if (!verbes.length) verbes = verbesPour(['er'])
-  const base = melanger(verbes, alea)
-  const res = []
-  while (res.length < n) {
-    const verbe = base[res.length % base.length]
-    const valides = [0, 1, 2, 3, 4, 5].filter((i) => decoupe(verbe, i)?.terminaison)
-    const personne = piocher(valides, alea)
-    res.push({ verbe, personne, forme: verbe.formes[personne], ...decoupe(verbe, personne) })
-  }
-  return res
+// ---------- Volet « Écris » ----------
+//  Phrase à compléter : « Tu (danser) …… sur la piste. » L'élève tape la forme.
+export function creerEcris(groupes, n = 8, alea = Math.random) {
+  return tirerVerbes(groupes, n, alea).map((verbe) => {
+    const personne = piocher([0, 1, 2, 2, 3, 4, 5, 5], alea)
+    const sujet = piocher(sujetsDe(personne), alea)
+    return { verbe, personne, sujet, comp: piocher(verbe.comps, alea), bonne: verbe.formes[personne] }
+  })
+}
+
+const sansAccents = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+export function nettoyer(saisie) {
+  const mots = saisie.toLowerCase().replace(/[’`]/g, "'").replace(/[.!?,;]/g, ' ').trim().split(/\s+/).filter(Boolean)
+  // si l'élève a recopié le sujet (« tu danses »), on ne garde que le dernier mot
+  const dernier = mots[mots.length - 1] || ''
+  return dernier.includes("'") ? dernier.slice(dernier.lastIndexOf("'") + 1) : dernier
+}
+
+// Que penser de la réponse tapée ? { ok } ou { ok: false, type, personne? }
+//  type : 'vide' | 'accent' | 'infinitif' | 'personne' | 'terminaison' | 'autre'
+export function analyserReponse(ex, saisie) {
+  const r = nettoyer(saisie)
+  const bonne = ex.bonne.toLowerCase()
+  if (!r) return { ok: false, type: 'vide' }
+  if (r === bonne) return { ok: true }
+  if (sansAccents(r) === sansAccents(bonne)) return { ok: false, type: 'accent' }
+  if (r === ex.verbe.inf) return { ok: false, type: 'infinitif' }
+  const q = ex.verbe.formes.findIndex((f) => f.toLowerCase() === r)
+  if (q >= 0) return { ok: false, type: 'personne', personne: q }
+  const d = decoupe(ex.verbe, ex.personne)
+  if (d && d.radical && r.startsWith(d.radical.toLowerCase())) return { ok: false, type: 'terminaison' }
+  return { ok: false, type: 'autre' }
 }
 
 // ---------- Volet « Conjugue » ----------
