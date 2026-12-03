@@ -275,7 +275,7 @@ export default function DefiEclair({ Page, cadre, experience, nomCollection: nom
 
   if (phase === 'accueil')
     return (
-      <Page {...cadre}>
+      <Page {...cadre} ecran={false}>
         <div className="relative overflow-hidden rounded-3xl border-2 p-5 text-center" style={{ borderColor: '#FFF3A6', background: 'linear-gradient(135deg, #FFE45E, #FFC93C)' }}>
           <span className="labo-reflet" />
           <Trophy className="relative mx-auto text-[#070B16]" size={48} strokeWidth={2.2} />
@@ -310,7 +310,7 @@ export default function DefiEclair({ Page, cadre, experience, nomCollection: nom
     const recordJour = score > 0 && score > meilleur(jour)
     const recordTous = score > 0 && score > meilleur(tous)
     return (
-      <Page {...cadre}>
+      <Page {...cadre} ecran={false}>
         <Eclat message={!monId && recordTous ? 'Record absolu !' : !monId && recordJour ? 'Record du jour !' : ''} couleur={JAUNE} cle={1} />
         <Carte couleur="rgba(255,228,94,.45)" className="text-center">
           <p className="labo-mono text-[11px] text-[#FFE45E]">TEMPS ÉCOULÉ</p>
@@ -345,6 +345,7 @@ export default function DefiEclair({ Page, cadre, experience, nomCollection: nom
 
   return (
     <Page
+      ecran={false}
       {...cadre}
       droite={
         <div className="text-right">
