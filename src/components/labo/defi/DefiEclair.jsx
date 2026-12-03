@@ -4,7 +4,7 @@ import { addDoc, collection, limit, onSnapshot, orderBy, query, serverTimestamp,
 import { Check, Crown, Flame, Play, RotateCcw, Trophy } from 'lucide-react'
 import { db } from '../../../firebase/config.js'
 import { usePin } from '../../../context/PinContext.jsx'
-import { Bouton, Carte, Eclat } from '../CadreJeu.jsx'
+import { Carte, Eclat } from '../CadreJeu.jsx'
 import LogoActivite from '../LogoActivite.jsx'
 import { EXPERIENCE } from '../../../config/laboAteliers.js'
 
@@ -326,12 +326,19 @@ export default function DefiEclair({ Page, cadre, experience, nomCollection: nom
           {score > 0 && (
             <p className="mt-2 text-sm text-[#9DFF8A]">{monId ? `Score inscrit au classement pour ${pseudo.trim() || 'Anonyme'} !` : 'Inscription du score…'}</p>
           )}
-          <Bouton variante="secondaire" className="mx-auto mt-3" onClick={lancer}>
-            <RotateCcw size={18} /> Rejouer à l’infini
-          </Bouton>
         </Carte>
         <Bilan experience={experience} resultats={resultats} />
         {records}
+        {/* toujours visible en bas de l'écran : le classement ne peut pas le cacher */}
+        <div className="sticky bottom-3 z-40 flex justify-center">
+          <button
+            type="button"
+            onClick={lancer}
+            className="labo-titre flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#FFE45E] px-8 text-base font-bold text-[#070B16] shadow-[0_6px_24px_rgba(0,0,0,.5)] active:scale-[.97]"
+          >
+            <RotateCcw size={20} /> Rejouer
+          </button>
+        </div>
       </Page>
     )
   }
