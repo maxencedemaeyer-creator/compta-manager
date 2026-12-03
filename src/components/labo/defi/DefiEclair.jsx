@@ -178,9 +178,16 @@ export default function DefiEclair({ Page, cadre, experience, nomCollection: nom
   const [monId, setMonId] = useState(null)
   const [eclat, setEclat] = useState({ message: '', cle: 0 })
   const minuteur = useRef(null)
+  const delai = useRef(null)
   const { tous, jour } = useRecords(nomCollection, authReady)
 
-  useEffect(() => () => clearInterval(minuteur.current), [])
+  useEffect(
+    () => () => {
+      clearInterval(minuteur.current)
+      clearTimeout(delai.current)
+    },
+    [],
+  )
 
   function suivante(actuelle) {
     // évite de reposer la même question deux fois de suite (sauf les circuits, tous différents)
@@ -193,6 +200,8 @@ export default function DefiEclair({ Page, cadre, experience, nomCollection: nom
   function lancer() {
     retenirJoueurs(pseudo.trim())
     envoye.current = false
+    clearTimeout(delai.current)
+    setFlash(null)
     setPhase('jeu')
     setRestant(DUREE)
     setScore(0)
@@ -227,7 +236,8 @@ export default function DefiEclair({ Page, cadre, experience, nomCollection: nom
         return { ...r, [q.act]: { bons: avant.bons + (bon ? 1 : 0), total: avant.total + 1 } }
       })
     setFlash(bon ? 'ok' : 'non')
-    setTimeout(
+    clearTimeout(delai.current)
+    delai.current = setTimeout(
       () => {
         setFlash(null)
         setQ(suivante(q))
@@ -316,8 +326,8 @@ export default function DefiEclair({ Page, cadre, experience, nomCollection: nom
           {score > 0 && (
             <p className="mt-2 text-sm text-[#9DFF8A]">{monId ? `Score inscrit au classement pour ${pseudo.trim() || 'Anonyme'} !` : 'Inscription du score…'}</p>
           )}
-          <Bouton variante="secondaire" className="mx-auto mt-3" onClick={() => setPhase('accueil')}>
-            <RotateCcw size={18} /> Rejouer
+          <Bouton variante="secondaire" className="mx-auto mt-3" onClick={lancer}>
+            <RotateCcw size={18} /> Rejouer à l’infini
           </Bouton>
         </Carte>
         <Bilan experience={experience} resultats={resultats} />
