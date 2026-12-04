@@ -197,7 +197,7 @@ export default function CarteCommunos({ carte, essais, cible, statut, dernier, r
         ref={svgRef}
         viewBox={`${X0} ${Y0} ${W} ${H}`}
         className="h-auto block select-none cursor-grab active:cursor-grabbing mx-auto"
-        style={{ touchAction: 'none', aspectRatio: `${W} / ${H}`, width: `min(100%, calc(62dvh * ${(W / H).toFixed(4)}))` }}
+        style={{ touchAction: 'none', aspectRatio: `${W} / ${H}`, width: `min(100%, calc(var(--cm-hcarte, 62dvh) * ${(W / H).toFixed(4)}))` }}
         onPointerDown={surAppui}
         onPointerMove={surMouvement}
         onPointerUp={surRelache}

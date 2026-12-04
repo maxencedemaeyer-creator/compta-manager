@@ -89,7 +89,7 @@ export default function CommunosView() {
   if (!carte || loading) return <Chargement message="Chargement de la carte de Belgique…" />
 
   return (
-    <FondPage>
+    <FondPage jeu>
       <EnTete retour="/maxence/jeux" sousTitre="LA COMMUNE DU JOUR">
         <BoutonIcone label="Règles" onClick={() => setFenetre('regles')}><HelpCircle size={18} /></BoutonIcone>
         <BoutonIcone label="Statistiques" onClick={() => setFenetre('stats')}><BarChart3 size={18} /></BoutonIcone>

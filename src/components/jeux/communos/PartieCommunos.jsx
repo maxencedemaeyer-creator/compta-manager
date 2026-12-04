@@ -160,29 +160,10 @@ export default function PartieCommunos({ carte, cle, cible, zone, idsEssaisFireb
         <div className="mt-4">{finPartie({ statut, nbEssais: essais.length })}</div>
       )}
 
-      {/* Carte */}
-      <div className="mt-4 rounded-3xl p-[1.5px] bg-gradient-to-br from-fuchsia-500/60 via-indigo-500/30 to-cyan-400/60 shadow-2xl shadow-indigo-900/40">
-        <div className="rounded-[22px] overflow-hidden bg-[radial-gradient(ellipse_at_center,#141a3a_0%,#0a0c22_70%)] p-2 sm:p-3">
-          <CarteCommunos
-            carte={carte}
-            essais={essais}
-            cible={cible}
-            statut={statut}
-            dernier={dernier}
-            reperes={reperes}
-            selection={selection}
-            cadre={zone?.boite}
-            actives={zone?.ids}
-            echelle={echelle}
-            onToucher={(id) => setSelection(id && (dejaEssayes.has(id) || (fini && id === cible?.id)) ? id : null)}
-          />
-        </div>
-      </div>
-
       {/* Saisie */}
       {!fini && (
         <form
-          className={`mt-3 relative ${tremble ? 'cm-tremble' : ''}`}
+          className={`mt-4 relative ${tremble ? 'cm-tremble' : ''}`}
           onSubmit={(e) => {
             e.preventDefault()
             proposer(propositions.length === 1 ? propositions[0] : null)
@@ -191,6 +172,7 @@ export default function PartieCommunos({ carte, cle, cible, zone, idsEssaisFireb
           <div className="flex gap-2">
             <input
               ref={champ}
+              data-saisie=""
               value={saisie}
               onChange={(e) => { setSaisie(e.target.value); setMessage(null) }}
               placeholder={essais.length ? 'Une autre commune…' : zone ? `Une commune · ${zone.court}` : 'Nom d’une commune belge'}
@@ -205,7 +187,7 @@ export default function PartieCommunos({ carte, cle, cible, zone, idsEssaisFireb
             </button>
           </div>
           {propositions.length > 0 && (
-            <ul className="absolute z-30 left-0 right-0 bottom-full mb-2 rounded-2xl bg-[#130f33] border border-white/15 shadow-2xl overflow-hidden">
+            <ul className="absolute z-30 left-0 right-0 top-full mt-2 rounded-2xl bg-[#130f33] border border-white/15 shadow-2xl overflow-hidden">
               {propositions.map((c) => (
                 <li key={c.id}>
                   <button
@@ -223,15 +205,33 @@ export default function PartieCommunos({ carte, cle, cible, zone, idsEssaisFireb
         </form>
       )}
 
-      {/* Message */}
-      {message && (
-        <div className="mt-3 min-h-[2.75rem] flex items-center justify-center text-center px-2">
-          <p key={message.texte} className={`cm-apparait text-sm sm:text-base font-semibold inline-flex items-center gap-1.5 ${tonMessage[message.ton]}`}>
-            {iconeMessage}
-            {message.texte}
-          </p>
+      {/* Carte */}
+      <div className="cm-carte-cadre mt-3 rounded-3xl p-[1.5px] bg-gradient-to-br from-fuchsia-500/60 via-indigo-500/30 to-cyan-400/60 shadow-2xl shadow-indigo-900/40">
+        <div className="relative rounded-[22px] overflow-hidden bg-[radial-gradient(ellipse_at_center,#141a3a_0%,#0a0c22_70%)] p-2 sm:p-3">
+          <CarteCommunos
+            carte={carte}
+            essais={essais}
+            cible={cible}
+            statut={statut}
+            dernier={dernier}
+            reperes={reperes}
+            selection={selection}
+            cadre={zone?.boite}
+            actives={zone?.ids}
+            echelle={echelle}
+            onToucher={(id) => setSelection(id && (dejaEssayes.has(id) || (fini && id === cible?.id)) ? id : null)}
+          />
+          {/* Message : posé sur la carte en haut, visible même clavier ouvert */}
+          {message && (
+            <div className="absolute top-2 left-2 right-2 flex justify-center pointer-events-none">
+              <p key={message.texte} className={`cm-apparait max-w-full rounded-xl bg-slate-950/85 backdrop-blur border border-white/15 px-3 py-1.5 text-sm font-semibold text-center inline-flex items-center gap-1.5 shadow-lg ${tonMessage[message.ton]}`}>
+                {iconeMessage}
+                {message.texte}
+              </p>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Options de la carte */}
       <div className="mt-3 flex items-center gap-2 text-sm">

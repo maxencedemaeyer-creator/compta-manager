@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, X, Search } from 'lucide-react'
 import {
@@ -27,6 +27,8 @@ export const STYLES = `
 .cm-apparait { animation: cm-apparait .3s ease-out both; }
 .cm-titre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-shadow: 0 0 12px rgba(217,70,239,.75), 0 0 28px rgba(99,102,241,.5); }
 .cm-confetti { position: fixed; top: 0; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; z-index: 60; animation: cm-confetti linear forwards; }
+.cm-jeu[data-clavier="1"] .cm-contenu { padding-top: .5rem; }
+.cm-jeu[data-clavier="1"] .cm-masque-clavier { display: none; }
 @media (prefers-reduced-motion: reduce) { .cm-pulse, .cm-tremble, .cm-apparait, .cm-confetti { animation: none; } }
 `
 
@@ -304,13 +306,72 @@ export function Index({ communes, essais, cible, fini, echelle, onChoisir, onFer
 }
 
 // Fond de page commun
-export function FondPage({ children }) {
+//
+// Avec `jeu` : la page est collée à la zone réellement visible (visualViewport).
+// Quand le clavier du téléphone s'ouvre, la page ne bouge plus : la carte
+// garde sa taille ; la saisie est au-dessus de la carte donc toujours visible.
+// Le reste (essais, légende…) défile à l'intérieur de la page.
+export function FondPage({ children, jeu = false }) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (!jeu) return
+    const el = ref.current
+    const vv = window.visualViewport
+    let hMax = 0
+    let largeur = window.innerWidth
+
+    const ajuster = () => {
+      if (window.innerWidth !== largeur) { largeur = window.innerWidth; hMax = 0 } // rotation
+      const h = Math.round(vv ? vv.height : window.innerHeight)
+      hMax = Math.max(hMax, h)
+      const clavier = h < hMax - 120
+      el.style.height = `${h}px`
+      el.style.transform = `translateY(${vv ? vv.offsetTop : 0}px)`
+      el.style.setProperty('--cm-hcarte', `${Math.round(hMax * 0.62)}px`) // taille inchangée, clavier ouvert ou non
+      el.dataset.clavier = clavier ? '1' : '0'
+    }
+    // Sur iPhone, toucher le champ fait « panoramiquer » la page : on la remet en haut
+    const surFocus = (e) => {
+      if (e.target?.dataset?.saisie !== undefined) {
+        el.scrollTop = 0
+        window.scrollTo(0, 0)
+      }
+    }
+
+    ajuster()
+    vv?.addEventListener('resize', ajuster)
+    vv?.addEventListener('scroll', ajuster)
+    window.addEventListener('resize', ajuster)
+    el.addEventListener('focusin', surFocus)
+    const overflowAvant = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      vv?.removeEventListener('resize', ajuster)
+      vv?.removeEventListener('scroll', ajuster)
+      window.removeEventListener('resize', ajuster)
+      el.removeEventListener('focusin', surFocus)
+      document.body.style.overflow = overflowAvant
+    }
+  }, [jeu])
+
   return (
-    <div className="min-h-dvh bg-[#07031a] text-white relative overflow-x-hidden">
+    <div
+      ref={ref}
+      data-clavier="0"
+      className={
+        jeu
+          ? 'cm-jeu fixed top-0 left-0 right-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-[#07031a] text-white'
+          : 'min-h-dvh bg-[#07031a] text-white relative overflow-x-hidden'
+      }
+      style={jeu ? { height: '100dvh', '--cm-hcarte': '62dvh' } : undefined}
+    >
       <style>{STYLES}</style>
-      <div className="pointer-events-none absolute -top-32 -left-24 w-96 h-96 rounded-full bg-fuchsia-600/25 blur-3xl" />
-      <div className="pointer-events-none absolute top-60 -right-32 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl" />
-      <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-5 pb-16">{children}</div>
+      <div className="relative min-h-full overflow-x-hidden">
+        <div className="pointer-events-none absolute -top-32 -left-24 w-96 h-96 rounded-full bg-fuchsia-600/25 blur-3xl" />
+        <div className="pointer-events-none absolute top-60 -right-32 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl" />
+        <div className="cm-contenu relative max-w-2xl mx-auto px-4 sm:px-6 pt-5 pb-16">{children}</div>
+      </div>
     </div>
   )
 }

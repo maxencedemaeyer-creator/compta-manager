@@ -95,7 +95,7 @@ export default function CommunosLibreView() {
     : null
 
   return (
-    <FondPage>
+    <FondPage jeu>
       <EnTete
         retour={province ? '/maxence/jeux/communos/provinces' : '/maxence/jeux/communos'}
         sousTitre={province ? 'ENTRAÎNEMENT · PROVINCE' : 'PARTIE LIBRE · BELGIQUE'}
@@ -104,7 +104,7 @@ export default function CommunosLibreView() {
       </EnTete>
 
       {repriseVisible && (
-        <div className="cm-apparait mt-3 flex items-center gap-2 rounded-2xl bg-cyan-400/10 border border-cyan-300/25 px-3 py-2 text-sm">
+        <div className="cm-apparait cm-masque-clavier mt-3 flex items-center gap-2 rounded-2xl bg-cyan-400/10 border border-cyan-300/25 px-3 py-2 text-sm">
           <History size={16} className="shrink-0 text-cyan-300" />
           <span className="flex-1 min-w-0 text-white/75">
             Partie reprise{dateReprise ? ` (commencée le ${dateReprise})` : ''} · {doc.essais.length} essai{doc.essais.length > 1 ? 's' : ''}
