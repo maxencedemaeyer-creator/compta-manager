@@ -263,6 +263,22 @@ export function PinProvider({ children }) {
     [profilId, marquerDeverrouille]
   )
 
+  // Vérifie un PIN sans changer l'état de déverrouillage (ex. code redemandé pour l'app Compta)
+  const verifierPin = useCallback(
+    async (pin) => {
+      if (!profilId) return false
+      const hashTape = await sha256Hex(pin)
+      const empreinte = lireEmpreintePin(profilId)
+      if (empreinte && hashTape === empreinte) return true
+      try {
+        return hashTape === (await lireHashPin(profilId))
+      } catch {
+        return false
+      }
+    },
+    [profilId]
+  )
+
   // Premier passage : création du PIN du profil (seulement s'il n'en a pas encore)
   const creerPin = useCallback(
     async (pin) => {
@@ -434,6 +450,7 @@ export function PinProvider({ children }) {
         error,
         etatPin,
         unlock,
+        verifierPin,
         creerPin,
         envoyerCodeReinitialisation,
         reinitialiserPin,

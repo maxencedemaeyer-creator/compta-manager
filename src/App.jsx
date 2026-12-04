@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { usePin } from './context/PinContext.jsx'
 import PinLock from './components/PinLock.jsx'
@@ -153,6 +153,29 @@ function Protege({ children, verrou }) {
   return children
 }
 
+// App Compta : le code est redemandé à chaque entrée, même si l'espace de Maxence
+// est déjà ouvert (le déverrouillage de l'espace ne suffit pas).
+function ProtegeCompta({ children }) {
+  const [verifie, setVerifie] = useState(false)
+  return (
+    <Protege>
+      {verifie ? (
+        children
+      ) : (
+        <PinLock
+          titre="Compta"
+          sousTitre="Entre ton code pour ouvrir la compta"
+          fond="bg-gradient-to-b from-emerald-700 to-emerald-950"
+          retourA="/maxence"
+          retourLabel="Accueil"
+          sansOubli
+          onVerifie={() => setVerifie(true)}
+        />
+      )}
+    </Protege>
+  )
+}
+
 // Écran du code de « Savoir écrire » : propre à l'app Français (même code que Maxence),
 // « Retour » ramène à l'accueil « Cours de français », pas au choix des profils.
 const VERROU_SAVOIR_ECRIRE = {
@@ -241,7 +264,7 @@ export default function App() {
 
         {/* ================= Espace Maxence ================= */}
         {/* Application Compta */}
-        <Route path="/maxence/compta" element={<Protege><AppShell /></Protege>}>
+        <Route path="/maxence/compta" element={<ProtegeCompta><AppShell /></ProtegeCompta>}>
           <Route index element={<AccueilView />} />
           <Route path="cours" element={<CoursParticuliersView />} />
           <Route path="velo" element={<VeloView />} />

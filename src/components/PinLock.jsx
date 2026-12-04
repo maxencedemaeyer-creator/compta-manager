@@ -11,8 +11,8 @@ const PIN_LENGTH = 4
 // Par défaut : écran du code d'un profil (retour vers le choix des profils).
 // Un espace public peut le réutiliser avec son propre habillage : titre, fond,
 // lien de retour, et sans « PIN oublié » (ex. Savoir écrire dans l'app Français).
-export default function PinLock({ titre, sousTitre, fond, retourA = '/', retourLabel = 'Profils', sansOubli = false }) {
-  const { profilId, unlock, creerPin, etatPin, error } = usePin()
+export default function PinLock({ titre, sousTitre, fond, retourA = '/', retourLabel = 'Profils', sansOubli = false, onVerifie }) {
+  const { profilId, unlock, verifierPin, creerPin, etatPin, error } = usePin()
   const profil = trouverProfil(profilId)
   const creation = etatPin === 'absent'
 
@@ -78,9 +78,12 @@ export default function PinLock({ titre, sousTitre, fond, retourA = '/', retourL
     }
 
     setSubmitting(true)
-    unlock(pin).then((ok) => {
+    // `onVerifie` : code redemandé alors que l'espace est déjà ouvert (ex. app Compta)
+    const verif = onVerifie ? verifierPin(pin) : unlock(pin)
+    verif.then((ok) => {
       setSubmitting(false)
-      if (!ok) echec()
+      if (!ok) echec(onVerifie ? 'Code PIN incorrect.' : '')
+      else onVerifie?.()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [digits])
