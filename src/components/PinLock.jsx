@@ -22,11 +22,24 @@ export default function PinLock({ titre, sousTitre, fond, retourA = '/', retourL
   const [shake, setShake] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [oubli, setOubli] = useState(false)
-  const inputRef = useRef(null)
+  const occupe = useRef(false) // saisie bloquée pendant la vérification / l'animation d'erreur
+  occupe.current = submitting || shake
 
+  // Clavier physique (PC) : chiffres, Retour arrière / Suppr, sans dépendre d'un champ ayant le focus
   useEffect(() => {
-    inputRef.current?.focus()
-  }, [etatPin])
+    function surTouche(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault()
+        pushDigit(e.key)
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault()
+        popDigit()
+      }
+    }
+    window.addEventListener('keydown', surTouche)
+    return () => window.removeEventListener('keydown', surTouche)
+  })
 
   function echec(message = '') {
     setMessageLocal(message)
@@ -77,17 +90,13 @@ export default function PinLock({ titre, sousTitre, fond, retourA = '/', retourL
   }
 
   function pushDigit(d) {
-    if (submitting) return
+    if (occupe.current) return
     setDigits((prev) => (prev.length < PIN_LENGTH ? [...prev, d] : prev))
   }
 
   function popDigit() {
+    if (occupe.current) return
     setDigits((prev) => prev.slice(0, -1))
-  }
-
-  function handleHiddenInput(e) {
-    const val = e.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH)
-    setDigits(val.split(''))
   }
 
   const keypad = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
@@ -141,18 +150,6 @@ export default function PinLock({ titre, sousTitre, fond, retourA = '/', retourL
 
         {messageAffiche && <p className="text-red-200 text-sm mb-4 -mt-6 text-center">{messageAffiche}</p>}
 
-        {/* Champ invisible pour capter la saisie clavier physique / autofill mobile */}
-        <input
-          ref={inputRef}
-          value={digits.join('')}
-          onChange={handleHiddenInput}
-          inputMode="numeric"
-          pattern="[0-9]*"
-          maxLength={PIN_LENGTH}
-          className="sr-only"
-          autoFocus
-        />
-
         <div className="grid grid-cols-3 gap-4 w-full">
           {keypad.map((key, i) =>
             key === '' ? (
@@ -160,8 +157,8 @@ export default function PinLock({ titre, sousTitre, fond, retourA = '/', retourL
             ) : key === 'del' ? (
               <button
                 key={i}
-                onClick={popDigit}
-                className="h-16 rounded-2xl flex items-center justify-center text-white/80 active:bg-white/10"
+                onPointerDown={popDigit}
+                className="h-16 rounded-2xl touch-manipulation select-none flex items-center justify-center text-white/80 active:bg-white/10"
                 aria-label="Effacer"
               >
                 <Delete size={22} />
@@ -169,8 +166,8 @@ export default function PinLock({ titre, sousTitre, fond, retourA = '/', retourL
             ) : (
               <button
                 key={i}
-                onClick={() => pushDigit(key)}
-                className="h-16 rounded-2xl bg-white/10 backdrop-blur text-xl font-medium active:bg-white/20 transition-colors"
+                onPointerDown={() => pushDigit(key)}
+                className="h-16 rounded-2xl touch-manipulation select-none bg-white/10 text-xl font-medium active:bg-white/20 transition-colors"
               >
                 {key}
               </button>
