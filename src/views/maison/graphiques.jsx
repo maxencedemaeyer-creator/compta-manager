@@ -47,7 +47,7 @@ export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190
       <p className="min-h-[2.4rem] text-sm text-slate-600" aria-live="polite">
         {actif ? (
           <>
-            <span className="font-semibold text-slate-900">{actif.label}</span> · {euro(actif.total)}
+            <span className="font-semibold text-slate-900">{actif.label}</span> · {euro(actif.total)}{actif.prevu && <span className="ml-1 text-xs text-slate-400">(prévision)</span>}
             {actif.segments?.length > 0 && (
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
                 {actif.segments.filter((s) => s.valeur > 0).map((s) => (
@@ -87,7 +87,7 @@ export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190
                 const x0 = cx - barL / 2
                 const x1 = cx + barL / 2
                 const chemin = `M${x0},${yHaut + h} V${yHaut + r} Q${x0},${yHaut} ${x0 + r},${yHaut} H${x1 - r} Q${x1},${yHaut} ${x1},${yHaut + r} V${yHaut + h} Z`
-                return <path key={k} d={chemin} fill={s.couleur} stroke={FOND} strokeWidth="1.5" />
+                return <path key={k} d={chemin} fill={s.couleur} fillOpacity={d.prevu ? 0.45 : 1} stroke={d.prevu ? s.couleur : FOND} strokeWidth="1.5" strokeDasharray={d.prevu ? '4 3' : undefined} />
               })}
               <text x={cx} y={H - 8} textAnchor="middle" fontSize="13" fill={TEXTE}>{d.court || d.label}</text>
               <rect

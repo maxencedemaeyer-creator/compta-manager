@@ -142,6 +142,39 @@ export function coutMensuelActuel(poste, aujourdhuiISO = aujourdhui()) {
 
 export const coutAnnuelActuel = (poste, aujourdhuiISO = aujourdhui()) => coutMensuelActuel(poste, aujourdhuiISO) * 12
 
+// ---------- Prévisions (années à venir) ----------
+// Toutes les dépenses d'un poste sur une année entière, y compris celles pas encore payées :
+//  - poste fixe : échéances prévues au tarif en vigueur (hausses déjà datées dans le futur comprises)
+//  - poste variable : factures déjà notées + coût mensuel actuel reconduit sur les mois à venir
+export function depensesPrevues(poste, annee, aujourdhuiISO = aujourdhui()) {
+  const dansAnnee = (d) => anneeDe(d.date) === annee
+  if (poste.mode !== 'variable') return depenses(poste, `${annee}-12-31`).filter(dansAnnee)
+  const reelles = depenses(poste, aujourdhuiISO).filter(dansAnnee)
+  const mensuel = coutMensuelActuel(poste, aujourdhuiISO)
+  const sortie = reelles.map((d) => ({ ...d }))
+  for (let m = 1; m <= 12 && mensuel > 0; m++) {
+    const cle = `${annee}-${pad(m)}`
+    const date = `${cle}-15`
+    if (cle <= aujourdhuiISO.slice(0, 7) || (poste.fin && date > poste.fin)) continue
+    sortie.push({ date, montant: arrondi(mensuel), prevu: true })
+  }
+  return sortie
+}
+
+export function toutesDepensesPrevues(postes, annee, aujourdhuiISO = aujourdhui()) {
+  return postes.flatMap((p) =>
+    depensesPrevues(p, annee, aujourdhuiISO).map((d) => ({ ...d, poste: p.id, categorie: categoriePrincipale(p), beneficiaire: (p.beneficiaire || '').trim() }))
+  )
+}
+
+// Années à venir à proposer : l'année suivante, et jusqu'à la fin des crédits en cours (15 ans max)
+export function anneesFutures(postes, aujourdhuiISO = aujourdhui()) {
+  const courante = anneeDe(aujourdhuiISO)
+  const fins = postes.filter((p) => p.fin && estActif(p, aujourdhuiISO)).map((p) => anneeDe(p.fin))
+  const derniere = Math.min(courante + 15, Math.max(courante + 1, ...fins))
+  return Array.from({ length: derniere - courante }, (_, i) => courante + 1 + i)
+}
+
 // Engagement à durée limitée (crédit…) : ce qu'il reste à payer jusqu'à la date de fin
 export function restantAPayer(poste, aujourdhuiISO = aujourdhui()) {
   if (poste.mode === 'variable' || !poste.fin || poste.fin <= aujourdhuiISO) return { montant: 0, nombre: 0 }

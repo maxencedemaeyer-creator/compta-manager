@@ -9,7 +9,7 @@ import { BoutonPrincipal, Carte, Pastille, Stat } from './composants.jsx'
 import { FormulairePoste } from './formulaires.jsx'
 import PosteDetail from './PosteDetail.jsx'
 import {
-  CATEGORIES, anneeDe, anneesCouvertes, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, coutMensuelActuel, dateLisible, estActif, euro,
+  CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, toutesDepensesPrevues, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, coutMensuelActuel, dateLisible, estActif, euro,
   euroRond, grouper, moisDe, nomFrequence, pourcent, prixActuel, toutesDepenses, total, variationTotale,
 } from './maisonCalc.js'
 
@@ -29,17 +29,22 @@ function Resume({ postes: tousPostes, chemin }) {
   const categoriesUtilisees = CATEGORIES.filter((c) => tousPostes.some((p) => categoriesDe(p).includes(c.id)))
   const postes = filtre === 'toutes' ? tousPostes : tousPostes.filter((p) => categoriesDe(p).includes(filtre))
   const annees = useMemo(() => anneesCouvertes(tousPostes, auj), [tousPostes, auj])
+  const futures = useMemo(() => anneesFutures(tousPostes, auj), [tousPostes, auj])
   const [periode, setPeriode] = useState(String(anneeCourante)) // 'tout' ou une année
+  const prevision = periode !== 'tout' && Number(periode) > anneeCourante
 
   const depenses = useMemo(() => toutesDepenses(postes, auj), [postes, auj])
+  const prevues = useMemo(() => (prevision ? toutesDepensesPrevues(postes, Number(periode), auj) : []), [prevision, postes, periode, auj])
+  const prevuAnneeCourante = useMemo(() => total(toutesDepensesPrevues(postes, anneeCourante, auj)), [postes, anneeCourante, auj])
   const parNom = useMemo(() => Object.fromEntries(postes.map((p) => [p.id, p])), [postes])
-  const dansPeriode = periode === 'tout' ? depenses : depenses.filter((d) => anneeDe(d.date) === Number(periode))
+  const dansPeriode = prevision ? prevues : periode === 'tout' ? depenses : depenses.filter((d) => anneeDe(d.date) === Number(periode))
   const totalPeriode = total(dansPeriode)
 
   // Nombre de mois couverts par la période (pour la moyenne)
   const premiere = depenses.map((d) => d.date).sort()[0]
   let nbMois = 1
-  if (premiere) {
+  if (prevision) nbMois = 12
+  else if (premiere) {
     const debutA = periode === 'tout' ? anneeDe(premiere) : Number(periode)
     const debutM = debutA === anneeDe(premiere) ? moisDe(premiere) : 1
     const finA = periode === 'tout' ? anneeCourante : Number(periode)
@@ -63,9 +68,9 @@ function Resume({ postes: tousPostes, chemin }) {
     return Array.from({ length: 12 }, (_, i) => {
       const cle = `${periode}-${String(i + 1).padStart(2, '0')}`
       const liste = dansPeriode.filter((d) => d.date.startsWith(cle))
-      return { cle, label: `${MOIS_LONGS[i]} ${periode}`, court: MOIS_COURTS[i], total: parMois[cle] || 0, segments: segmentsDe(liste) }
+      return { cle, label: `${MOIS_LONGS[i]} ${periode}`, court: MOIS_COURTS[i], total: parMois[cle] || 0, segments: segmentsDe(liste), prevu: prevision }
     })
-  }, [periode, annees, depenses, dansPeriode])
+  }, [periode, annees, depenses, dansPeriode, prevision])
 
   const parCategorie = CATEGORIES
     .map((c) => ({ cle: c.id, nom: c.nom, couleur: c.couleur, valeur: total(dansPeriode.filter((d) => d.categorie === c.id)) }))
@@ -81,8 +86,17 @@ function Resume({ postes: tousPostes, chemin }) {
     .map(({ p, valeur }) => ({ cle: p.id, nom: p.nom, valeur, couleur: categorie(categoriePrincipale(p)).couleur, onClick: () => chemin.ouvrir(p.id) }))
 
   // Année après année
-  const totauxAnnees = annees.map((a) => ({ annee: a, valeur: total(depenses.filter((d) => anneeDe(d.date) === a)) }))
-  const donneesAnnees = totauxAnnees.map((t) => ({ cle: String(t.annee), label: String(t.annee), court: String(t.annee), total: t.valeur, segments: [{ couleur: '#257de0', nom: '', valeur: t.valeur }] }))
+  const totauxAnnees = [
+    ...annees.map((a) => {
+      const valeur = total(depenses.filter((d) => anneeDe(d.date) === a))
+      return { annee: a, valeur, complet: a === anneeCourante ? prevuAnneeCourante : valeur }
+    }),
+    ...futures.map((a) => ({ annee: a, valeur: total(toutesDepensesPrevues(postes, a, auj)), prevu: true, complet: total(toutesDepensesPrevues(postes, a, auj)) })),
+  ]
+  const donneesAnnees = totauxAnnees.map((t) => ({
+    cle: String(t.annee), label: t.prevu ? `${t.annee} (prévision)` : String(t.annee), court: String(t.annee), total: t.valeur, prevu: t.prevu,
+    segments: [{ couleur: '#257de0', nom: '', valeur: t.valeur }],
+  }))
 
   const parBeneficiaire = Object.entries(
     dansPeriode.reduce((acc, d) => {
@@ -110,8 +124,8 @@ function Resume({ postes: tousPostes, chemin }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Période">
-        {[...annees].reverse().map((a) => (
-          <button key={a} type="button" onClick={() => setPeriode(String(a))} className={`rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${periode === String(a) ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>{a}</button>
+        {[...futures].reverse().concat([...annees].reverse()).map((a) => (
+          <button key={a} type="button" onClick={() => setPeriode(String(a))} className={`rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${periode === String(a) ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>{a}{a > anneeCourante && <span className="ml-1 text-[10px] font-medium uppercase opacity-70">prév.</span>}</button>
         ))}
         {annees.length > 1 && (
           <button type="button" onClick={() => setPeriode('tout')} className={`rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${periode === 'tout' ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>Tout</button>
@@ -128,8 +142,18 @@ function Resume({ postes: tousPostes, chemin }) {
         </div>
       )}
 
+      {prevision && (
+        <p className="rounded-lg border border-slate-200 border-l-4 border-l-blue-500 bg-white px-4 py-2.5 text-sm text-slate-600">
+          <strong className="text-slate-900">Prévision {periode}.</strong> Tarifs actuels reconduits, hausses déjà datées et fins de crédit comprises. Les postes à factures variables gardent leur moyenne actuelle.
+        </p>
+      )}
+
       <div className="grid grid-cols-2 gap-3">
-        <Stat label={periode === 'tout' ? 'Dépensé au total' : `Dépensé en ${periode}`} valeur={euroRond(totalPeriode)} detail={periode === String(anneeCourante) ? 'depuis le 1er janvier' : undefined} />
+        <Stat
+          label={periode === 'tout' ? 'Dépensé au total' : prevision ? `Prévu en ${periode}` : `Dépensé en ${periode}`}
+          valeur={euroRond(totalPeriode)}
+          detail={periode === String(anneeCourante) ? `depuis le 1er janvier · prévu sur l’année : ${euroRond(prevuAnneeCourante)}` : undefined}
+        />
         <Stat label="Moyenne par mois" valeur={euroRond(totalPeriode / nbMois)} detail={`sur ${nbMois} mois`} />
         <Stat label="Coût mensuel actuel" valeur={euroRond(mensuelActuel)} detail="tous les postes en cours" />
         <Stat label="Coût annuel actuel" valeur={euroRond(mensuelActuel * 12)} detail="au rythme d’aujourd’hui" />
@@ -185,16 +209,16 @@ function Resume({ postes: tousPostes, chemin }) {
         </Carte>
       )}
 
-      {annees.length > 1 && (
-        <Carte titre="Vue sur le long terme">
+      {totauxAnnees.length > 1 && (
+        <Carte titre="Vue sur le long terme" aide="Les années à venir sont des prévisions (barres plus claires).">
           <Barres donnees={donneesAnnees} titre="Total payé chaque année" />
           <ul className="mt-2 space-y-1 text-sm">
             {totauxAnnees.map((t, i) => {
-              const prec = i > 0 ? totauxAnnees[i - 1].valeur : 0
+              const prec = i > 0 ? totauxAnnees[i - 1].complet : 0
               const pct = prec ? ((t.valeur - prec) / prec) * 100 : null
               return (
                 <li key={t.annee} className="flex items-center justify-between">
-                  <span className="text-slate-600">{t.annee}{t.annee === anneeCourante ? ' (en cours)' : ''}</span>
+                  <span className="text-slate-600">{t.annee}{t.annee === anneeCourante ? ' (en cours)' : t.prevu ? ' (prévision)' : ''}</span>
                   <span className="tabular-nums text-slate-800">
                     {euroRond(t.valeur)}
                     {pct != null && t.annee !== anneeCourante && <span className={`ml-2 text-xs font-semibold ${pct > 0 ? 'text-red-600' : 'text-green-700'}`}>{pourcent(pct)}</span>}

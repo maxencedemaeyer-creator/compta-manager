@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
+  anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
 } from '../maisonCalc.js'
 
 const verisure = {
@@ -100,5 +100,27 @@ describe('catégories, bénéficiaires, crédits', () => {
     expect(restantAPayer(credit, '2026-06-10')).toEqual({ montant: 1200, nombre: 6 })
     expect(total(depenses(credit, '2030-01-01'))).toBe(2400)
     expect(restantAPayer({ ...credit, fin: '2026-03-01' }, '2026-06-10').nombre).toBe(0)
+  })
+})
+
+describe('prévisions', () => {
+  it('poste fixe : année complète au tarif actuel, hausse future comprise', () => {
+    const v = { ...verisure, tarifs: avecTarif(verisure, { depuis: '2027-07-01', montant: 40 }) }
+    const l = depensesPrevues(v, 2027, '2026-12-06')
+    expect(l).toHaveLength(12)
+    expect(total(l)).toBe(36 * 6 + 40 * 6)
+  })
+  it('crédit : rien après la fin', () => {
+    const credit = { mode: 'fixe', frequence: 'mensuel', debut: '2026-01-05', fin: '2027-03-05', tarifs: [{ id: 'x', depuis: '2026-01-05', montant: 200 }] }
+    expect(total(depensesPrevues(credit, 2027, '2026-12-06'))).toBe(600)
+    expect(depensesPrevues(credit, 2028, '2026-12-06')).toHaveLength(0)
+    expect(anneesFutures([credit], '2026-12-06')).toEqual([2027])
+    expect(anneesFutures([{ ...credit, fin: '2029-01-01' }], '2026-12-06')).toEqual([2027, 2028, 2029])
+  })
+  it('poste variable : factures notées + coût mensuel reconduit sur les mois à venir', () => {
+    const elec = { mode: 'variable', releves: [{ id: '1', date: '2026-10-28', montant: 100 }, { id: '2', date: '2026-11-28', montant: 140 }] }
+    const l = depensesPrevues(elec, 2026, '2026-11-30')
+    expect(l.filter((d) => d.prevu)).toHaveLength(1) // décembre
+    expect(total(depensesPrevues(elec, 2027, '2026-11-30'))).toBe(12 * 120)
   })
 })
