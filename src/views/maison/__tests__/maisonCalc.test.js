@@ -1,0 +1,86 @@
+import { describe, it, expect } from 'vitest'
+import {
+  ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
+} from '../maisonCalc.js'
+
+const verisure = {
+  id: 'v', mode: 'fixe', frequence: 'mensuel', debut: '2023-01-15', categorie: 'abonnements',
+  tarifs: [{ id: 'a', depuis: '2023-01-15', montant: 30 }, { id: 'b', depuis: '2025-03-01', montant: 36 }],
+}
+
+describe('dates', () => {
+  it('garde le jour, ramène en fin de mois', () => {
+    expect(ajouterMois('2024-01-31', 1, 31)).toBe('2024-02-29')
+    expect(ajouterMois('2024-01-31', 2, 31)).toBe('2024-03-31')
+    expect(ajouterMois('2024-11-15', 3)).toBe('2025-02-15')
+  })
+})
+
+describe('poste fixe', () => {
+  it('prix en vigueur à chaque date', () => {
+    expect(prixA(verisure, '2023-06-01')).toBe(30)
+    expect(prixA(verisure, '2025-02-28')).toBe(30)
+    expect(prixA(verisure, '2025-03-01')).toBe(36)
+  })
+
+  it('une augmentation ne touche pas les années passées', () => {
+    const avant = grouper(depenses(verisure, '2026-06-30'))
+    const apres = grouper(depenses({ ...verisure, tarifs: avecTarif(verisure, { depuis: '2026-05-01', montant: 40 }) }, '2026-06-30'))
+    expect(avant['2023']).toBe(360)
+    expect(avant['2024']).toBe(360)
+    expect(apres['2023']).toBe(360)
+    expect(apres['2024']).toBe(360)
+    expect(apres['2025']).toBe(avant['2025'])
+    expect(apres['2026']).toBeGreaterThan(avant['2026'])
+  })
+
+  it('compte les échéances échues seulement', () => {
+    const d = depenses(verisure, '2023-03-14')
+    expect(d.map((x) => x.date)).toEqual(['2023-01-15', '2023-02-15'])
+  })
+
+  it('un poste arrêté ne coûte plus rien', () => {
+    const fini = { ...verisure, fin: '2023-12-31' }
+    expect(total(depenses(fini, '2026-01-01'))).toBe(360)
+    expect(coutMensuelActuel(fini, '2026-01-01')).toBe(0)
+  })
+
+  it('fréquence annuelle : coût mensuel = montant / 12', () => {
+    const assur = { mode: 'fixe', frequence: 'annuel', debut: '2024-02-10', tarifs: [{ id: 'x', depuis: '2024-02-10', montant: 600 }] }
+    expect(coutMensuelActuel(assur, '2026-01-01')).toBe(50)
+    expect(depenses(assur, '2026-03-01')).toHaveLength(3)
+  })
+
+  it('changements, variation et surcoût', () => {
+    expect(changements(verisure)[0]).toMatchObject({ avant: 30, apres: 36, pct: 20 })
+    expect(variationTotale(verisure, '2026-01-01')).toBeCloseTo(20)
+    // mars 2025 → déc. 2025 = 10 échéances (le 15) à +6 €, + janvier 2026 (15) = 11 si date = 2026-01-20
+    expect(surcout(verisure, '2026-01-20')).toBe(6 * 11)
+  })
+
+  it('hausses récentes', () => {
+    expect(changementsRecents([verisure], 12, '2025-12-01')).toHaveLength(1)
+    expect(changementsRecents([verisure], 12, '2026-06-01')).toHaveLength(0)
+  })
+
+  it('ponctuel : une seule dépense', () => {
+    const p = { mode: 'fixe', frequence: 'ponctuel', debut: '2024-05-05', tarifs: [{ id: 'x', depuis: '2024-05-05', montant: 99 }] }
+    expect(depenses(p, '2030-01-01')).toHaveLength(1)
+  })
+})
+
+describe('poste variable', () => {
+  const elec = {
+    mode: 'variable', releves: [
+      { id: '1', date: '2025-09-30', montant: 100 },
+      { id: '2', date: '2025-10-31', montant: 140 },
+      { id: '3', date: '2027-01-01', montant: 999 },
+    ],
+  }
+  it('somme les factures passées, ignore le futur', () => {
+    expect(total(depenses(elec, '2025-12-01'))).toBe(240)
+  })
+  it('moyenne mensuelle sur la période suivie', () => {
+    expect(coutMensuelActuel(elec, '2025-11-15')).toBeCloseTo(240 / 2)
+  })
+})

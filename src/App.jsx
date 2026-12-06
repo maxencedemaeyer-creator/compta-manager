@@ -24,6 +24,7 @@ import ProjectionEcranView from './views/projection/ProjectionEcranView.jsx'
 import ProjectionGalerieView from './views/projection/ProjectionGalerieView.jsx'
 import RequetesView from './views/RequetesView.jsx'
 import TodoView from './views/todo/TodoView.jsx'
+const MaisonView = lazy(() => import('./views/maison/MaisonView.jsx'))
 const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
 import AtlasView from './views/atlas/AtlasView.jsx'
 import AtlasBelgiqueView from './views/atlas/AtlasBelgiqueView.jsx'
@@ -331,6 +332,9 @@ export default function App() {
         {/* Requêtes : Maxence voit toutes les demandes, les autres profils les leurs */}
         {/* À faire : la to-do list partagée (mêmes tâches pour Maxence et Julie) */}
         <Route path="/:profil/todo" element={<Protege><TodoView /></Protege>} />
+        {/* Compta Maison : finances de la maison, mêmes données pour Maxence et Julie */}
+        <Route path="/:profil/maison" element={<Protege><Suspense fallback={<Chargement />}><MaisonView /></Suspense></Protege>} />
+        <Route path="/:profil/maison/:posteId" element={<Protege><Suspense fallback={<Chargement />}><MaisonView /></Suspense></Protege>} />
         <Route path="/:profil/requetes" element={<Protege><RequetesView /></Protege>} />
         <Route path="/:profil/setting" element={<Navigate to="../settings" relative="path" replace />} />
         <Route path="/:profil/parametres" element={<Navigate to="../settings" relative="path" replace />} />

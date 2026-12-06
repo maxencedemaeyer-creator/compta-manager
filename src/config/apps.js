@@ -1,4 +1,4 @@
-import { Activity, ChefHat, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, ChefHat, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -131,6 +131,15 @@ export const APPS = [
     description: 'La to-do list de Maxence et Julie',
     icon: ListChecks,
     couleur: 'from-green-400 via-emerald-400 to-pink-400',
+    pourTous: true,
+  },
+  {
+    id: 'maison',
+    to: '/maxence/maison',
+    nom: 'Compta Maison',
+    description: 'Les finances de la maison, à deux',
+    icon: Home,
+    couleur: 'from-sky-400 via-emerald-400 to-teal-600',
     pourTous: true,
   },
   {
