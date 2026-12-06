@@ -62,7 +62,7 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
               <button
                 key={c.id} type="button"
                 onClick={() => setCats(rang >= 0 ? cats.filter((x) => x !== c.id) : [...cats, c.id])}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${rang >= 0 ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium ring-1 ${rang >= 0 ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}
               >
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.couleur }} />
                 {c.nom}
@@ -80,7 +80,7 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
         {beneficiaires.length > 0 && (
           <span className="mt-2 flex flex-wrap gap-1.5">
             {beneficiaires.slice(0, 8).map((b) => (
-              <button key={b} type="button" onClick={() => setQui(b)} className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${qui === b ? 'bg-emerald-50 text-emerald-700 ring-emerald-400' : 'bg-white text-slate-600 ring-slate-200'}`}>{b}</button>
+              <button key={b} type="button" onClick={() => setQui(b)} className={`rounded-md px-2 py-1 text-xs font-medium ring-1 ${qui === b ? 'bg-blue-50 text-blue-700 ring-blue-400' : 'bg-white text-slate-600 ring-slate-200'}`}>{b}</button>
             ))}
           </span>
         )}
@@ -96,7 +96,7 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
             ].map(([id, titre, aide]) => (
               <button
                 key={id} type="button" onClick={() => setMode(id)}
-                className={`rounded-2xl p-3 text-left ring-1 ${mode === id ? 'bg-emerald-50 ring-emerald-500' : 'bg-white ring-slate-200'}`}
+                className={`rounded-lg p-3 text-left ring-1 ${mode === id ? 'bg-blue-50 ring-blue-500' : 'bg-white ring-slate-200'}`}
               >
                 <span className="block text-sm font-semibold text-slate-800">{titre}</span>
                 <span className="mt-0.5 block text-xs text-slate-500">{aide}</span>
@@ -133,7 +133,7 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
       <Champ label="Fin des paiements (facultatif)" aide="Pour un crédit ou un contrat qui s’arrête : l’appli calcule ce qu’il reste à payer. Laisse vide si ça continue.">
         <div className="flex gap-2">
           <input type="date" className={champClass} value={fin} min={debut} onChange={(e) => setFin(e.target.value)} />
-          {fin && <button type="button" onClick={() => setFin('')} className="shrink-0 rounded-2xl px-3 text-sm font-semibold text-slate-500 ring-1 ring-slate-200">Effacer</button>}
+          {fin && <button type="button" onClick={() => setFin('')} className="shrink-0 rounded-lg px-3 text-sm font-semibold text-slate-500 ring-1 ring-slate-200">Effacer</button>}
         </div>
       </Champ>
 

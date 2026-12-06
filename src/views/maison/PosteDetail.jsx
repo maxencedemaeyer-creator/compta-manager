@@ -21,7 +21,7 @@ function Variation({ pct }) {
   const hausse = pct > 0
   const Icone = hausse ? TrendingUp : TrendingDown
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${hausse ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`}>
+    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${hausse ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
       <Icone size={13} />
       {pourcent(pct)}
     </span>
@@ -119,7 +119,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
   return (
     <div className="space-y-4">
       <div>
-        <Link to={cheminListe} className="inline-flex items-center gap-1.5 text-sm text-emerald-900/60 hover:text-emerald-900">
+        <Link to={cheminListe} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
           <ArrowLeft size={16} /> Compta Maison
         </Link>
         <div className="mt-4 flex items-start justify-between gap-3">
@@ -127,7 +127,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-slate-500">
               {categoriesDe(poste).map((c) => <Pastille key={c} id={c} avecNom />)}
             </p>
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-slate-800 break-words">{poste.nom}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 break-words">{poste.nom}</h1>
           </div>
           <BoutonSecondaire onClick={() => setFenetre('poste')} aria-label="Modifier le poste" className="shrink-0 !px-3">
             <Pencil size={16} />
@@ -142,10 +142,10 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
       </div>
 
       {fixe && (
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-          <p className="text-xs font-medium text-slate-500">{actif ? 'Prix actuel' : 'Dernier prix'}</p>
+        <div className="rounded-lg bg-white p-4 border border-slate-200">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{actif ? 'Prix actuel' : 'Dernier prix'}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-3xl font-bold tabular-nums text-slate-900">{euro(prix)}</span>
+            <span className="text-3xl font-semibold tabular-nums text-slate-900">{euro(prix)}</span>
             <span className="text-sm text-slate-500">{poste.frequence === 'ponctuel' ? '' : `/ ${nomFrequence(poste.frequence).toLowerCase().replace('chaque ', '').replace('tous les ', '')}`}</span>
             <Variation pct={variation} />
           </p>
@@ -154,8 +154,8 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
       )}
 
       {reste.nombre > 0 && (
-        <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
-          <p className="text-xs font-medium text-amber-700">Il reste à payer jusqu’au {dateLisible(poste.fin)}</p>
+        <div className="rounded-lg border border-slate-200 border-l-4 border-l-amber-500 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Il reste à payer jusqu’au {dateLisible(poste.fin)}</p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{euro(reste.montant)}</p>
           <p className="mt-0.5 text-xs text-slate-500">
             {reste.nombre} paiement{reste.nombre > 1 ? 's' : ''} · au total sur toute la durée : {euro(totalPaye + reste.montant)}
@@ -196,7 +196,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
 
       {fixe ? (
         <Carte titre="Historique des tarifs">
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-200">
             {lignesTarifs.map((t) => (
               <li key={t.id} className="flex items-center gap-3 py-2.5">
                 <button type="button" onClick={() => setFenetre({ tarif: t })} className="min-w-0 flex-1 text-left">
@@ -219,7 +219,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
       ) : (
         <Carte titre="Factures">
           {releves.length === 0 && <p className="text-sm text-slate-500">Aucune facture notée pour l’instant.</p>}
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-200">
             {(toutesFactures ? releves : releves.slice(0, 12)).map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2.5">
                 <button type="button" onClick={() => setFenetre({ releve: r })} className="min-w-0 flex-1 text-left">
@@ -233,7 +233,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
             ))}
           </ul>
           {releves.length > 12 && (
-            <button type="button" onClick={() => setToutesFactures((v) => !v)} className="mt-2 w-full py-2 text-sm font-semibold text-emerald-700">
+            <button type="button" onClick={() => setToutesFactures((v) => !v)} className="mt-2 w-full py-2 text-sm font-semibold text-blue-700">
               {toutesFactures ? 'Réduire' : `Voir les ${releves.length - 12} factures plus anciennes`}
             </button>
           )}

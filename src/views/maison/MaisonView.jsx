@@ -111,17 +111,17 @@ function Resume({ postes: tousPostes, chemin }) {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Période">
         {[...annees].reverse().map((a) => (
-          <button key={a} type="button" onClick={() => setPeriode(String(a))} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${periode === String(a) ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>{a}</button>
+          <button key={a} type="button" onClick={() => setPeriode(String(a))} className={`rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${periode === String(a) ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>{a}</button>
         ))}
         {annees.length > 1 && (
-          <button type="button" onClick={() => setPeriode('tout')} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${periode === 'tout' ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>Tout</button>
+          <button type="button" onClick={() => setPeriode('tout')} className={`rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${periode === 'tout' ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>Tout</button>
         )}
       </div>
 
       {categoriesUtilisees.length > 1 && (
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {[{ id: 'toutes', nom: 'Toutes les catégories', couleur: null }, ...categoriesUtilisees].map((c) => (
-            <button key={c.id} type="button" onClick={() => setFiltre(c.id)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${filtre === c.id ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-slate-600 ring-slate-200'}`}>
+            <button key={c.id} type="button" onClick={() => setFiltre(c.id)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold ring-1 ${filtre === c.id ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-600 ring-slate-200'}`}>
               {c.couleur && <span className="h-2 w-2 rounded-full" style={{ background: c.couleur }} />}{c.nom}
             </button>
           ))}
@@ -160,7 +160,7 @@ function Resume({ postes: tousPostes, chemin }) {
 
       {engagements.length > 0 && (
         <Carte titre="Crédits et engagements en cours" aide="Ce qu’il reste à payer jusqu’à la date de fin.">
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-200">
             {engagements.map((e) => (
               <li key={e.p.id}>
                 <button type="button" onClick={() => chemin.ouvrir(e.p.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
@@ -208,7 +208,7 @@ function Resume({ postes: tousPostes, chemin }) {
 
       {hausses.length > 0 && (
         <Carte titre="Changements de prix récents" aide="Sur les 12 derniers mois.">
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-200">
             {hausses.map((h) => (
               <li key={h.id}>
                 <button type="button" onClick={() => chemin.ouvrir(h.poste.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
@@ -224,29 +224,40 @@ function Resume({ postes: tousPostes, chemin }) {
         </Carte>
       )}
 
-      <div>
-        <h2 className="mb-2 mt-6 px-1 text-sm font-semibold text-slate-700">Tous mes postes</h2>
+      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tous les postes</h2>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Par mois</span>
+        </header>
         {CATEGORIES.map((c) => {
           const ici = actifs.filter((p) => categoriePrincipale(p) === c.id)
           if (!ici.length) return null
+          const sousTotal = ici.reduce((s, p) => s + coutMensuelActuel(p, auj), 0)
           return (
-            <div key={c.id} className="mb-3">
-              <p className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400"><Pastille id={c.id} />{c.nom}</p>
-              <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+            <div key={c.id}>
+              <p className="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-600">
+                <span className="inline-flex items-center gap-1.5"><Pastille id={c.id} />{c.nom}</span>
+                <span className="tabular-nums">{euroRond(sousTotal)}</span>
+              </p>
+              <ul className="divide-y divide-slate-100 border-b border-slate-200">
                 {ici.map((p) => <LignePoste key={p.id} poste={p} auj={auj} onOuvrir={() => chemin.ouvrir(p.id)} />)}
               </ul>
             </div>
           )
         })}
+        <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
+          <span>Total mensuel</span>
+          <span className="tabular-nums">{euroRond(actifs.reduce((s, p) => s + coutMensuelActuel(p, auj), 0))}</span>
+        </p>
         {termines.length > 0 && (
-          <div className="mb-3">
-            <p className="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Terminés</p>
-            <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+          <div>
+            <p className="border-b border-t border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
+            <ul className="divide-y divide-slate-100">
               {termines.map((p) => <LignePoste key={p.id} poste={p} auj={auj} onOuvrir={() => chemin.ouvrir(p.id)} />)}
             </ul>
           </div>
         )}
-      </div>
+      </section>
     </div>
   )
 }
@@ -256,9 +267,9 @@ function LignePoste({ poste, auj, onOuvrir }) {
   const v = variationTotale(poste, auj)
   return (
     <li>
-      <button type="button" onClick={onOuvrir} className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 ${estActif(poste, auj) ? '' : 'opacity-60'}`}>
+      <button type="button" onClick={onOuvrir} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${estActif(poste, auj) ? '' : 'opacity-60'}`}>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium text-slate-800">{poste.nom}</span>
+          <span className="block truncate text-sm font-medium text-slate-900">{poste.nom}</span>
           <span className="block text-xs text-slate-500">
             {poste.beneficiaire ? `${poste.beneficiaire} · ` : ''}
             {fixe ? `${euro(prixActuel(poste, auj))} · ${nomFrequence(poste.frequence).toLowerCase()}` : 'Factures variables'}
@@ -266,7 +277,7 @@ function LignePoste({ poste, auj, onOuvrir }) {
             {fixe && v != null && Math.abs(v) >= 0.05 && <span className={v > 0 ? ' text-red-600' : ' text-green-700'}> · {pourcent(v)} depuis le début</span>}
           </span>
         </span>
-        {estActif(poste, auj) && <span className="shrink-0 text-sm tabular-nums text-slate-600">{euroRond(coutMensuelActuel(poste, auj))}<span className="text-xs text-slate-400"> /mois</span></span>}
+        {estActif(poste, auj) && <span className="shrink-0 text-sm tabular-nums text-slate-600">{euroRond(coutMensuelActuel(poste, auj))}</span>}
         <ChevronRight size={16} className="shrink-0 text-slate-300" />
       </button>
     </li>
@@ -302,11 +313,8 @@ export default function MaisonView() {
   }
 
   return (
-    <div className="min-h-screen bg-creme text-emerald-950 relative overflow-hidden">
-      <div className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-pink-300/30 blur-3xl sm:h-[28rem] sm:w-[28rem]" />
-      <div className="pointer-events-none absolute bottom-0 -left-32 h-80 w-80 rounded-full bg-green-300/30 blur-3xl" />
-
-      <div className="relative mx-auto max-w-2xl px-5 pb-32 pt-6 sm:px-8 sm:pt-10">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="mx-auto max-w-3xl px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
         {posteId ? (
           chargement ? (
             <p className="text-slate-500">Chargement…</p>
@@ -314,28 +322,33 @@ export default function MaisonView() {
             <PosteDetail key={poste.id} poste={poste} beneficiaires={beneficiaires} modifier={modifier} supprimer={supprimer} cheminListe={base} onRetour={() => navigate(base)} />
           ) : (
             <div>
-              <Link to={base} className="inline-flex items-center gap-1.5 text-sm text-emerald-900/60"><ArrowLeft size={16} /> Compta Maison</Link>
+              <Link to={base} className="inline-flex items-center gap-1.5 text-sm text-slate-500"><ArrowLeft size={16} /> Compta Maison</Link>
               <p className="mt-6 text-slate-600">Ce poste n’existe plus.</p>
             </div>
           )
         ) : (
           <>
-            <Link to={`/${profilId}`} className="inline-flex items-center gap-1.5 text-sm text-emerald-900/60 transition-colors hover:text-emerald-900">
+            <Link to={`/${profilId}`} className="inline-flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-slate-900">
               <ArrowLeft size={16} />
               {profil?.nom}
             </Link>
-            <header className="mb-5 mt-6">
-              <h1 className="font-display text-5xl font-semibold tracking-tight text-slate-800 sm:text-6xl">
-                Compta Maison<span className="text-pink-400">.</span>
-              </h1>
-              <p className="mt-2 font-medium text-slate-600">
-                {chargement ? 'Chargement…' : postes.length ? `${postes.length} poste${postes.length > 1 ? 's' : ''} suivi${postes.length > 1 ? 's' : ''} · Maxence & Julie` : 'Les finances de la maison, à deux.'}
-              </p>
+            <header className="mb-4 mt-3 flex items-end justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Compta Maison</h1>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  {chargement ? 'Chargement…' : postes.length ? `${postes.length} poste${postes.length > 1 ? 's' : ''} · Maxence & Julie` : 'Les finances de la maison, à deux.'}
+                </p>
+              </div>
+              {postes.length > 0 && (
+                <BoutonPrincipal onClick={() => setNouveau(true)} className="inline-flex shrink-0 items-center gap-1.5">
+                  <Plus size={16} strokeWidth={2.5} /> Poste
+                </BoutonPrincipal>
+              )}
             </header>
-            {erreur && <p className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>}
+            {erreur && <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>}
             {!chargement && postes.length === 0 ? (
-              <div className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-black/5">
-                <Home className="mx-auto text-emerald-500" size={36} />
+              <div className="rounded-lg bg-white p-6 text-center border border-slate-200">
+                <Home className="mx-auto text-slate-400" size={36} />
                 <h2 className="mt-3 text-lg font-semibold text-slate-800">Commence par un premier poste</h2>
                 <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
                   Un poste = une dépense régulière ou une facture : Verisure, électricité, assurance habitation, internet…
@@ -350,21 +363,11 @@ export default function MaisonView() {
         )}
       </div>
 
-      {!posteId && postes.length > 0 && (
-        <button
-          type="button" onClick={() => setNouveau(true)} aria-label="Ajouter un poste"
-          className="fixed bottom-6 right-5 z-40 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-pink-500 text-white shadow-xl transition-transform hover:scale-110 active:scale-95"
-          style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-        >
-          <Plus size={32} strokeWidth={3} />
-        </button>
-      )}
-
       <Modal open={nouveau} onClose={() => setNouveau(false)} title="Nouveau poste">
         {nouveau && (
           <>
             <FormulairePoste beneficiaires={beneficiaires} onEnregistrer={creer} enCours={enCours} />
-            {erreurForm && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{erreurForm}</p>}
+            {erreurForm && <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{erreurForm}</p>}
           </>
         )}
       </Modal>
