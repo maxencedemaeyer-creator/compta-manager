@@ -36,6 +36,9 @@ export const CATEGORIES = [
   { id: 'taxes', nom: 'Taxes & impôts', couleur: '#6a4ce2' },
   { id: 'autre', nom: 'Autre', couleur: '#ec4647' },
 ]
+// Un poste peut avoir plusieurs catégories : la première est la principale (couleur, graphiques, totaux)
+export const categoriesDe = (poste) => (poste.categories?.length ? poste.categories : [poste.categorie || 'autre'])
+export const categoriePrincipale = (poste) => categoriesDe(poste)[0]
 export const categorie = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[CATEGORIES.length - 1]
 
 // ---------- Dates ----------
@@ -139,6 +142,23 @@ export function coutMensuelActuel(poste, aujourdhuiISO = aujourdhui()) {
 
 export const coutAnnuelActuel = (poste, aujourdhuiISO = aujourdhui()) => coutMensuelActuel(poste, aujourdhuiISO) * 12
 
+// Engagement à durée limitée (crédit…) : ce qu'il reste à payer jusqu'à la date de fin
+export function restantAPayer(poste, aujourdhuiISO = aujourdhui()) {
+  if (poste.mode === 'variable' || !poste.fin || poste.fin <= aujourdhuiISO) return { montant: 0, nombre: 0 }
+  const futurs = depenses(poste, poste.fin).filter((d) => d.date > aujourdhuiISO)
+  return { montant: total(futurs), nombre: futurs.length }
+}
+
+// Noms déjà utilisés dans « à qui je paie », les plus fréquents d'abord (mémoire pour la saisie)
+export function beneficiairesConnus(postes) {
+  const compte = new Map()
+  for (const p of postes) {
+    const nom = (p.beneficiaire || '').trim()
+    if (nom) compte.set(nom, (compte.get(nom) || 0) + 1)
+  }
+  return [...compte.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([nom]) => nom)
+}
+
 // ---------- Évolution des prix ----------
 // Changements de tarif d'un poste fixe : [{ id, depuis, avant, apres, pct }]
 export function changements(poste) {
@@ -176,7 +196,7 @@ export function variationTotale(poste, aujourdhuiISO = aujourdhui()) {
 // ---------- Vue d'ensemble ----------
 // Toutes les dépenses de tous les postes : [{ date, montant, poste, categorie }]
 export function toutesDepenses(postes, aujourdhuiISO = aujourdhui()) {
-  return postes.flatMap((p) => depenses(p, aujourdhuiISO).map((d) => ({ ...d, poste: p.id, categorie: p.categorie || 'autre' })))
+  return postes.flatMap((p) => depenses(p, aujourdhuiISO).map((d) => ({ ...d, poste: p.id, categorie: categoriePrincipale(p), beneficiaire: (p.beneficiaire || '').trim() })))
 }
 
 export function anneesCouvertes(postes, aujourdhuiISO = aujourdhui()) {

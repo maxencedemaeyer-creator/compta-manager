@@ -6,7 +6,7 @@ import { Barres, CourbePrix } from './graphiques.jsx'
 import { BoutonPrincipal, BoutonSecondaire, Carte, Pastille, Stat } from './composants.jsx'
 import { FormulaireFin, FormulairePoste, FormulaireReleve, FormulaireTarif } from './formulaires.jsx'
 import {
-  anneeDe, aujourdhui, avecReleve, avecTarif, categorie, changements, coutAnnuelActuel, coutMensuelActuel, dateLisible, depenses,
+  anneeDe, aujourdhui, avecReleve, avecTarif, categorie, categoriesDe, categoriePrincipale, restantAPayer, changements, coutAnnuelActuel, coutMensuelActuel, dateLisible, depenses,
   estActif, euro, euroRond, grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prixActuel, sansReleve, sansTarif, surcout, tarifsTries,
   total, variationTotale,
 } from './maisonCalc.js'
@@ -28,14 +28,15 @@ function Variation({ pct }) {
   )
 }
 
-export default function PosteDetail({ poste, modifier, supprimer, cheminListe, onRetour }) {
+export default function PosteDetail({ poste, beneficiaires, modifier, supprimer, cheminListe, onRetour }) {
   const [fenetre, setFenetre] = useState(null) // 'poste' | 'tarif' | 'releve' | 'fin' | { tarif } | { releve }
   const [enCours, setEnCours] = useState(false)
   const [toutesFactures, setToutesFactures] = useState(false)
   const [erreur, setErreur] = useState('')
   const auj = aujourdhui()
   const fixe = poste.mode === 'fixe'
-  const cat = categorie(poste.categorie)
+  const cat = categorie(categoriePrincipale(poste))
+  const reste = restantAPayer(poste, auj)
   const actif = estActif(poste, auj)
 
   const liste = depenses(poste, auj)
@@ -123,7 +124,9 @@ export default function PosteDetail({ poste, modifier, supprimer, cheminListe, o
         </Link>
         <div className="mt-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Pastille id={poste.categorie} avecNom /></p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-slate-500">
+              {categoriesDe(poste).map((c) => <Pastille key={c} id={c} avecNom />)}
+            </p>
             <h1 className="font-display text-4xl font-semibold tracking-tight text-slate-800 break-words">{poste.nom}</h1>
           </div>
           <BoutonSecondaire onClick={() => setFenetre('poste')} aria-label="Modifier le poste" className="shrink-0 !px-3">
@@ -132,7 +135,8 @@ export default function PosteDetail({ poste, modifier, supprimer, cheminListe, o
         </div>
         <p className="mt-1 text-sm text-slate-500">
           {fixe ? `${nomFrequence(poste.frequence)} · ` : 'Factures variables · '}
-          {actif ? `suivi depuis le ${dateLisible(poste.debut)}` : `arrêté le ${dateLisible(poste.fin)}`}
+          {poste.beneficiaire ? `${poste.beneficiaire} · ` : ''}
+          {actif ? `depuis le ${dateLisible(poste.debut)}${poste.fin ? ` jusqu’au ${dateLisible(poste.fin)}` : ''}` : `terminé le ${dateLisible(poste.fin)}`}
           {poste.note ? ` · ${poste.note}` : ''}
         </p>
       </div>
@@ -146,6 +150,16 @@ export default function PosteDetail({ poste, modifier, supprimer, cheminListe, o
             <Variation pct={variation} />
           </p>
           {variation != null && <p className="mt-1 text-xs text-slate-400">depuis {euro(tarifs[0].montant)} en {anneeDe(tarifs[0].depuis)}</p>}
+        </div>
+      )}
+
+      {reste.nombre > 0 && (
+        <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
+          <p className="text-xs font-medium text-amber-700">Il reste à payer jusqu’au {dateLisible(poste.fin)}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{euro(reste.montant)}</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {reste.nombre} paiement{reste.nombre > 1 ? 's' : ''} · au total sur toute la durée : {euro(totalPaye + reste.montant)}
+          </p>
         </div>
       )}
 
@@ -241,7 +255,7 @@ export default function PosteDetail({ poste, modifier, supprimer, cheminListe, o
       </div>
 
       <Modal open={fenetre === 'poste'} onClose={() => setFenetre(null)} title="Modifier le poste">
-        {fenetre === 'poste' && <FormulairePoste poste={poste} onEnregistrer={enregistrerPoste} enCours={enCours} />}
+        {fenetre === 'poste' && <FormulairePoste poste={poste} beneficiaires={beneficiaires} onEnregistrer={enregistrerPoste} enCours={enCours} />}
       </Modal>
       <Modal open={fenetre === 'tarif' || !!fenetre?.tarif} onClose={() => setFenetre(null)} title={fenetre?.tarif ? 'Modifier le tarif' : 'Le prix a changé'}>
         {(fenetre === 'tarif' || fenetre?.tarif) && <FormulaireTarif poste={poste} tarif={fenetre?.tarif} onEnregistrer={enregistrerTarif} enCours={enCours} />}

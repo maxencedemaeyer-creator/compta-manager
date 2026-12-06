@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CATEGORIES, FREQUENCES, aujourdhui } from './maisonCalc.js'
+import { CATEGORIES, FREQUENCES, aujourdhui, categoriesDe } from './maisonCalc.js'
 import { BoutonPrincipal, Champ, champClass, lireMontant } from './composants.jsx'
 
 // =============================================================
@@ -11,10 +11,12 @@ function Erreur({ texte }) {
 }
 
 // ---------- Créer / modifier un poste ----------
-export function FormulairePoste({ poste, onEnregistrer, enCours }) {
+export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCours }) {
   const edition = !!poste
   const [nom, setNom] = useState(poste?.nom || '')
-  const [cat, setCat] = useState(poste?.categorie || 'abonnements')
+  const [cats, setCats] = useState(poste ? categoriesDe(poste) : ['abonnements'])
+  const [qui, setQui] = useState(poste?.beneficiaire || '')
+  const [fin, setFin] = useState(poste?.fin || '')
   const [mode, setMode] = useState(poste?.mode || 'fixe')
   const [freq, setFreq] = useState(poste?.frequence || 'mensuel')
   const [debut, setDebut] = useState(poste?.debut || aujourdhui())
@@ -25,7 +27,9 @@ export function FormulairePoste({ poste, onEnregistrer, enCours }) {
   function valider() {
     if (!nom.trim()) return setErreur('Donne un nom à ce poste (ex. Verisure).')
     if (!debut) return setErreur('Indique la date de début.')
-    const champs = { nom: nom.trim(), categorie: cat, debut, note: note.trim() }
+    if (!cats.length) return setErreur('Choisis au moins une catégorie.')
+    if (fin && fin < debut) return setErreur('La date de fin est avant le début.')
+    const champs = { nom: nom.trim(), categories: cats, categorie: cats[0], beneficiaire: qui.trim(), fin, debut, note: note.trim() }
     if (!edition) {
       champs.mode = mode
       if (mode === 'fixe') {
@@ -50,19 +54,37 @@ export function FormulairePoste({ poste, onEnregistrer, enCours }) {
       </Champ>
 
       <div>
-        <span className="mb-1.5 block text-sm font-semibold text-slate-700">Catégorie</span>
+        <span className="mb-1.5 block text-sm font-semibold text-slate-700">Catégories</span>
         <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.id} type="button" onClick={() => setCat(c.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${cat === c.id ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}
-            >
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.couleur }} />
-              {c.nom}
-            </button>
-          ))}
+          {CATEGORIES.map((c) => {
+            const rang = cats.indexOf(c.id)
+            return (
+              <button
+                key={c.id} type="button"
+                onClick={() => setCats(rang >= 0 ? cats.filter((x) => x !== c.id) : [...cats, c.id])}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${rang >= 0 ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}
+              >
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.couleur }} />
+                {c.nom}
+                {rang === 0 && cats.length > 1 && <span className="rounded bg-white/20 px-1 text-[10px] uppercase">principale</span>}
+              </button>
+            )
+          })}
         </div>
+        <span className="mt-1 block text-xs text-slate-500">Tu peux en choisir plusieurs. La première choisie est la principale (couleur et graphiques).</span>
       </div>
+
+      <Champ label="À qui je paie (facultatif)" aide="Organisme, banque, fournisseur… Les noms déjà utilisés sont proposés.">
+        <input className={champClass} value={qui} onChange={(e) => setQui(e.target.value)} placeholder="Belfius, Proximus, Ethias…" list="maison-beneficiaires" autoComplete="off" />
+        <datalist id="maison-beneficiaires">{beneficiaires.map((b) => <option key={b} value={b} />)}</datalist>
+        {beneficiaires.length > 0 && (
+          <span className="mt-2 flex flex-wrap gap-1.5">
+            {beneficiaires.slice(0, 8).map((b) => (
+              <button key={b} type="button" onClick={() => setQui(b)} className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${qui === b ? 'bg-emerald-50 text-emerald-700 ring-emerald-400' : 'bg-white text-slate-600 ring-slate-200'}`}>{b}</button>
+            ))}
+          </span>
+        )}
+      </Champ>
 
       {!edition && (
         <div>
@@ -108,8 +130,15 @@ export function FormulairePoste({ poste, onEnregistrer, enCours }) {
         </Champ>
       )}
 
+      <Champ label="Fin des paiements (facultatif)" aide="Pour un crédit ou un contrat qui s’arrête : l’appli calcule ce qu’il reste à payer. Laisse vide si ça continue.">
+        <div className="flex gap-2">
+          <input type="date" className={champClass} value={fin} min={debut} onChange={(e) => setFin(e.target.value)} />
+          {fin && <button type="button" onClick={() => setFin('')} className="shrink-0 rounded-2xl px-3 text-sm font-semibold text-slate-500 ring-1 ring-slate-200">Effacer</button>}
+        </div>
+      </Champ>
+
       <Champ label="Note (facultatif)">
-        <input className={champClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="N° de contrat, fournisseur…" />
+        <input className={champClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="N° de contrat, référence…" />
       </Champ>
 
       <Erreur texte={erreur} />

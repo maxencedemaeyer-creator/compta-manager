@@ -9,7 +9,7 @@ import { BoutonPrincipal, Carte, Pastille, Stat } from './composants.jsx'
 import { FormulairePoste } from './formulaires.jsx'
 import PosteDetail from './PosteDetail.jsx'
 import {
-  CATEGORIES, anneeDe, anneesCouvertes, aujourdhui, categorie, changementsRecents, coutMensuelActuel, dateLisible, estActif, euro,
+  CATEGORIES, anneeDe, anneesCouvertes, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, coutMensuelActuel, dateLisible, estActif, euro,
   euroRond, grouper, moisDe, nomFrequence, pourcent, prixActuel, toutesDepenses, total, variationTotale,
 } from './maisonCalc.js'
 
@@ -22,10 +22,13 @@ import {
 const MOIS_COURTS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 const MOIS_LONGS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
 
-function Resume({ postes, chemin, onNouveau }) {
+function Resume({ postes: tousPostes, chemin }) {
   const auj = aujourdhui()
   const anneeCourante = anneeDe(auj)
-  const annees = useMemo(() => anneesCouvertes(postes, auj), [postes, auj])
+  const [filtre, setFiltre] = useState('toutes') // catégorie (même secondaire) qui filtre tout le résumé
+  const categoriesUtilisees = CATEGORIES.filter((c) => tousPostes.some((p) => categoriesDe(p).includes(c.id)))
+  const postes = filtre === 'toutes' ? tousPostes : tousPostes.filter((p) => categoriesDe(p).includes(filtre))
+  const annees = useMemo(() => anneesCouvertes(tousPostes, auj), [tousPostes, auj])
   const [periode, setPeriode] = useState(String(anneeCourante)) // 'tout' ou une année
 
   const depenses = useMemo(() => toutesDepenses(postes, auj), [postes, auj])
@@ -75,11 +78,28 @@ function Resume({ postes, chemin, onNouveau }) {
     .filter((x) => x.valeur > 0)
     .sort((a, b) => b.valeur - a.valeur)
     .slice(0, 8)
-    .map(({ p, valeur }) => ({ cle: p.id, nom: p.nom, valeur, couleur: categorie(p.categorie).couleur, onClick: () => chemin.ouvrir(p.id) }))
+    .map(({ p, valeur }) => ({ cle: p.id, nom: p.nom, valeur, couleur: categorie(categoriePrincipale(p)).couleur, onClick: () => chemin.ouvrir(p.id) }))
 
   // Année après année
   const totauxAnnees = annees.map((a) => ({ annee: a, valeur: total(depenses.filter((d) => anneeDe(d.date) === a)) }))
   const donneesAnnees = totauxAnnees.map((t) => ({ cle: String(t.annee), label: String(t.annee), court: String(t.annee), total: t.valeur, segments: [{ couleur: '#257de0', nom: '', valeur: t.valeur }] }))
+
+  const parBeneficiaire = Object.entries(
+    dansPeriode.reduce((acc, d) => {
+      const nom = d.beneficiaire || 'Non précisé'
+      acc[nom] = (acc[nom] || 0) + d.montant
+      return acc
+    }, {})
+  )
+    .map(([nom, valeur]) => ({ cle: nom, nom, valeur, couleur: nom === 'Non précisé' ? '#cbd5e1' : '#257de0', detail: totalPeriode ? `${Math.round((valeur / totalPeriode) * 100)} %` : '' }))
+    .sort((a, b) => b.valeur - a.valeur)
+    .slice(0, 8)
+  const aDesBeneficiaires = postes.some((p) => (p.beneficiaire || '').trim())
+
+  const engagements = postes
+    .map((p) => ({ p, ...restantAPayer(p, auj) }))
+    .filter((e) => e.nombre > 0)
+    .sort((a, b) => a.p.fin.localeCompare(b.p.fin))
 
   const hausses = changementsRecents(postes, 12, auj)
 
@@ -97,6 +117,16 @@ function Resume({ postes, chemin, onNouveau }) {
           <button type="button" onClick={() => setPeriode('tout')} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${periode === 'tout' ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>Tout</button>
         )}
       </div>
+
+      {categoriesUtilisees.length > 1 && (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {[{ id: 'toutes', nom: 'Toutes les catégories', couleur: null }, ...categoriesUtilisees].map((c) => (
+            <button key={c.id} type="button" onClick={() => setFiltre(c.id)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${filtre === c.id ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-slate-600 ring-slate-200'}`}>
+              {c.couleur && <span className="h-2 w-2 rounded-full" style={{ background: c.couleur }} />}{c.nom}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Stat label={periode === 'tout' ? 'Dépensé au total' : `Dépensé en ${periode}`} valeur={euroRond(totalPeriode)} detail={periode === String(anneeCourante) ? 'depuis le 1er janvier' : undefined} />
@@ -119,6 +149,33 @@ function Resume({ postes, chemin, onNouveau }) {
       {parCategorie.length > 0 && (
         <Carte titre="Où va l’argent ?" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}.`}>
           <Classement lignes={parCategorie} />
+        </Carte>
+      )}
+
+      {aDesBeneficiaires && parBeneficiaire.length > 0 && (
+        <Carte titre="À qui je paie" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}.`}>
+          <Classement lignes={parBeneficiaire} />
+        </Carte>
+      )}
+
+      {engagements.length > 0 && (
+        <Carte titre="Crédits et engagements en cours" aide="Ce qu’il reste à payer jusqu’à la date de fin.">
+          <ul className="divide-y divide-slate-100">
+            {engagements.map((e) => (
+              <li key={e.p.id}>
+                <button type="button" onClick={() => chemin.ouvrir(e.p.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium text-slate-800">{e.p.nom}</span>
+                    <span className="block text-xs text-slate-500">{e.nombre} paiement{e.nombre > 1 ? 's' : ''} · jusqu’au {dateLisible(e.p.fin)}</span>
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums text-slate-800">{euroRond(e.montant)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
+            <span>Total restant</span><span className="tabular-nums">{euroRond(engagements.reduce((s, e) => s + e.montant, 0))}</span>
+          </p>
         </Carte>
       )}
 
@@ -170,7 +227,7 @@ function Resume({ postes, chemin, onNouveau }) {
       <div>
         <h2 className="mb-2 mt-6 px-1 text-sm font-semibold text-slate-700">Tous mes postes</h2>
         {CATEGORIES.map((c) => {
-          const ici = actifs.filter((p) => (p.categorie || 'autre') === c.id)
+          const ici = actifs.filter((p) => categoriePrincipale(p) === c.id)
           if (!ici.length) return null
           return (
             <div key={c.id} className="mb-3">
@@ -203,7 +260,9 @@ function LignePoste({ poste, auj, onOuvrir }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-slate-800">{poste.nom}</span>
           <span className="block text-xs text-slate-500">
+            {poste.beneficiaire ? `${poste.beneficiaire} · ` : ''}
             {fixe ? `${euro(prixActuel(poste, auj))} · ${nomFrequence(poste.frequence).toLowerCase()}` : 'Factures variables'}
+            {poste.fin && estActif(poste, auj) ? ` · jusqu’en ${poste.fin.slice(5, 7)}/${poste.fin.slice(0, 4)}` : ''}
             {fixe && v != null && Math.abs(v) >= 0.05 && <span className={v > 0 ? ' text-red-600' : ' text-green-700'}> · {pourcent(v)} depuis le début</span>}
           </span>
         </span>
@@ -223,6 +282,7 @@ export default function MaisonView() {
   const [enCours, setEnCours] = useState(false)
   const [erreurForm, setErreurForm] = useState('')
 
+  const beneficiaires = useMemo(() => beneficiairesConnus(postes), [postes])
   const base = `/${profilId}/maison`
   const poste = posteId ? postes.find((p) => p.id === posteId) : null
   const chemin = { ouvrir: (id) => navigate(`${base}/${id}`) }
@@ -251,7 +311,7 @@ export default function MaisonView() {
           chargement ? (
             <p className="text-slate-500">Chargement…</p>
           ) : poste ? (
-            <PosteDetail key={poste.id} poste={poste} modifier={modifier} supprimer={supprimer} cheminListe={base} onRetour={() => navigate(base)} />
+            <PosteDetail key={poste.id} poste={poste} beneficiaires={beneficiaires} modifier={modifier} supprimer={supprimer} cheminListe={base} onRetour={() => navigate(base)} />
           ) : (
             <div>
               <Link to={base} className="inline-flex items-center gap-1.5 text-sm text-emerald-900/60"><ArrowLeft size={16} /> Compta Maison</Link>
@@ -284,7 +344,7 @@ export default function MaisonView() {
                 <BoutonPrincipal onClick={() => setNouveau(true)} className="mt-4">Ajouter un poste</BoutonPrincipal>
               </div>
             ) : (
-              !chargement && <Resume postes={postes} chemin={chemin} onNouveau={() => setNouveau(true)} />
+              !chargement && <Resume postes={postes} chemin={chemin} />
             )}
           </>
         )}
@@ -303,7 +363,7 @@ export default function MaisonView() {
       <Modal open={nouveau} onClose={() => setNouveau(false)} title="Nouveau poste">
         {nouveau && (
           <>
-            <FormulairePoste onEnregistrer={creer} enCours={enCours} />
+            <FormulairePoste beneficiaires={beneficiaires} onEnregistrer={creer} enCours={enCours} />
             {erreurForm && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{erreurForm}</p>}
           </>
         )}

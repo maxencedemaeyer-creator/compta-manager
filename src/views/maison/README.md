@@ -15,3 +15,5 @@ Appli autonome, transposable sur un autre site compta-manager.
 - **Dépendances au site** : `firebase/config.js` (db), `context/PinContext.jsx` (authReady, profilId), `utils/withTimeout.js`, `components/ui/Modal.jsx`, `config/profils.js` (nom du profil).
 - **Branchement** : entrée `maison` (pourTous) dans `src/config/apps.js` + routes `/:profil/maison` et `/:profil/maison/:posteId` dans `src/App.jsx` (chargement paresseux).
 - **Règles Firestore** : rien à ajouter (accès pour tout utilisateur authentifié).
+
+**Champs ajoutés** : `categories[]` (la première = principale, utilisée pour les couleurs et totaux ; `categorie` = copie de la principale, gardée pour compatibilité), `beneficiaire` (« à qui je paie », mémoire = noms déjà utilisés dans les autres postes), `fin` facultative (crédit/contrat limité : reste à payer calculé).

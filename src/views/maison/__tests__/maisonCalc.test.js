@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
+  beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
 } from '../maisonCalc.js'
 
 const verisure = {
@@ -82,5 +82,23 @@ describe('poste variable', () => {
   })
   it('moyenne mensuelle sur la période suivie', () => {
     expect(coutMensuelActuel(elec, '2025-11-15')).toBeCloseTo(240 / 2)
+  })
+})
+
+describe('catégories, bénéficiaires, crédits', () => {
+  it('catégories multiples : la première est la principale, anciens postes compatibles', () => {
+    expect(categoriesDe({ categories: ['logement', 'taxes'] })).toEqual(['logement', 'taxes'])
+    expect(categoriesDe({ categorie: 'energie' })).toEqual(['energie'])
+    expect(categoriesDe({})).toEqual(['autre'])
+  })
+  it('mémoire des bénéficiaires', () => {
+    const l = beneficiairesConnus([{ beneficiaire: 'Belfius' }, { beneficiaire: ' Proximus ' }, { beneficiaire: 'Belfius' }, {}])
+    expect(l).toEqual(['Belfius', 'Proximus'])
+  })
+  it('crédit : reste à payer jusqu\'à la fin', () => {
+    const credit = { mode: 'fixe', frequence: 'mensuel', debut: '2026-01-05', fin: '2026-12-05', tarifs: [{ id: 'x', depuis: '2026-01-05', montant: 200 }] }
+    expect(restantAPayer(credit, '2026-06-10')).toEqual({ montant: 1200, nombre: 6 })
+    expect(total(depenses(credit, '2030-01-01'))).toBe(2400)
+    expect(restantAPayer({ ...credit, fin: '2026-03-01' }, '2026-06-10').nombre).toBe(0)
   })
 })
