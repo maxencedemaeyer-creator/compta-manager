@@ -130,7 +130,7 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
         </Champ>
       )}
 
-      <Champ label="Fin des paiements (facultatif)" aide="Pour un crédit ou un contrat qui s’arrête : l’appli calcule ce qu’il reste à payer. Laisse vide si ça continue.">
+      <Champ label="Date du dernier paiement (facultatif)" aide="Cette date est incluse : un paiement prévu ce jour-là est compté. Pour un crédit ou un contrat qui s’arrête, l’appli calcule ce qu’il reste à payer. Laisse vide si ça continue.">
         <div className="flex gap-2">
           <input type="date" className={champClass} value={fin} min={debut} onChange={(e) => setFin(e.target.value)} />
           {fin && <button type="button" onClick={() => setFin('')} className="shrink-0 rounded-lg px-3 text-sm font-semibold text-slate-500 ring-1 ring-slate-200">Effacer</button>}
