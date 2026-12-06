@@ -6,7 +6,7 @@ import { Barres, CourbePrix } from '../commun/graphiques.jsx'
 import { BoutonPrincipal, BoutonSecondaire, Carte, Stat } from '../commun/composants.jsx'
 import { FormulaireFin, FormulaireTarif } from '../depenses/formulaires.jsx'
 import { FormulaireRevenu } from './formulaires.jsx'
-import { personne } from './revenusCalc.js'
+import { estPonctuel, personne } from './revenusCalc.js'
 import {
   anneeDe, aujourdhui, aCommence, avecTarif, changements, coutAnnuelActuel, coutMensuelActuel, dateLisible, depenses, estActif, euro, euroRond,
   grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prochaineEcheance, prixActuel, sansTarif, surcout, tarifsTries, total, variationTotale,
@@ -36,6 +36,7 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
   const qui = personne(revenu.quiGagne)
   const actif = estActif(revenu, auj)
   const commence = aCommence(revenu, auj)
+  const ponctuel = estPonctuel(revenu)
 
   const liste = depenses(revenu, auj)
   const totalPercu = total(liste)
@@ -101,20 +102,32 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-medium text-slate-500">
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: qui.couleur }} />
-              {qui.nom} gagne
+              {ponctuel ? 'Rentrée ponctuelle · ' : ''}{qui.id === 'couple' ? 'revenu du couple' : `${qui.nom} gagne`}
             </p>
             <h1 className="break-words text-2xl font-semibold tracking-tight text-slate-900">{revenu.nom}</h1>
           </div>
           <BoutonSecondaire onClick={() => setFenetre('revenu')} aria-label="Modifier le revenu" className="shrink-0 !px-3"><Pencil size={16} /></BoutonSecondaire>
         </div>
         <p className="mt-1 text-sm text-slate-500">
-          {nomFrequence(revenu.frequence)} ·{' '}
-          {!actif ? `terminé le ${dateLisible(revenu.fin)}` : !commence ? `commence le ${dateLisible(revenu.debut)}` : `depuis le ${dateLisible(revenu.debut)}`}
-          {revenu.fin && actif ? ` · jusqu’au ${dateLisible(revenu.fin)}` : ''}
+          {ponctuel ? (commence ? `Perçu le ${dateLisible(revenu.debut)}` : `À venir : le ${dateLisible(revenu.debut)}`) : (
+            <>
+              {nomFrequence(revenu.frequence)} ·{' '}
+              {!actif ? `terminé le ${dateLisible(revenu.fin)}` : !commence ? `commence le ${dateLisible(revenu.debut)}` : `depuis le ${dateLisible(revenu.debut)}`}
+              {revenu.fin && actif ? ` · jusqu’au ${dateLisible(revenu.fin)}` : ''}
+            </>
+          )}
           {revenu.note ? ` · ${revenu.note}` : ''}
         </p>
       </div>
 
+      {ponctuel ? (
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{commence ? 'Montant perçu' : 'Montant à venir'}</p>
+          <p className="mt-1 text-3xl font-semibold tabular-nums text-slate-900">{euro(montant)}</p>
+          <p className="mt-1 text-xs text-slate-400">Comptée dans les revenus du couple en {anneeDe(revenu.debut)}.</p>
+        </div>
+      ) : (
+        <>
       <div className="rounded-lg border border-slate-200 bg-white p-4">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{actif ? 'Montant actuel' : 'Dernier montant'}</p>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -163,11 +176,13 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
           <span className="inline-flex items-center justify-center gap-2"><TrendingUp size={18} /> Le montant a changé</span>
         </BoutonPrincipal>
       </Carte>
+        </>
+      )}
 
       {erreur && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>}
 
       <div className="flex flex-wrap gap-2 pt-2">
-        {actif ? (
+        {ponctuel ? null : actif ? (
           <BoutonSecondaire onClick={() => setFenetre('fin')}><span className="inline-flex items-center gap-1.5"><Power size={15} /> Arrêter ce revenu</span></BoutonSecondaire>
         ) : (
           <BoutonSecondaire onClick={() => lancer(() => modifier(revenu.id, { fin: '' }))}><span className="inline-flex items-center gap-1.5"><Power size={15} /> Reprendre</span></BoutonSecondaire>
@@ -175,7 +190,7 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
         <BoutonSecondaire onClick={supprimerRevenu} className="!text-red-600"><span className="inline-flex items-center gap-1.5"><Trash2 size={15} /> Supprimer</span></BoutonSecondaire>
       </div>
 
-      <Modal open={fenetre === 'revenu'} onClose={() => setFenetre(null)} title="Modifier le revenu">
+      <Modal open={fenetre === 'revenu'} onClose={() => setFenetre(null)} title={ponctuel ? 'Modifier la rentrée' : 'Modifier le revenu'}>
         {fenetre === 'revenu' && <FormulaireRevenu revenu={revenu} onEnregistrer={enregistrerRevenu} enCours={enCours} />}
       </Modal>
       <Modal open={fenetre === 'montant' || !!fenetre?.montant} onClose={() => setFenetre(null)} title={fenetre?.montant ? 'Modifier le montant' : 'Le montant a changé'}>

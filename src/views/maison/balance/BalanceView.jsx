@@ -3,7 +3,7 @@ import { BarresDuo, Classement } from '../commun/graphiques.jsx'
 import { Carte, SelecteurPeriode, Stat } from '../commun/composants.jsx'
 import { useDepenses } from '../depenses/useDepenses.js'
 import { useRevenus } from '../revenus/useRevenus.js'
-import { recettesPercues, toutesRecettes } from '../revenus/revenusCalc.js'
+import { estPonctuel, recettesPercues, toutesRecettes } from '../revenus/revenusCalc.js'
 import {
   CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, aujourdhui, euroRond, grouper, pourcent, toutesDepensesPrevues, total,
 } from '../depenses/depensesCalc.js'
@@ -45,6 +45,8 @@ export default function BalanceView() {
   }
   const { rev, dep, totalRev, totalDep } = useMemo(() => bilanAnnee(annee), [revenus, postes, annee, auj]) // eslint-disable-line react-hooks/exhaustive-deps
   const soldeAnnee = totalRev - totalDep
+  const idsPonctuels = new Set(revenus.filter(estPonctuel).map((r) => r.id))
+  const ponctuelsAnnee = total(rev.filter((d) => idsPonctuels.has(d.revenu)))
   const sansRevenus = totalRev === 0 // aucun revenu encodé cette année-là : un solde négatif serait trompeur
   const aVenir = annee >= anneeCourante
 
@@ -83,7 +85,7 @@ export default function BalanceView() {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Stat label="Revenus" valeur={euroRond(totalRev)} detail={`${euroRond(totalRev / 12)} par mois`} />
+        <Stat label="Revenus du couple" valeur={euroRond(totalRev)} detail={`${euroRond(totalRev / 12)} par mois${ponctuelsAnnee > 0 ? ` · dont ${euroRond(ponctuelsAnnee)} ponctuel` : ''}`} />
         <Stat label="Dépenses" valeur={euroRond(totalDep)} detail={`${euroRond(totalDep / 12)} par mois`} />
         <Stat
           label="Solde"

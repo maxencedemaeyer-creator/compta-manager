@@ -12,7 +12,11 @@ import { depenses, depensesPrevues } from '../depenses/depensesCalc.js'
 export const PERSONNES = [
   { id: 'maxence', nom: 'Maxence', couleur: '#257de0' },
   { id: 'julie', nom: 'Julie', couleur: '#ee7fac' },
+  { id: 'couple', nom: 'Couple', couleur: '#00b894' }, // rentrée attribuée aux deux
 ]
+// Les revenus à retenir sont ceux du couple : Maxence + Julie + Couple (tout est additionné).
+// Rentrée ponctuelle (prime, remboursement…) = fréquence « Une seule fois » à la date indiquée.
+export const estPonctuel = (revenu) => revenu.frequence === 'ponctuel'
 export const personne = (id) => PERSONNES.find((p) => p.id === id) || { id: id || 'autre', nom: id || 'Non précisé', couleur: '#94a3b8' }
 
 // Tous les revenus d'une année entière (perçus + à venir), avec « qui gagne »

@@ -7,7 +7,7 @@ import { BoutonPrincipal, Carte, SelecteurPeriode, Stat } from '../commun/compos
 import { useRevenus } from './useRevenus.js'
 import { FormulaireRevenu } from './formulaires.jsx'
 import RevenuDetail from './RevenuDetail.jsx'
-import { PERSONNES, personne, recettesPercues, toutesRecettes } from './revenusCalc.js'
+import { PERSONNES, estPonctuel, personne, recettesPercues, toutesRecettes } from './revenusCalc.js'
 import {
   aCommence, anneeDe, anneesFutures, aujourdhui, coutMensuelActuel, dateLisible, estActif, estEnCours, euro, euroRond, grouper, moisDe, nomFrequence,
   pourcent, prixActuel, total, variationTotale,
@@ -40,7 +40,6 @@ function Resume({ revenus, ouvrir }) {
   const base = annee === anneeCourante || annee < anneeCourante ? percuAnnee : totalAnnee
   let nbMois = 12
   if (annee === anneeCourante) nbMois = moisDe(auj)
-  const mensuelActuel = revenus.reduce((s, r) => s + coutMensuelActuel(r, auj), 0)
 
   const donnees = useMemo(() => {
     const seg = (liste) =>
@@ -65,9 +64,15 @@ function Resume({ revenus, ouvrir }) {
     return { annee: a, valeur: total(liste), prevu: a > anneeCourante }
   })
 
-  const enCours = revenus.filter((r) => estEnCours(r, auj))
-  const aVenir = revenus.filter((r) => estActif(r, auj) && !aCommence(r, auj))
-  const termines = revenus.filter((r) => !estActif(r, auj))
+  // revenus réguliers (salaires…) d'un côté, rentrées ponctuelles (primes…) de l'autre
+  const reguliers = revenus.filter((r) => !estPonctuel(r))
+  const ponctuels = revenus.filter(estPonctuel).sort((a, b) => b.debut.localeCompare(a.debut))
+  const idsPonctuels = new Set(ponctuels.map((r) => r.id))
+  const ponctuelsAnnee = total(entiere.filter((d) => idsPonctuels.has(d.revenu)))
+  const mensuelActuel = reguliers.reduce((s, r) => s + coutMensuelActuel(r, auj), 0)
+  const enCours = reguliers.filter((r) => estEnCours(r, auj))
+  const aVenir = reguliers.filter((r) => estActif(r, auj) && !aCommence(r, auj))
+  const termines = reguliers.filter((r) => !estActif(r, auj))
   const groupes = [...PERSONNES, ...[...new Set(enCours.map((r) => r.quiGagne))].filter((id) => !PERSONNES.some((p) => p.id === id)).map(personne)]
 
   return (
@@ -87,7 +92,7 @@ function Resume({ revenus, ouvrir }) {
           detail={annee === anneeCourante ? `depuis le 1er janvier · prévu sur l’année : ${euroRond(totalAnnee)}` : undefined}
         />
         <Stat label="Moyenne par mois" valeur={euroRond((prevision ? totalAnnee : base) / nbMois)} detail={`sur ${nbMois} mois`} />
-        <Stat label="Revenu mensuel actuel" valeur={euroRond(mensuelActuel)} detail="tous les revenus en cours" />
+        <Stat label="Revenu mensuel actuel" valeur={euroRond(mensuelActuel)} detail="revenus réguliers en cours" />
         <Stat label="Revenu annuel actuel" valeur={euroRond(mensuelActuel * 12)} detail="au rythme d’aujourd’hui" />
       </div>
 
@@ -101,8 +106,12 @@ function Resume({ revenus, ouvrir }) {
       </Carte>
 
       {parPersonne.length > 0 && (
-        <Carte titre="Qui gagne" aide={`Sur l’année ${periode}${annee >= anneeCourante ? ' (perçu + à venir)' : ''}.`}>
+        <Carte titre="Qui gagne" aide={`Sur l’année ${periode}${annee >= anneeCourante ? ' (perçu + à venir)' : ''}. Les revenus à retenir sont ceux du couple : Maxence + Julie + Couple.`}>
           <Classement lignes={parPersonne} />
+          <p className="mt-3 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
+            <span>Total du couple</span><span className="tabular-nums">{euroRond(totalAnnee)}</span>
+          </p>
+          {ponctuelsAnnee > 0 && <p className="mt-1 text-xs text-slate-500">dont rentrées ponctuelles : {euroRond(ponctuelsAnnee)}</p>}
         </Carte>
       )}
 
@@ -128,7 +137,7 @@ function Resume({ revenus, ouvrir }) {
 
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tous les revenus</h2>
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Revenus réguliers</h2>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Par mois</span>
         </header>
         {groupes.map((p) => {
@@ -163,6 +172,34 @@ function Resume({ revenus, ouvrir }) {
           </div>
         )}
       </section>
+
+      {ponctuels.length > 0 && (
+        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Rentrées ponctuelles</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Primes, remboursements… attribués à Maxence, à Julie ou au couple.</p>
+          </header>
+          <ul className="divide-y divide-slate-100">
+            {ponctuels.map((r) => {
+              const p = personne(r.quiGagne)
+              const avenir = r.debut > auj
+              return (
+                <li key={r.id}>
+                  <button type="button" onClick={() => ouvrir(r.id)} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${avenir ? 'opacity-70' : ''}`}>
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.couleur }} title={p.nom} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-slate-900">{r.nom}</span>
+                      <span className="block text-xs text-slate-500">{p.id === 'couple' ? 'Couple' : p.nom} · {dateLisible(r.debut)}{avenir ? ' · à venir' : ''}</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-800">{euro(prixActuel(r, auj))}</span>
+                    <ChevronRight size={16} className="shrink-0 text-slate-300" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

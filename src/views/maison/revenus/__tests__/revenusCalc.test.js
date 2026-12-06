@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { personne, recettesPercues, toutesRecettes } from '../revenusCalc.js'
+import { PERSONNES, estPonctuel, personne, recettesPercues, toutesRecettes } from '../revenusCalc.js'
 import { avecTarif, coutMensuelActuel, grouper, total } from '../../depenses/depensesCalc.js'
 
 const salaire = {
@@ -29,5 +29,27 @@ describe('revenus', () => {
   it('revenu mensuel actuel, versement le dernier du mois inclus', () => {
     expect(coutMensuelActuel(salaire, '2026-12-06')).toBe(2500)
     expect(coutMensuelActuel({ ...salaire, fin: '2026-06-28' }, '2026-12-06')).toBe(0)
+  })
+})
+
+describe('rentrées ponctuelles et couple', () => {
+  const prime = { id: 'p', mode: 'fixe', quiGagne: 'couple', frequence: 'ponctuel', debut: '2026-12-20', tarifs: [{ id: 'a', depuis: '2026-12-20', montant: 1000 }] }
+  const cadeau = { id: 'c', mode: 'fixe', quiGagne: 'julie', frequence: 'ponctuel', debut: '2026-03-10', tarifs: [{ id: 'a', depuis: '2026-03-10', montant: 250 }] }
+  it('3 attributions : Maxence, Julie, Couple', () => {
+    expect(PERSONNES.map((p) => p.id)).toEqual(['maxence', 'julie', 'couple'])
+    expect(estPonctuel(prime)).toBe(true)
+    expect(estPonctuel(salaire)).toBe(false)
+  })
+  it('une prime future est « à venir », une prime passée est perçue ; une seule fois', () => {
+    const l = toutesRecettes([prime, cadeau], 2026, '2026-12-06')
+    expect(l).toHaveLength(2)
+    expect(l.find((d) => d.revenu === 'p').prevu).toBe(true)
+    expect(l.find((d) => d.revenu === 'c').prevu).toBeUndefined()
+    expect(toutesRecettes([prime], 2027, '2026-12-06')).toHaveLength(0)
+  })
+  it('revenu du couple = tout additionné (Maxence + Julie + Couple)', () => {
+    const l = toutesRecettes([salaire, prime, cadeau], 2026, '2026-12-06')
+    expect(total(l)).toBe(2400 * 2 + 2500 * 10 + 1000 + 250)
+    expect(coutMensuelActuel(prime, '2026-12-06')).toBe(0) // un ponctuel ne fait pas partie du revenu mensuel régulier
   })
 })
