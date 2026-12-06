@@ -3,13 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, Plus, Wallet } from 'lucide-react'
 import Modal from '../../../components/ui/Modal.jsx'
 import { Barres, Classement } from '../commun/graphiques.jsx'
-import { BoutonPrincipal, Carte, SelecteurPeriode, Stat } from '../commun/composants.jsx'
+import { BoutonPrincipal, Carte, SelecteurPeriode, Stat, StatsAnnee } from '../commun/composants.jsx'
 import { useRevenus } from './useRevenus.js'
 import { FormulaireRevenu } from './formulaires.jsx'
 import RevenuDetail from './RevenuDetail.jsx'
 import { PERSONNES, estPonctuel, personne, recettesPercues, toutesRecettes } from './revenusCalc.js'
 import {
-  aCommence, anneeDe, anneesFutures, aujourdhui, coutMensuelActuel, dateLisible, estActif, estEnCours, euro, euroRond, grouper, moisDe, nomFrequence,
+  aCommence, anneeDe, anneesFutures, aujourdhui, dateLisible, estActif, estEnCours, euro, euroRond, grouper, nomFrequence,
   pourcent, prixActuel, total, variationTotale,
 } from '../depenses/depensesCalc.js'
 
@@ -37,9 +37,7 @@ function Resume({ revenus, ouvrir }) {
   const entiere = useMemo(() => toutesRecettes(revenus, annee, auj), [revenus, annee, auj])
   const percuAnnee = total(entiere.filter((d) => !d.prevu))
   const totalAnnee = total(entiere)
-  const base = annee === anneeCourante || annee < anneeCourante ? percuAnnee : totalAnnee
-  let nbMois = 12
-  if (annee === anneeCourante) nbMois = moisDe(auj)
+  const lisseRevenu = (r) => total(toutesRecettes([r], annee, auj)) / 12 // total de l'année entière ÷ 12
 
   const donnees = useMemo(() => {
     const seg = (liste) =>
@@ -69,7 +67,6 @@ function Resume({ revenus, ouvrir }) {
   const ponctuels = revenus.filter(estPonctuel).sort((a, b) => b.debut.localeCompare(a.debut))
   const idsPonctuels = new Set(ponctuels.map((r) => r.id))
   const ponctuelsAnnee = total(entiere.filter((d) => idsPonctuels.has(d.revenu)))
-  const mensuelActuel = reguliers.reduce((s, r) => s + coutMensuelActuel(r, auj), 0)
   const enCours = reguliers.filter((r) => estEnCours(r, auj))
   const aVenir = reguliers.filter((r) => estActif(r, auj) && !aCommence(r, auj))
   const termines = reguliers.filter((r) => !estActif(r, auj))
@@ -85,19 +82,14 @@ function Resume({ revenus, ouvrir }) {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Stat
-          label={prevision ? `Prévu en ${periode}` : annee === anneeCourante ? `Perçu en ${periode}` : `Perçu en ${periode}`}
-          valeur={euroRond(prevision ? totalAnnee : percuAnnee)}
-          detail={annee === anneeCourante ? `depuis le 1er janvier · prévu sur l’année : ${euroRond(totalAnnee)}` : undefined}
-        />
-        <Stat label="Moyenne par mois" valeur={euroRond((prevision ? totalAnnee : base) / nbMois)} detail={`sur ${nbMois} mois`} />
-        <Stat label="Revenu mensuel actuel" valeur={euroRond(mensuelActuel)} detail="revenus réguliers en cours" />
-        <Stat label="Revenu annuel actuel" valeur={euroRond(mensuelActuel * 12)} detail="au rythme d’aujourd’hui" />
-      </div>
+      <StatsAnnee
+        annee={annee} anneeCourante={anneeCourante} totalAnnee={totalAnnee} fait={percuAnnee}
+        nom="Revenus" lisseLabel="Revenu lissé par mois" verbeFait="perçu" resteLabel="Reste à percevoir"
+        explication={`Revenu lissé = total des revenus ${annee} (réguliers + ponctuels, perçu + à venir) ÷ 12.`}
+      />
 
       <Carte titre={`Mois par mois en ${periode}`} aide="Couleurs = qui gagne. Barres claires = à venir.">
-        <Barres donnees={donnees} titre="Touche une barre pour voir le détail" />
+        <Barres donnees={donnees} titre="Touche une barre pour voir le détail" reference={totalAnnee / 12} libelleReference="Lissé" />
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {PERSONNES.map((p) => (
             <li key={p.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.couleur }} />{p.nom}</li>
@@ -138,7 +130,7 @@ function Resume({ revenus, ouvrir }) {
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Revenus réguliers</h2>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Par mois</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lissé par mois · {annee}</span>
         </header>
         {groupes.map((p) => {
           const ici = enCours.filter((r) => (r.quiGagne || '') === p.id || (!r.quiGagne && p.id === 'autre'))
@@ -147,17 +139,17 @@ function Resume({ revenus, ouvrir }) {
             <div key={p.id}>
               <p className="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-600">
                 <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.couleur }} />{p.nom}</span>
-                <span className="tabular-nums">{euroRond(ici.reduce((s, r) => s + coutMensuelActuel(r, auj), 0))}</span>
+                <span className="tabular-nums">{euroRond(ici.reduce((s, r) => s + lisseRevenu(r), 0))}</span>
               </p>
               <ul className="divide-y divide-slate-100 border-b border-slate-200">
-                {ici.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} onOuvrir={() => ouvrir(r.id)} />)}
+                {ici.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} lisse={lisseRevenu(r)} onOuvrir={() => ouvrir(r.id)} />)}
               </ul>
             </div>
           )
         })}
         <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
-          <span>Total mensuel</span>
-          <span className="tabular-nums">{euroRond(mensuelActuel)}</span>
+          <span>Total lissé par mois ({annee}{ponctuelsAnnee > 0 ? ', ponctuels inclus' : ''})</span>
+          <span className="tabular-nums">{euroRond(totalAnnee / 12)}</span>
         </p>
         {aVenir.length > 0 && (
           <div>
@@ -204,7 +196,7 @@ function Resume({ revenus, ouvrir }) {
   )
 }
 
-function LigneRevenu({ revenu, auj, onOuvrir }) {
+function LigneRevenu({ revenu, auj, lisse, onOuvrir }) {
   const v = variationTotale(revenu, auj)
   const en = estEnCours(revenu, auj)
   return (
@@ -218,7 +210,7 @@ function LigneRevenu({ revenu, auj, onOuvrir }) {
             {!aCommence(revenu, auj) ? ` · dès le ${dateLisible(revenu.debut)}` : revenu.fin && estActif(revenu, auj) ? ` · jusqu’en ${revenu.fin.slice(5, 7)}/${revenu.fin.slice(0, 4)}` : ''}
           </span>
         </span>
-        {en && <span className="shrink-0 text-sm tabular-nums text-slate-600">{euroRond(coutMensuelActuel(revenu, auj))}</span>}
+        {en && lisse != null && <span className="shrink-0 text-sm tabular-nums text-slate-600">{euroRond(lisse)}</span>}
         <ChevronRight size={16} className="shrink-0 text-slate-300" />
       </button>
     </li>

@@ -4,12 +4,12 @@ import { ArrowLeft, ChevronRight, Home, Plus, TrendingUp } from 'lucide-react'
 import Modal from '../../../components/ui/Modal.jsx'
 import { useDepenses } from './useDepenses.js'
 import { Barres, Classement } from '../commun/graphiques.jsx'
-import { BoutonPrincipal, Carte, SelecteurPeriode, Stat } from '../commun/composants.jsx'
+import { BoutonPrincipal, Carte, SelecteurPeriode, Stat, StatsAnnee } from '../commun/composants.jsx'
 import { Pastille } from './Pastille.jsx'
 import { FormulairePoste } from './formulaires.jsx'
 import PosteDetail from './PosteDetail.jsx'
 import {
-  CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, toutesDepensesPrevues, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, coutMensuelActuel, dateLisible, estActif, estEnCours, aCommence, euro,
+  CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, toutesDepensesPrevues, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, totalAnnee, dateLisible, estActif, estEnCours, aCommence, euro,
   euroRond, grouper, moisDe, nomFrequence, pourcent, prixActuel, toutesDepenses, total, variationTotale,
 } from './depensesCalc.js'
 
@@ -32,29 +32,16 @@ function Resume({ postes: tousPostes, chemin }) {
   const futures = useMemo(() => anneesFutures(tousPostes, auj), [tousPostes, auj])
   const [periode, setPeriode] = useState(String(anneeCourante)) // 'tout' ou une année
   const [tousPostes_, setTousPostes_] = useState(false) // classements : tout afficher
-  const prevision = periode !== 'tout' && Number(periode) > anneeCourante
+  const anneeVue = periode === 'tout' ? null : Number(periode)
+  const prevision = anneeVue !== null && anneeVue > anneeCourante
 
-  const depenses = useMemo(() => toutesDepenses(postes, auj), [postes, auj])
-  const prevues = useMemo(() => (prevision ? toutesDepensesPrevues(postes, Number(periode), auj) : []), [prevision, postes, periode, auj])
-  const entiereCourante = useMemo(() => toutesDepensesPrevues(postes, anneeCourante, auj), [postes, anneeCourante, auj])
-  const prevuAnneeCourante = total(entiereCourante)
-  const parNom = useMemo(() => Object.fromEntries(postes.map((p) => [p.id, p])), [postes])
-  const dansPeriode = prevision ? prevues : periode === 'tout' ? depenses : depenses.filter((d) => anneeDe(d.date) === Number(periode))
+  // Une année est toujours vue ENTIÈRE : déjà payé + à venir. Montant lissé = ce total ÷ 12.
+  const depenses = useMemo(() => toutesDepenses(postes, auj), [postes, auj]) // payé jusqu'à aujourd'hui (vue « Tout »)
+  const entiereVue = useMemo(() => (anneeVue ? toutesDepensesPrevues(postes, anneeVue, auj) : []), [postes, anneeVue, auj])
+  const dansPeriode = anneeVue ? entiereVue : depenses
   const totalPeriode = total(dansPeriode)
-
-  // Nombre de mois couverts par la période (pour la moyenne)
-  const premiere = depenses.map((d) => d.date).sort()[0]
-  let nbMois = 1
-  if (prevision) nbMois = 12
-  else if (premiere) {
-    const debutA = periode === 'tout' ? anneeDe(premiere) : Number(periode)
-    const debutM = debutA === anneeDe(premiere) ? moisDe(premiere) : 1
-    const finA = periode === 'tout' ? anneeCourante : Number(periode)
-    const finM = finA === anneeCourante ? moisDe(auj) : 12
-    nbMois = Math.max(1, (finA - debutA) * 12 + (finM - debutM) + 1)
-  }
-
-  const mensuelActuel = postes.reduce((s, p) => s + coutMensuelActuel(p, auj), 0)
+  const dejaPaye = total(entiereVue.filter((d) => !d.prevu))
+  const anneeListe = anneeVue || anneeCourante // année du montant lissé affiché dans la liste des postes
 
   // Graphique : mois de l'année choisie, ou années si « Tout »
   const donneesGraphique = useMemo(() => {
@@ -70,15 +57,15 @@ function Resume({ postes: tousPostes, chemin }) {
         return { cle: String(a), label: String(a), court: String(a), total: total(liste), segments: segmentsDe(liste) }
       })
     }
-    // année en cours : on ajoute les échéances encore à venir pour que les mois futurs ne soient pas vides
-    const source = prevision ? prevues : Number(periode) === anneeCourante ? entiereCourante : dansPeriode
+    // année entière (payé + à venir) : les mois futurs ne sont pas vides
+    const source = entiereVue
     const parMois = grouper(source, true)
     return Array.from({ length: 12 }, (_, i) => {
       const cle = `${periode}-${String(i + 1).padStart(2, '0')}`
       const liste = source.filter((d) => d.date.startsWith(cle))
       return { cle, label: `${MOIS_LONGS[i]} ${periode}`, court: MOIS_COURTS[i], total: parMois[cle] || 0, segments: segmentsDe(liste) }
     })
-  }, [periode, annees, depenses, dansPeriode, prevision, prevues, entiereCourante, anneeCourante])
+  }, [periode, annees, depenses, entiereVue])
 
   const parCategorie = CATEGORIES
     .map((c) => ({ cle: c.id, nom: c.nom, couleur: c.couleur, valeur: total(dansPeriode.filter((d) => d.categorie === c.id)) }))
@@ -93,13 +80,10 @@ function Resume({ postes: tousPostes, chemin }) {
     .map(({ p, valeur }) => ({ cle: p.id, nom: p.nom, valeur, couleur: categorie(categoriePrincipale(p)).couleur, onClick: () => chemin.ouvrir(p.id) }))
 
   // Année après année
-  const totauxAnnees = [
-    ...annees.map((a) => {
-      const valeur = total(depenses.filter((d) => anneeDe(d.date) === a))
-      return { annee: a, valeur, complet: a === anneeCourante ? prevuAnneeCourante : valeur }
-    }),
-    ...futures.map((a) => ({ annee: a, valeur: total(toutesDepensesPrevues(postes, a, auj)), prevu: true, complet: total(toutesDepensesPrevues(postes, a, auj)) })),
-  ]
+  const totauxAnnees = [...annees, ...futures].map((a) => {
+    const valeur = total(toutesDepensesPrevues(postes, a, auj))
+    return { annee: a, valeur, complet: valeur, prevu: a > anneeCourante }
+  })
   const donneesAnnees = totauxAnnees.map((t) => ({
     cle: String(t.annee), label: t.prevu ? `${t.annee} (prévision)` : String(t.annee), court: String(t.annee), total: t.valeur, prevu: t.prevu,
     segments: [{ couleur: '#257de0', nom: '', valeur: t.valeur }],
@@ -122,6 +106,9 @@ function Resume({ postes: tousPostes, chemin }) {
     .sort((a, b) => a.p.fin.localeCompare(b.p.fin))
 
   const hausses = changementsRecents(postes, 12, auj)
+
+  // Montant lissé d'un poste : son total de l'année entière ÷ 12 (même règle que partout)
+  const lisse = (p) => totalAnnee(p, anneeListe, auj) / 12
 
   // Liste des postes par catégorie
   const actifs = postes.filter((p) => estEnCours(p, auj))
@@ -155,19 +142,19 @@ function Resume({ postes: tousPostes, chemin }) {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Stat
-          label={periode === 'tout' ? 'Dépensé au total' : prevision ? `Prévu en ${periode}` : `Dépensé en ${periode}`}
-          valeur={euroRond(totalPeriode)}
-          detail={periode === String(anneeCourante) ? `depuis le 1er janvier · prévu sur l’année : ${euroRond(prevuAnneeCourante)}` : undefined}
+      {anneeVue ? (
+        <StatsAnnee
+          annee={anneeVue} anneeCourante={anneeCourante} totalAnnee={totalPeriode} fait={dejaPaye}
+          explication={`Montant lissé = total de l’année ${anneeVue} ÷ 12. Si tu mets ce montant chaque mois sur ton compte factures pendant l’année, tout est couvert.`}
         />
-        <Stat label="Moyenne par mois" valeur={euroRond(totalPeriode / nbMois)} detail={`sur ${nbMois} mois`} />
-        <Stat label="Coût mensuel actuel" valeur={euroRond(mensuelActuel)} detail="tous les postes en cours" />
-        <Stat label="Coût annuel actuel" valeur={euroRond(mensuelActuel * 12)} detail="au rythme d’aujourd’hui" />
-      </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label="Dépensé depuis le début" valeur={euroRond(totalPeriode)} detail="tout ce qui est déjà payé" />
+        </div>
+      )}
 
-      <Carte titre={periode === 'tout' ? 'Année par année' : `Mois par mois en ${periode}`} aide="Couleurs = catégories.">
-        <Barres donnees={donneesGraphique} titre="Touche une barre pour voir le détail" />
+      <Carte titre={periode === 'tout' ? 'Année par année' : `Mois par mois en ${periode}`} aide={anneeVue ? 'Couleurs = catégories. Barres claires = à venir. Ligne = montant lissé par mois.' : 'Couleurs = catégories.'}>
+        <Barres donnees={donneesGraphique} titre="Touche une barre pour voir le détail" reference={anneeVue ? totalPeriode / 12 : null} libelleReference="Lissé" />
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {CATEGORIES.filter((c) => parCategorie.some((l) => l.cle === c.id)).map((c) => (
             <li key={c.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600">
@@ -178,13 +165,13 @@ function Resume({ postes: tousPostes, chemin }) {
       </Carte>
 
       {parCategorie.length > 0 && (
-        <Carte titre="Où va l’argent ?" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}.`}>
+        <Carte titre="Où va l’argent ?" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}${anneeVue >= anneeCourante ? ' (payé + à venir)' : ''}.`}>
           <Classement lignes={parCategorie} />
         </Carte>
       )}
 
       {aDesBeneficiaires && parBeneficiaire.length > 0 && (
-        <Carte titre="À qui je paie" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}.`}>
+        <Carte titre="À qui je paie" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}${anneeVue >= anneeCourante ? ' (payé + à venir)' : ''}.`}>
           <Classement lignes={tousPostes_ ? parBeneficiaire : parBeneficiaire.slice(0, 8)} />
           {parBeneficiaire.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={parBeneficiaire.length - 8} />}
         </Carte>
@@ -258,46 +245,48 @@ function Resume({ postes: tousPostes, chemin }) {
       )}
 
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tous les postes</h2>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Par mois</span>
+        <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tous les postes</h2>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lissé par mois · {anneeListe}</span>
+          </div>
+          <p className="mt-0.5 text-xs text-slate-500">Chaque ligne = total {anneeListe} du poste ÷ 12. Le total en bas est le montant à mettre de côté.</p>
         </header>
         {CATEGORIES.map((c) => {
           const ici = actifs.filter((p) => categoriePrincipale(p) === c.id)
           if (!ici.length) return null
-          const sousTotal = ici.reduce((s, p) => s + coutMensuelActuel(p, auj), 0)
           return (
             <div key={c.id}>
               <p className="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-600">
                 <span className="inline-flex items-center gap-1.5"><Pastille id={c.id} />{c.nom}</span>
-                <span className="tabular-nums">{euroRond(sousTotal)}</span>
+                <span className="tabular-nums">{euroRond(ici.reduce((s, p) => s + lisse(p), 0))}</span>
               </p>
               <ul className="divide-y divide-slate-100 border-b border-slate-200">
-                {ici.map((p) => <LignePoste key={p.id} poste={p} auj={auj} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+                {ici.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
               </ul>
             </div>
           )
         })}
-        <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
-          <span>Total mensuel</span>
-          <span className="tabular-nums">{euroRond(actifs.reduce((s, p) => s + coutMensuelActuel(p, auj), 0))}</span>
-        </p>
         {aVenir.length > 0 && (
           <div>
             <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Pas encore commencés</p>
             <ul className="divide-y divide-slate-100 border-b border-slate-200">
-              {aVenir.map((p) => <LignePoste key={p.id} poste={p} auj={auj} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+              {aVenir.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
             </ul>
           </div>
         )}
         {termines.length > 0 && (
           <div>
-            <p className="border-b border-t border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
-            <ul className="divide-y divide-slate-100">
-              {termines.map((p) => <LignePoste key={p.id} poste={p} auj={auj} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+            <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
+            <ul className="divide-y divide-slate-100 border-b border-slate-200">
+              {termines.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
             </ul>
           </div>
         )}
+        <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
+          <span>À mettre de côté par mois ({anneeListe})</span>
+          <span className="tabular-nums">{euroRond(postes.reduce((s, p) => s + lisse(p), 0))}</span>
+        </p>
       </section>
     </div>
   )
@@ -311,7 +300,7 @@ function VoirTout({ ouvert, onClick, reste }) {
   )
 }
 
-function LignePoste({ poste, auj, onOuvrir }) {
+function LignePoste({ poste, auj, lisse, onOuvrir }) {
   const fixe = poste.mode === 'fixe'
   const v = variationTotale(poste, auj)
   return (
@@ -326,7 +315,7 @@ function LignePoste({ poste, auj, onOuvrir }) {
             {fixe && v != null && Math.abs(v) >= 0.05 && <span className={v > 0 ? ' text-red-600' : ' text-green-700'}> · {pourcent(v)} depuis le début</span>}
           </span>
         </span>
-        {estEnCours(poste, auj) && <span className="shrink-0 text-sm tabular-nums text-slate-600">{euroRond(coutMensuelActuel(poste, auj))}</span>}
+        <span className="shrink-0 text-sm tabular-nums text-slate-600">{lisse > 0.005 ? euroRond(lisse) : '—'}</span>
         <ChevronRight size={16} className="shrink-0 text-slate-300" />
       </button>
     </li>

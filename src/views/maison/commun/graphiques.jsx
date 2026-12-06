@@ -26,12 +26,12 @@ const compact = (x) => (x >= 1000 ? `${(x / 1000).toLocaleString('fr-BE', { maxi
 
 // ---------- Barres verticales, éventuellement empilées par catégorie ----------
 // donnees : [{ cle, label, total, segments: [{ couleur, nom, valeur }] }]
-export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190 }) {
+export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190, reference = null, libelleReference = 'Lissé' }) {
   const [choix, setChoix] = useState(selectionInitiale)
   const W = 600
   const H = hauteur
   const g = { h: 22, b: 30, l: 44, r: 6 }
-  const maxVal = Math.max(0, ...donnees.map((d) => d.total))
+  const maxVal = Math.max(0, reference || 0, ...donnees.map((d) => d.total))
   const { max, pas } = echelle(maxVal)
   const zoneH = H - g.h - g.b
   const zoneL = W - g.l - g.r
@@ -70,6 +70,12 @@ export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190
             <text x={g.l - 6} y={y(v) + 4} textAnchor="end" fontSize="13" fill={TEXTE}>{compact(v)}</text>
           </g>
         ))}
+        {reference > 0 && (
+          <g>
+            <line x1={g.l} x2={W - g.r} y1={y(reference)} y2={y(reference)} stroke="#0f172a" strokeWidth="1.5" strokeDasharray="6 4" />
+            <text x={W - g.r} y={y(reference) - 5} textAnchor="end" fontSize="13" fontWeight="600" fill="#0f172a">{libelleReference} {euroRond(reference)}</text>
+          </g>
+        )}
         {donnees.map((d, i) => {
           const cx = g.l + larg * i + larg / 2
           let cumul = 0

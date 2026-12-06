@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  apercuEcheances, prochaineEcheance, anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
+  apercuEcheances, prochaineEcheance, anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents, totalAnnee,
 } from '../depensesCalc.js'
 
 const verisure = {
@@ -155,5 +155,16 @@ describe('cohérence des affichages', () => {
       const parMois = grouper(l, true)
       expect(Math.round(Object.values(parMois).reduce((s, v) => s + v, 0) * 100) / 100).toBe(total(l))
     }
+  })
+})
+
+describe('totalAnnee / montant lissé', () => {
+  it('= année entière (payé + à venir), le lissé = total ÷ 12', () => {
+    const poste = { id: 'l', nom: 'Loyer', mode: 'fixe', frequence: 'mensuel', debut: '2025-01-01', tarifs: [{ id: 'a', depuis: '2025-01-01', montant: 100 }, { id: 'b', depuis: '2026-07-01', montant: 160 }] }
+    // aujourd'hui = 15 mars 2026 : 6 mois à 100 + 6 mois à 160 = 1560 sur l'année entière
+    expect(totalAnnee(poste, 2026, '2026-03-15')).toBe(1560)
+    expect(totalAnnee(poste, 2026, '2026-03-15') / 12).toBe(130)
+    // même valeur quelle que soit la date d'aujourd'hui dans l'année
+    expect(totalAnnee(poste, 2026, '2026-11-20')).toBe(1560)
   })
 })

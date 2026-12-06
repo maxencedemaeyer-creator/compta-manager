@@ -155,6 +155,9 @@ export function depensesPrevues(poste, annee, aujourdhuiISO = aujourdhui()) {
   return sortie
 }
 
+// Total d'un poste sur une année ENTIÈRE (déjà payé + à venir) : base du montant lissé (÷ 12)
+export const totalAnnee = (poste, annee, aujourdhuiISO = aujourdhui()) => total(depensesPrevues(poste, annee, aujourdhuiISO))
+
 export function toutesDepensesPrevues(postes, annee, aujourdhuiISO = aujourdhui()) {
   return postes.flatMap((p) =>
     depensesPrevues(p, annee, aujourdhuiISO).map((d) => ({ ...d, poste: p.id, categorie: categoriePrincipale(p), beneficiaire: (p.beneficiaire || '').trim() }))

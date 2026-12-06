@@ -6,9 +6,9 @@ import { Barres, CourbePrix } from '../commun/graphiques.jsx'
 import { BoutonPrincipal, BoutonSecondaire, Carte, Stat } from '../commun/composants.jsx'
 import { FormulaireFin, FormulaireTarif } from '../depenses/formulaires.jsx'
 import { FormulaireRevenu } from './formulaires.jsx'
-import { estPonctuel, personne } from './revenusCalc.js'
+import { estPonctuel, personne, toutesRecettes } from './revenusCalc.js'
 import {
-  anneeDe, aujourdhui, aCommence, avecTarif, changements, coutAnnuelActuel, coutMensuelActuel, dateLisible, depenses, estActif, euro, euroRond,
+  anneeDe, aujourdhui, aCommence, avecTarif, changements, dateLisible, depenses, estActif, euro, euroRond,
   grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prochaineEcheance, prixActuel, sansTarif, surcout, tarifsTries, total, variationTotale,
 } from '../depenses/depensesCalc.js'
 
@@ -45,8 +45,7 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
   const premiere = liste[0]?.date
   const moisSuivis = premiere ? moisEntre(premiere, revenu.fin && revenu.fin < auj ? revenu.fin : auj) + 1 : 0
   const parMois = moisSuivis > 0 ? totalPercu / moisSuivis : 0
-  const mensuel = coutMensuelActuel(revenu, auj)
-  const annuel = coutAnnuelActuel(revenu, auj)
+  const anneeEntiere = total(toutesRecettes([revenu], anneeDe(auj), auj)) // perçu + à venir, année entière
   const montant = prixActuel(revenu, auj)
   const variation = variationTotale(revenu, auj)
   const gain = surcout(revenu, auj)
@@ -142,8 +141,8 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
       <div className="grid grid-cols-2 gap-3">
         <Stat label="Total perçu depuis le début" valeur={euroRond(totalPercu)} detail={`${liste.length} versement${liste.length > 1 ? 's' : ''}`} />
         <Stat label={`Perçu en ${anneeDe(auj)}`} valeur={euroRond(parAnnee[anneeDe(auj)] || 0)} detail="depuis le 1er janvier" />
-        <Stat label="Par mois" valeur={euroRond(actif ? mensuel : parMois)} detail={actif ? 'au montant actuel' : 'en moyenne'} />
-        <Stat label="Par an" valeur={euroRond(actif ? annuel : parMois * 12)} detail={actif ? 'au montant actuel' : 'en moyenne'} />
+        <Stat accent label="Lissé par mois" valeur={anneeEntiere > 0 ? euroRond(anneeEntiere / 12) : '—'} detail={`total ${anneeDe(auj)} ÷ 12`} />
+        <Stat label={`Total ${anneeDe(auj)}`} valeur={anneeEntiere > 0 ? euroRond(anneeEntiere) : '—'} detail="perçu + à venir, année entière" />
         {evolution.length > 0 && <Stat label="Gain des augmentations" valeur={euroRond(gain)} ton={gain > 0 ? 'text-green-700' : gain < 0 ? 'text-red-600' : undefined} detail="par rapport au montant de départ" />}
       </div>
 

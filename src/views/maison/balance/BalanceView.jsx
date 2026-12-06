@@ -85,13 +85,13 @@ export default function BalanceView() {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Stat label="Revenus du couple" valeur={euroRond(totalRev)} detail={`${euroRond(totalRev / 12)} par mois${ponctuelsAnnee > 0 ? ` · dont ${euroRond(ponctuelsAnnee)} ponctuel` : ''}`} />
-        <Stat label="Dépenses" valeur={euroRond(totalDep)} detail={`${euroRond(totalDep / 12)} par mois`} />
+        <Stat label="Revenus du couple" valeur={euroRond(totalRev)} detail={`${euroRond(totalRev / 12)} lissé par mois${ponctuelsAnnee > 0 ? ` · dont ${euroRond(ponctuelsAnnee)} ponctuel` : ''}`} />
+        <Stat label="Dépenses" valeur={euroRond(totalDep)} detail={`${euroRond(totalDep / 12)} lissé par mois (à mettre de côté)`} />
         <Stat
           label="Solde"
           valeur={sansRevenus ? '—' : `${soldeAnnee > 0.005 ? '+' : ''}${euroRond(soldeAnnee)}`}
           ton={sansRevenus ? undefined : soldeAnnee > 0.005 ? 'text-green-700' : soldeAnnee < -0.005 ? 'text-red-600' : undefined}
-          detail={sansRevenus ? 'aucun revenu encodé cette année-là' : `${euroRond(soldeAnnee / 12)} par mois`}
+          detail={sansRevenus ? 'aucun revenu encodé cette année-là' : `${euroRond(soldeAnnee / 12)} lissé par mois`}
         />
         <Stat label="Dépenses / revenus" valeur={totalRev ? `${Math.round((totalDep / totalRev) * 100)} %` : '—'} detail={totalRev ? (soldeAnnee >= 0 ? 'des revenus est dépensé' : 'on dépense plus qu’on ne gagne') : 'pas de revenu encodé'} />
       </div>

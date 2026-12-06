@@ -7,7 +7,7 @@ import {BoutonPrincipal, BoutonSecondaire, Carte, Stat} from '../commun/composan
 import { Pastille } from './Pastille.jsx'
 import { FormulaireFin, FormulairePoste, FormulaireReleve, FormulaireTarif } from './formulaires.jsx'
 import {
-  anneeDe, aujourdhui, avecReleve, avecTarif, categorie, categoriesDe, categoriePrincipale, restantAPayer, changements, coutAnnuelActuel, coutMensuelActuel, dateLisible, depenses,
+  anneeDe, aujourdhui, avecReleve, avecTarif, categorie, categoriesDe, categoriePrincipale, restantAPayer, changements, totalAnnee, dateLisible, depenses,
   estActif, estEnCours, aCommence, prochaineEcheance, euro, euroRond, grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prixActuel, sansReleve, sansTarif, surcout, tarifsTries,
   total, variationTotale,
 } from './depensesCalc.js'
@@ -49,14 +49,13 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
   const premiere = liste[0]?.date
   const moisSuivis = premiere ? moisEntre(premiere, poste.fin && poste.fin < auj ? poste.fin : auj) + 1 : 0
   const parMois = moisSuivis > 0 ? totalPaye / moisSuivis : 0
-  const mensuelActuel = coutMensuelActuel(poste, auj)
-  const annuelActuel = coutAnnuelActuel(poste, auj)
   const variation = variationTotale(poste, auj)
   const extra = surcout(poste, auj)
   const evolution = changements(poste)
   const prix = prixActuel(poste, auj)
   const points = pointsPrix(poste, auj)
   const anneeCourante = anneeDe(auj)
+  const anneeEntiere = totalAnnee(poste, anneeCourante, auj) // payé + à venir, année entière
 
   async function lancer(action) {
     setEnCours(true)
@@ -176,9 +175,8 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
       <div className="grid grid-cols-2 gap-3">
         <Stat label="Total payé depuis le début" valeur={euroRond(totalPaye)} detail={`${liste.length} ${poste.mode === 'variable' ? 'facture' : 'paiement'}${liste.length > 1 ? 's' : ''}`} />
         <Stat label={`Payé en ${anneeCourante}`} valeur={euroRond(parAnnee[anneeCourante] || 0)} detail="depuis le 1er janvier" />
-        <Stat label="Coût par mois" valeur={euroRond(actif ? mensuelActuel : parMois)} detail={actif ? 'au tarif actuel' : 'en moyenne'} />
-        <Stat label="Coût par an" valeur={euroRond(actif ? annuelActuel : parMois * 12)} detail={actif ? 'au tarif actuel' : 'en moyenne'} />
-        <Stat label="Coût par jour" valeur={euro((actif ? annuelActuel : parMois * 12) / 365)} detail="au rythme actuel" />
+        <Stat accent label="Lissé par mois" valeur={anneeEntiere > 0 ? euroRond(anneeEntiere / 12) : '—'} detail={`total ${anneeCourante} ÷ 12`} />
+        <Stat label={`Total ${anneeCourante}`} valeur={anneeEntiere > 0 ? euroRond(anneeEntiere) : '—'} detail="payé + à venir, année entière" />
         {fixe && poste.frequence !== 'ponctuel' && evolution.length > 0 ? (
           <Stat
             label="Surcoût des hausses" valeur={euroRond(extra)}

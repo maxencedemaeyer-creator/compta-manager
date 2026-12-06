@@ -39,3 +39,10 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 - **Au site** : `firebase/config.js` (db), `context/PinContext.jsx` (authReady, profilId), `utils/withTimeout.js`, `components/ui/Modal.jsx`, `config/profils.js` (nom du profil).
 - **Branchement** : entrée `maison` (pourTous) dans `src/config/apps.js` + routes `/:profil/maison`, `/:profil/maison/:section`, `/:profil/maison/:section/:posteId` dans `src/App.jsx` (chargement paresseux).
 - **Règles Firestore** : rien à ajouter (accès pour tout utilisateur authentifié).
+
+## Montant lissé (règle unique)
+
+Partout dans l'app : **lissé par mois = total de l'année ENTIÈRE (déjà payé + à venir) ÷ 12**
+(`totalAnnee(poste, annee, aujourd'hui)` pour un poste, `StatsAnnee` pour l'affichage).
+Pour l'année en cours c'est le montant à virer chaque mois sur le compte « factures ».
+Il n'y a plus de « coût actuel annuel » (tarif d'aujourd'hui × 12) : il différait du total réel dès qu'un prix change en cours d'année.

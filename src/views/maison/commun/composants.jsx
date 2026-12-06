@@ -19,9 +19,9 @@ export function Carte({ titre, aide, children, className = '' }) {
   )
 }
 
-export function Stat({ label, valeur, detail, ton }) {
+export function Stat({ label, valeur, detail, ton, accent = false }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+    <div className={`rounded-lg border border-slate-200 bg-white px-3.5 py-3 ${accent ? 'border-l-4 border-l-blue-500' : ''}`}>
       <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
       <p className={`mt-1 text-xl font-semibold tabular-nums ${ton || 'text-slate-900'}`}>{valeur}</p>
       {detail && <p className="mt-0.5 text-xs text-slate-400">{detail}</p>}
@@ -109,6 +109,31 @@ export function SelecteurPeriode({ courante, passees = [], futures = [], valeur,
       </div>
       {ouvert === 'passees' && liste([...passees].reverse())}
       {ouvert === 'futures' && liste(futures)}
+    </div>
+  )
+}
+
+// Les chiffres de l'année, toujours calculés de la même façon :
+//   total de l'année ENTIÈRE (déjà fait + à venir)  ÷ 12  =  montant lissé par mois.
+export function StatsAnnee({ annee, anneeCourante, totalAnnee, fait, nom = 'Dépenses', lisseLabel = 'À mettre de côté par mois', verbeFait = 'payé', resteLabel = 'Reste à payer', explication }) {
+  const euro0 = (x) => new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(x)
+  const courante = annee === anneeCourante
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-3">
+        <Stat
+          label={`${nom} ${annee}`} valeur={euro0(totalAnnee)}
+          detail={courante ? `${verbeFait} + à venir, année entière` : annee > anneeCourante ? 'prévision de l’année entière' : 'total de l’année'}
+        />
+        <Stat accent label={lisseLabel} valeur={euro0(totalAnnee / 12)} detail="total de l’année ÷ 12" />
+        {courante && (
+          <>
+            <Stat label={`Déjà ${verbeFait}`} valeur={euro0(fait)} detail={totalAnnee ? `${Math.round((fait / totalAnnee) * 100)} % de l’année` : undefined} />
+            <Stat label={resteLabel} valeur={euro0(totalAnnee - fait)} detail="d’ici fin décembre" />
+          </>
+        )}
+      </div>
+      {explication && <p className="px-1 text-xs text-slate-500">{explication}</p>}
     </div>
   )
 }
