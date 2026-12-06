@@ -38,7 +38,10 @@ export const CATEGORIES = [
 ]
 // Un poste peut avoir plusieurs catégories : la première est la principale (couleur, graphiques, totaux)
 export const categoriesDe = (poste) => (poste.categories?.length ? poste.categories : [poste.categorie || 'autre'])
-export const categoriePrincipale = (poste) => categoriesDe(poste)[0]
+export const categoriePrincipale = (poste) => {
+  const id = categoriesDe(poste)[0]
+  return CATEGORIES.some((x) => x.id === id) ? id : 'autre'
+}
 export const categorie = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[CATEGORIES.length - 1]
 
 // ---------- Dates ----------
@@ -85,8 +88,9 @@ export const prixActuel = (poste, aujourdhuiISO = aujourdhui()) => prixA(poste, 
 // Toutes les dépenses d'un poste jusqu'à une date : [{ date, montant }]
 export function depenses(poste, jusquau = aujourdhui()) {
   if (poste.mode === 'variable') {
+    // toutes les factures notées comptent, même datées plus tard (échéance à venir) : sinon elles
+    // seraient listées sur la page du poste mais absentes des totaux et graphiques
     return [...(poste.releves || [])]
-      .filter((r) => r.date <= jusquau)
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((r) => ({ date: r.date, montant: r.montant }))
   }
@@ -130,7 +134,7 @@ export function coutMensuelActuel(poste, aujourdhuiISO = aujourdhui()) {
   if (poste.mode === 'variable') {
     // 12 mois se terminant à la dernière facture connue (pas à aujourd'hui : des factures pas
     // encore saisies ne doivent pas faire chuter la moyenne)
-    const toutes = depenses(poste, aujourdhuiISO)
+    const toutes = depenses(poste).filter((d) => d.date <= aujourdhuiISO)
     if (!toutes.length) return 0
     const ref = toutes[toutes.length - 1].date
     const recentes = toutes.filter((d) => d.date > ajouterMois(ref, -12))
@@ -144,18 +148,21 @@ export const coutAnnuelActuel = (poste, aujourdhuiISO = aujourdhui()) => coutMen
 
 // ---------- Prévisions (années à venir) ----------
 // Toutes les dépenses d'un poste sur une année entière, y compris celles pas encore payées :
-//  - poste fixe : échéances prévues au tarif en vigueur (hausses déjà datées dans le futur comprises)
+//  - poste fixe : échéances prévues au tarif en vigueur (hausses déjà datées dans le futur comprises) ;
+//    celles qui ne sont pas encore échues sont marquées « prevu »
 //  - poste variable : factures déjà notées + coût mensuel actuel reconduit sur les mois à venir
 export function depensesPrevues(poste, annee, aujourdhuiISO = aujourdhui()) {
   const dansAnnee = (d) => anneeDe(d.date) === annee
-  if (poste.mode !== 'variable') return depenses(poste, `${annee}-12-31`).filter(dansAnnee)
+  if (poste.mode !== 'variable') {
+    return depenses(poste, `${annee}-12-31`).filter(dansAnnee).map((d) => (d.date > aujourdhuiISO ? { ...d, prevu: true } : d))
+  }
   const reelles = depenses(poste, aujourdhuiISO).filter(dansAnnee)
   const mensuel = coutMensuelActuel(poste, aujourdhuiISO)
   const sortie = reelles.map((d) => ({ ...d }))
   for (let m = 1; m <= 12 && mensuel > 0; m++) {
     const cle = `${annee}-${pad(m)}`
     const date = `${cle}-15`
-    if (cle <= aujourdhuiISO.slice(0, 7) || (poste.fin && date > poste.fin)) continue
+    if (cle <= aujourdhuiISO.slice(0, 7) || (poste.fin && date > poste.fin) || reelles.some((d) => d.date.startsWith(cle))) continue
     sortie.push({ date, montant: arrondi(mensuel), prevu: true })
   }
   return sortie

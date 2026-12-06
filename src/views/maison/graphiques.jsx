@@ -51,9 +51,9 @@ export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190
             {actif.segments?.length > 0 && (
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
                 {actif.segments.filter((s) => s.valeur > 0).map((s) => (
-                  <span key={s.nom} className="inline-flex items-center gap-1">
+                  <span key={s.nom + (s.prevu ? '-p' : '')} className="inline-flex items-center gap-1">
                     <span className="inline-block h-2 w-2 rounded-sm" style={{ background: s.couleur }} />
-                    {s.nom} {euroRond(s.valeur)}
+                    {s.nom}{s.prevu ? ' (à venir)' : ''} {euroRond(s.valeur)}
                   </span>
                 ))}
               </span>
@@ -87,7 +87,7 @@ export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190
                 const x0 = cx - barL / 2
                 const x1 = cx + barL / 2
                 const chemin = `M${x0},${yHaut + h} V${yHaut + r} Q${x0},${yHaut} ${x0 + r},${yHaut} H${x1 - r} Q${x1},${yHaut} ${x1},${yHaut + r} V${yHaut + h} Z`
-                return <path key={k} d={chemin} fill={s.couleur} fillOpacity={d.prevu ? 0.45 : 1} stroke={d.prevu ? s.couleur : FOND} strokeWidth="1.5" strokeDasharray={d.prevu ? '4 3' : undefined} />
+                return <path key={k} d={chemin} fill={s.couleur} fillOpacity={d.prevu || s.prevu ? 0.4 : 1} stroke={d.prevu || s.prevu ? s.couleur : FOND} strokeWidth="1.5" strokeDasharray={d.prevu || s.prevu ? '4 3' : undefined} />
               })}
               <text x={cx} y={H - 8} textAnchor="middle" fontSize="13" fill={TEXTE}>{d.court || d.label}</text>
               <rect

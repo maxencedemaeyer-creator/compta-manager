@@ -31,11 +31,13 @@ function Resume({ postes: tousPostes, chemin }) {
   const annees = useMemo(() => anneesCouvertes(tousPostes, auj), [tousPostes, auj])
   const futures = useMemo(() => anneesFutures(tousPostes, auj), [tousPostes, auj])
   const [periode, setPeriode] = useState(String(anneeCourante)) // 'tout' ou une année
+  const [tousPostes_, setTousPostes_] = useState(false) // classements : tout afficher
   const prevision = periode !== 'tout' && Number(periode) > anneeCourante
 
   const depenses = useMemo(() => toutesDepenses(postes, auj), [postes, auj])
   const prevues = useMemo(() => (prevision ? toutesDepensesPrevues(postes, Number(periode), auj) : []), [prevision, postes, periode, auj])
-  const prevuAnneeCourante = useMemo(() => total(toutesDepensesPrevues(postes, anneeCourante, auj)), [postes, anneeCourante, auj])
+  const entiereCourante = useMemo(() => toutesDepensesPrevues(postes, anneeCourante, auj), [postes, anneeCourante, auj])
+  const prevuAnneeCourante = total(entiereCourante)
   const parNom = useMemo(() => Object.fromEntries(postes.map((p) => [p.id, p])), [postes])
   const dansPeriode = prevision ? prevues : periode === 'tout' ? depenses : depenses.filter((d) => anneeDe(d.date) === Number(periode))
   const totalPeriode = total(dansPeriode)
@@ -56,21 +58,27 @@ function Resume({ postes: tousPostes, chemin }) {
 
   // Graphique : mois de l'année choisie, ou années si « Tout »
   const donneesGraphique = useMemo(() => {
+    // pour chaque catégorie : la part déjà payée, puis la part à venir (barre plus claire)
     const segmentsDe = (liste) =>
-      CATEGORIES.map((c) => ({ couleur: c.couleur, nom: c.nom, valeur: total(liste.filter((d) => d.categorie === c.id)) }))
+      CATEGORIES.flatMap((c) => [
+        { couleur: c.couleur, nom: c.nom, valeur: total(liste.filter((d) => d.categorie === c.id && !d.prevu)) },
+        { couleur: c.couleur, nom: c.nom, prevu: true, valeur: total(liste.filter((d) => d.categorie === c.id && d.prevu)) },
+      ])
     if (periode === 'tout') {
       return annees.map((a) => {
         const liste = depenses.filter((d) => anneeDe(d.date) === a)
         return { cle: String(a), label: String(a), court: String(a), total: total(liste), segments: segmentsDe(liste) }
       })
     }
-    const parMois = grouper(dansPeriode, true)
+    // année en cours : on ajoute les échéances encore à venir pour que les mois futurs ne soient pas vides
+    const source = prevision ? prevues : Number(periode) === anneeCourante ? entiereCourante : dansPeriode
+    const parMois = grouper(source, true)
     return Array.from({ length: 12 }, (_, i) => {
       const cle = `${periode}-${String(i + 1).padStart(2, '0')}`
-      const liste = dansPeriode.filter((d) => d.date.startsWith(cle))
-      return { cle, label: `${MOIS_LONGS[i]} ${periode}`, court: MOIS_COURTS[i], total: parMois[cle] || 0, segments: segmentsDe(liste), prevu: prevision }
+      const liste = source.filter((d) => d.date.startsWith(cle))
+      return { cle, label: `${MOIS_LONGS[i]} ${periode}`, court: MOIS_COURTS[i], total: parMois[cle] || 0, segments: segmentsDe(liste) }
     })
-  }, [periode, annees, depenses, dansPeriode, prevision])
+  }, [periode, annees, depenses, dansPeriode, prevision, prevues, entiereCourante, anneeCourante])
 
   const parCategorie = CATEGORIES
     .map((c) => ({ cle: c.id, nom: c.nom, couleur: c.couleur, valeur: total(dansPeriode.filter((d) => d.categorie === c.id)) }))
@@ -82,7 +90,6 @@ function Resume({ postes: tousPostes, chemin }) {
     .map((p) => ({ p, valeur: total(dansPeriode.filter((d) => d.poste === p.id)) }))
     .filter((x) => x.valeur > 0)
     .sort((a, b) => b.valeur - a.valeur)
-    .slice(0, 8)
     .map(({ p, valeur }) => ({ cle: p.id, nom: p.nom, valeur, couleur: categorie(categoriePrincipale(p)).couleur, onClick: () => chemin.ouvrir(p.id) }))
 
   // Année après année
@@ -107,7 +114,6 @@ function Resume({ postes: tousPostes, chemin }) {
   )
     .map(([nom, valeur]) => ({ cle: nom, nom, valeur, couleur: nom === 'Non précisé' ? '#cbd5e1' : '#257de0', detail: totalPeriode ? `${Math.round((valeur / totalPeriode) * 100)} %` : '' }))
     .sort((a, b) => b.valeur - a.valeur)
-    .slice(0, 8)
   const aDesBeneficiaires = postes.some((p) => (p.beneficiaire || '').trim())
 
   const engagements = postes
@@ -178,7 +184,8 @@ function Resume({ postes: tousPostes, chemin }) {
 
       {aDesBeneficiaires && parBeneficiaire.length > 0 && (
         <Carte titre="À qui je paie" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}.`}>
-          <Classement lignes={parBeneficiaire} />
+          <Classement lignes={tousPostes_ ? parBeneficiaire : parBeneficiaire.slice(0, 8)} />
+          {parBeneficiaire.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={parBeneficiaire.length - 8} />}
         </Carte>
       )}
 
@@ -205,7 +212,8 @@ function Resume({ postes: tousPostes, chemin }) {
 
       {classementPostes.length > 0 && (
         <Carte titre="Ce qui coûte le plus" aide="Touche un poste pour ouvrir sa page.">
-          <Classement lignes={classementPostes} />
+          <Classement lignes={tousPostes_ ? classementPostes : classementPostes.slice(0, 8)} />
+          {classementPostes.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={classementPostes.length - 8} />}
         </Carte>
       )}
 
@@ -283,6 +291,14 @@ function Resume({ postes: tousPostes, chemin }) {
         )}
       </section>
     </div>
+  )
+}
+
+function VoirTout({ ouvert, onClick, reste }) {
+  return (
+    <button type="button" onClick={onClick} className="mt-3 w-full rounded-md border border-slate-200 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+      {ouvert ? 'Réduire' : `Voir les ${reste} autres`}
+    </button>
   )
 }
 

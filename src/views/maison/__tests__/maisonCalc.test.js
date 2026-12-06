@@ -77,8 +77,8 @@ describe('poste variable', () => {
       { id: '3', date: '2027-01-01', montant: 999 },
     ],
   }
-  it('somme les factures passées, ignore le futur', () => {
-    expect(total(depenses(elec, '2025-12-01'))).toBe(240)
+  it('somme toutes les factures encodées, même datées plus tard', () => {
+    expect(total(depenses(elec, '2025-12-01'))).toBe(1239)
   })
   it('moyenne mensuelle sur la période suivie', () => {
     expect(coutMensuelActuel(elec, '2025-11-15')).toBeCloseTo(240 / 2)
@@ -122,5 +122,27 @@ describe('prévisions', () => {
     const l = depensesPrevues(elec, 2026, '2026-11-30')
     expect(l.filter((d) => d.prevu)).toHaveLength(1) // décembre
     expect(total(depensesPrevues(elec, 2027, '2026-11-30'))).toBe(12 * 120)
+  })
+})
+
+describe('cohérence des affichages', () => {
+  it('facture variable datée dans le futur : comptée partout, pas de doublon de prévision', () => {
+    const elec = { mode: 'variable', releves: [{ id: '1', date: '2026-11-28', montant: 100 }, { id: '2', date: '2026-12-20', montant: 130 }] }
+    const l = depensesPrevues(elec, 2026, '2026-12-06')
+    expect(total(l)).toBe(230)
+    expect(l.some((d) => d.prevu)).toBe(false)
+    expect(total(depenses(elec, '2026-12-06'))).toBe(230)
+  })
+  it('échéances fixes à venir de l\'année en cours marquées « prévu », échues non marquées', () => {
+    const l = depensesPrevues(verisure, 2026, '2026-06-20')
+    expect(l).toHaveLength(12)
+    expect(l.filter((d) => d.prevu)).toHaveLength(6)
+  })
+  it('somme des mois = total de l\'année pour tout poste', () => {
+    for (const p of [verisure, { mode: 'fixe', frequence: 'trimestriel', debut: '2025-01-31', tarifs: [{ id: 'x', depuis: '2025-01-31', montant: 90 }] }]) {
+      const l = depensesPrevues(p, 2026, '2026-06-20')
+      const parMois = grouper(l, true)
+      expect(Math.round(Object.values(parMois).reduce((s, v) => s + v, 0) * 100) / 100).toBe(total(l))
+    }
   })
 })
