@@ -334,7 +334,8 @@ export default function App() {
         <Route path="/:profil/todo" element={<Protege><TodoView /></Protege>} />
         {/* Compta Maison : finances de la maison, mêmes données pour Maxence et Julie */}
         <Route path="/:profil/maison" element={<Protege><Suspense fallback={<Chargement />}><MaisonView /></Suspense></Protege>} />
-        <Route path="/:profil/maison/:posteId" element={<Protege><Suspense fallback={<Chargement />}><MaisonView /></Suspense></Protege>} />
+        <Route path="/:profil/maison/:section" element={<Protege><Suspense fallback={<Chargement />}><MaisonView /></Suspense></Protege>} />
+        <Route path="/:profil/maison/:section/:posteId" element={<Protege><Suspense fallback={<Chargement />}><MaisonView /></Suspense></Protege>} />
         <Route path="/:profil/requetes" element={<Protege><RequetesView /></Protege>} />
         <Route path="/:profil/setting" element={<Navigate to="../settings" relative="path" replace />} />
         <Route path="/:profil/parametres" element={<Navigate to="../settings" relative="path" replace />} />

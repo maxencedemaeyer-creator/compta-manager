@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Pencil, Plus, Power, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
-import Modal from '../../components/ui/Modal.jsx'
-import { Barres, CourbePrix } from './graphiques.jsx'
-import { BoutonPrincipal, BoutonSecondaire, Carte, Pastille, Stat } from './composants.jsx'
+import Modal from '../../../components/ui/Modal.jsx'
+import { Barres, CourbePrix } from '../commun/graphiques.jsx'
+import {BoutonPrincipal, BoutonSecondaire, Carte, Stat} from '../commun/composants.jsx'
+import { Pastille } from './Pastille.jsx'
 import { FormulaireFin, FormulairePoste, FormulaireReleve, FormulaireTarif } from './formulaires.jsx'
 import {
   anneeDe, aujourdhui, avecReleve, avecTarif, categorie, categoriesDe, categoriePrincipale, restantAPayer, changements, coutAnnuelActuel, coutMensuelActuel, dateLisible, depenses,
   estActif, euro, euroRond, grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prixActuel, sansReleve, sansTarif, surcout, tarifsTries,
   total, variationTotale,
-} from './maisonCalc.js'
+} from './depensesCalc.js'
 
 // =============================================================
 //  Page dédiée à un poste : évolution des prix, coût total,
@@ -120,7 +121,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
     <div className="space-y-4">
       <div>
         <Link to={cheminListe} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
-          <ArrowLeft size={16} /> Compta Maison
+          <ArrowLeft size={16} /> Dépenses et frais
         </Link>
         <div className="mt-4 flex items-start justify-between gap-3">
           <div className="min-w-0">

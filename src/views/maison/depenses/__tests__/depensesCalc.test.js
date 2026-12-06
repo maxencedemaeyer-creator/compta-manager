@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
-} from '../maisonCalc.js'
+} from '../depensesCalc.js'
 
 const verisure = {
   id: 'v', mode: 'fixe', frequence: 'mensuel', debut: '2023-01-15', categorie: 'abonnements',

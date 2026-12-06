@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore'
-import { db } from '../../firebase/config.js'
-import { usePin } from '../../context/PinContext.jsx'
-import { withTimeout } from '../../utils/withTimeout.js'
+import { db } from '../../../firebase/config.js'
+import { usePin } from '../../../context/PinContext.jsx'
+import { withTimeout } from '../../../utils/withTimeout.js'
 
 // =============================================================
 //  Compta Maison (Firebase) : SEUL point d'accès aux données de l'appli.
@@ -16,7 +16,7 @@ import { withTimeout } from '../../utils/withTimeout.js'
 // =============================================================
 const POSTES = 'maisonPostes'
 
-export function useMaison() {
+export function useDepenses() {
   const { authReady, profilId } = usePin()
   const [postes, setPostes] = useState([])
   const [chargement, setChargement] = useState(true)

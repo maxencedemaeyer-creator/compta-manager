@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { euro, euroRond } from './maisonCalc.js'
+import { euro, euroRond } from './format.js'
 
 // =============================================================
 //  Graphiques de Compta Maison (SVG/CSS, aucune librairie).

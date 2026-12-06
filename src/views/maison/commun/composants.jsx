@@ -1,5 +1,3 @@
-import { categorie } from './maisonCalc.js'
-
 // Kit d'interface de Compta Maison : sobre, dense, chiffres alignés
 export const champClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
@@ -25,16 +23,6 @@ export function Stat({ label, valeur, detail, ton }) {
       <p className={`mt-1 text-xl font-semibold tabular-nums ${ton || 'text-slate-900'}`}>{valeur}</p>
       {detail && <p className="mt-0.5 text-xs text-slate-400">{detail}</p>}
     </div>
-  )
-}
-
-export function Pastille({ id, avecNom = false }) {
-  const c = categorie(id)
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: c.couleur }} />
-      {avecNom && <span>{c.nom}</span>}
-    </span>
   )
 }
 

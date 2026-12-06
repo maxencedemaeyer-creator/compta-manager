@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { CATEGORIES, FREQUENCES, aujourdhui, categoriesDe } from './maisonCalc.js'
-import { BoutonPrincipal, Champ, champClass, lireMontant } from './composants.jsx'
+import { CATEGORIES, FREQUENCES, aujourdhui, categoriesDe } from './depensesCalc.js'
+import { BoutonPrincipal, Champ, champClass, lireMontant } from '../commun/composants.jsx'
 
 // =============================================================
 //  Formulaires de Compta Maison (dans une fenêtre Modal)
