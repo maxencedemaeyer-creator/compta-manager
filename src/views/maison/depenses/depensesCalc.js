@@ -39,6 +39,7 @@ export const CATEGORIES = [
   { id: 'sante', nom: 'Santé', couleur: '#008a17' },
   { id: 'taxes', nom: 'Taxes & impôts', couleur: '#6a4ce2' },
   { id: 'enfant', nom: 'Enfant', couleur: '#14b8c4' },
+  { id: 'animaux', nom: 'Animaux', couleur: '#a16207' },
   { id: 'autre', nom: 'Autre', couleur: '#ec4647' },
 ]
 // Un poste peut avoir plusieurs catégories : la première est la principale (couleur, graphiques, totaux)
