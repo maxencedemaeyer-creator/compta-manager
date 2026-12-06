@@ -46,3 +46,6 @@ Partout dans l'app : **lissé par mois = total de l'année ENTIÈRE (déjà pay�
 (`totalAnnee(poste, annee, aujourd'hui)` pour un poste, `StatsAnnee` pour l'affichage).
 Pour l'année en cours c'est le montant à virer chaque mois sur le compte « factures ».
 Il n'y a plus de « coût actuel annuel » (tarif d'aujourd'hui × 12) : il différait du total réel dès qu'un prix change en cours d'année.
+
+## Rentrées ponctuelles (primes, impôts récupérés…)
+Jamais lissées : le « revenu lissé » = revenus **réguliers** de l'année ÷ 12. Les ponctuels forment un bloc « Primes et divers » (cliquable → détail en bas de la page Revenus), une couleur à part dans le graphique, et s'ajoutent au total de l'année (Balance : revenus de l'année = réguliers + ponctuels).

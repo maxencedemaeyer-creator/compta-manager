@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, Plus, Wallet } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, Plus, Wallet } from 'lucide-react'
 import Modal from '../../../components/ui/Modal.jsx'
 import { Barres, Classement } from '../commun/graphiques.jsx'
 import { BoutonPrincipal, Carte, SelecteurPeriode, Stat, StatsAnnee } from '../commun/composants.jsx'
@@ -18,6 +18,7 @@ import {
 //  /<profil>/maison/revenus             = résumé et liste des revenus
 //  /<profil>/maison/revenus/<id revenu> = page d'un revenu
 // =============================================================
+const COULEUR_PONCTUEL = '#f59e0b' // primes et divers
 const MOIS_COURTS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 const MOIS_LONGS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
 
@@ -35,38 +36,45 @@ function Resume({ revenus, ouvrir }) {
 
   // année entière : perçu + à venir
   const entiere = useMemo(() => toutesRecettes(revenus, annee, auj), [revenus, annee, auj])
-  const percuAnnee = total(entiere.filter((d) => !d.prevu))
-  const totalAnnee = total(entiere)
+  // Les rentrées ponctuelles (primes, impôts récupérés…) sont mises à part : jamais lissées sur 12 mois
+  const idsPonctuels = useMemo(() => new Set(revenus.filter(estPonctuel).map((r) => r.id)), [revenus])
+  const reguliersAnnee = entiere.filter((d) => !idsPonctuels.has(d.revenu))
+  const ponctuelsLignes = entiere.filter((d) => idsPonctuels.has(d.revenu))
+  const percuAnnee = total(reguliersAnnee.filter((d) => !d.prevu))
+  const totalAnnee = total(reguliersAnnee) // revenus réguliers : base du lissé
+  const ponctuelsAnnee = total(ponctuelsLignes)
+  const ponctuelsPercus = total(ponctuelsLignes.filter((d) => !d.prevu))
   const lisseRevenu = (r) => total(toutesRecettes([r], annee, auj)) / 12 // total de l'année entière ÷ 12
 
   const donnees = useMemo(() => {
-    const seg = (liste) =>
-      PERSONNES.flatMap((p) => [
-        { couleur: p.couleur, nom: p.nom, valeur: total(liste.filter((d) => d.personne === p.id && !d.prevu)) },
-        { couleur: p.couleur, nom: p.nom, prevu: true, valeur: total(liste.filter((d) => d.personne === p.id && d.prevu)) },
-      ])
+    const seg = (liste) => [
+      ...PERSONNES.flatMap((p) => [
+        { couleur: p.couleur, nom: p.nom, valeur: total(liste.filter((d) => d.personne === p.id && !d.prevu && !idsPonctuels.has(d.revenu))) },
+        { couleur: p.couleur, nom: p.nom, prevu: true, valeur: total(liste.filter((d) => d.personne === p.id && d.prevu && !idsPonctuels.has(d.revenu))) },
+      ]),
+      { couleur: COULEUR_PONCTUEL, nom: 'Primes et divers', valeur: total(liste.filter((d) => idsPonctuels.has(d.revenu) && !d.prevu)) },
+      { couleur: COULEUR_PONCTUEL, nom: 'Primes et divers', prevu: true, valeur: total(liste.filter((d) => idsPonctuels.has(d.revenu) && d.prevu)) },
+    ]
     const parMois = grouper(entiere, true)
     return Array.from({ length: 12 }, (_, i) => {
       const cle = `${periode}-${String(i + 1).padStart(2, '0')}`
       return { cle, label: `${MOIS_LONGS[i]} ${periode}`, court: MOIS_COURTS[i], total: parMois[cle] || 0, segments: seg(entiere.filter((d) => d.date.startsWith(cle))) }
     })
-  }, [entiere, periode])
+  }, [entiere, periode, idsPonctuels])
 
-  const parPersonne = PERSONNES.map((p) => ({ cle: p.id, nom: p.nom, couleur: p.couleur, valeur: total(entiere.filter((d) => d.personne === p.id)) }))
+  const parPersonne = PERSONNES.map((p) => ({ cle: p.id, nom: p.nom, couleur: p.couleur, valeur: total(reguliersAnnee.filter((d) => d.personne === p.id)) }))
     .filter((l) => l.valeur > 0)
     .map((l) => ({ ...l, detail: totalAnnee ? `${Math.round((l.valeur / totalAnnee) * 100)} %` : '' }))
 
   // années à la suite
   const totaux = [...passees, anneeCourante, ...futures].map((a) => {
     const liste = toutesRecettes(revenus, a, auj)
-    return { annee: a, valeur: total(liste), prevu: a > anneeCourante }
+    return { annee: a, valeur: total(liste.filter((d) => !idsPonctuels.has(d.revenu))), ponctuel: total(liste.filter((d) => idsPonctuels.has(d.revenu))), prevu: a > anneeCourante }
   })
 
   // revenus réguliers (salaires…) d'un côté, rentrées ponctuelles (primes…) de l'autre
   const reguliers = revenus.filter((r) => !estPonctuel(r))
-  const ponctuels = revenus.filter(estPonctuel).sort((a, b) => b.debut.localeCompare(a.debut))
-  const idsPonctuels = new Set(ponctuels.map((r) => r.id))
-  const ponctuelsAnnee = total(entiere.filter((d) => idsPonctuels.has(d.revenu)))
+  const ponctuels = revenus.filter((r) => estPonctuel(r) && r.debut.startsWith(`${annee}-`)).sort((a, b) => b.debut.localeCompare(a.debut))
   const enCours = reguliers.filter((r) => estEnCours(r, auj))
   const aVenir = reguliers.filter((r) => estActif(r, auj) && !aCommence(r, auj))
   const termines = reguliers.filter((r) => !estActif(r, auj))
@@ -85,15 +93,31 @@ function Resume({ revenus, ouvrir }) {
       <StatsAnnee
         annee={annee} anneeCourante={anneeCourante} totalAnnee={totalAnnee} fait={percuAnnee}
         nom="Revenus" lisseLabel="Revenu lissé par mois" verbeFait="perçu" resteLabel="Reste à percevoir"
-        explication={`Revenu lissé = total des revenus ${annee} (réguliers + ponctuels, perçu + à venir) ÷ 12.`}
+        explication={`Revenu lissé = total des revenus réguliers ${annee} (perçu + à venir) ÷ 12. Les rentrées ponctuelles ne sont jamais lissées : elles sont à part.`}
       />
 
-      <Carte titre={`Mois par mois en ${periode}`} aide="Couleurs = qui gagne. Barres claires = à venir.">
+      {ponctuelsAnnee > 0 && (
+        <button
+          type="button"
+          onClick={() => document.getElementById('rentrees-ponctuelles')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 bg-white px-4 py-3 text-left hover:bg-slate-50"
+          style={{ borderLeftColor: COULEUR_PONCTUEL }}
+        >
+          <span className="min-w-0">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">Primes et divers {annee}</span>
+            <span className="block text-xs text-slate-500">En plus des revenus réguliers · non lissé · {euroRond(ponctuelsPercus)} déjà perçu</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-lg font-semibold tabular-nums text-slate-900">+ {euroRond(ponctuelsAnnee)}<ChevronDown size={16} className="text-slate-400" /></span>
+        </button>
+      )}
+
+      <Carte titre={`Mois par mois en ${periode}`} aide="Couleurs = qui gagne (+ primes et divers). Barres claires = à venir. Ligne = lissé des revenus réguliers.">
         <Barres donnees={donnees} titre="Touche une barre pour voir le détail" reference={totalAnnee / 12} libelleReference="Lissé" />
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {PERSONNES.map((p) => (
             <li key={p.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.couleur }} />{p.nom}</li>
           ))}
+          {ponctuelsAnnee > 0 && <li className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: COULEUR_PONCTUEL }} />Primes et divers</li>}
         </ul>
       </Carte>
 
@@ -101,9 +125,9 @@ function Resume({ revenus, ouvrir }) {
         <Carte titre="Qui gagne" aide={`Sur l’année ${periode}${annee >= anneeCourante ? ' (perçu + à venir)' : ''}. Les revenus à retenir sont ceux du couple : Maxence + Julie + Couple.`}>
           <Classement lignes={parPersonne} />
           <p className="mt-3 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
-            <span>Total du couple</span><span className="tabular-nums">{euroRond(totalAnnee)}</span>
+            <span>Revenus réguliers du couple</span><span className="tabular-nums">{euroRond(totalAnnee)}</span>
           </p>
-          {ponctuelsAnnee > 0 && <p className="mt-1 text-xs text-slate-500">dont rentrées ponctuelles : {euroRond(ponctuelsAnnee)}</p>}
+          {ponctuelsAnnee > 0 && <p className="mt-1 text-xs text-slate-500">+ {euroRond(ponctuelsAnnee)} de primes et divers (hors lissé) = {euroRond(totalAnnee + ponctuelsAnnee)} sur l’année</p>}
         </Carte>
       )}
 
@@ -117,7 +141,7 @@ function Resume({ revenus, ouvrir }) {
                 <li key={t.annee} className="flex items-center justify-between">
                   <span className="text-slate-600">{t.annee}{t.annee === anneeCourante ? ' (perçu + à venir)' : t.prevu ? ' (prévision)' : ''}</span>
                   <span className="tabular-nums text-slate-800">
-                    {euroRond(t.valeur)}
+                    {euroRond(t.valeur)}{t.ponctuel > 0 && <span className="ml-1 text-xs text-slate-500">+ {euroRond(t.ponctuel)} ponctuel</span>}
                     {pct != null && Math.abs(pct) >= 0.05 && <span className={`ml-2 text-xs font-semibold ${pct > 0 ? 'text-green-700' : 'text-red-600'}`}>{pourcent(pct)}</span>}
                   </span>
                 </li>
@@ -148,7 +172,7 @@ function Resume({ revenus, ouvrir }) {
           )
         })}
         <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
-          <span>Total lissé par mois ({annee}{ponctuelsAnnee > 0 ? ', ponctuels inclus' : ''})</span>
+          <span>Total lissé par mois ({annee}, hors ponctuels)</span>
           <span className="tabular-nums">{euroRond(totalAnnee / 12)}</span>
         </p>
         {aVenir.length > 0 && (
@@ -166,10 +190,10 @@ function Resume({ revenus, ouvrir }) {
       </section>
 
       {ponctuels.length > 0 && (
-        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <section id="rentrees-ponctuelles" className="scroll-mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
           <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Rentrées ponctuelles</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Primes, remboursements… attribués à Maxence, à Julie ou au couple.</p>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Primes et divers · {annee}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Primes, impôts récupérés, remboursements… Jamais lissés sur l’année.</p>
           </header>
           <ul className="divide-y divide-slate-100">
             {ponctuels.map((r) => {

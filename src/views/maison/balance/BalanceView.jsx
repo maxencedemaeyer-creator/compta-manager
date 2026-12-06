@@ -85,7 +85,7 @@ export default function BalanceView() {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Stat label="Revenus du couple" valeur={euroRond(totalRev)} detail={`${euroRond(totalRev / 12)} lissé par mois${ponctuelsAnnee > 0 ? ` · dont ${euroRond(ponctuelsAnnee)} ponctuel` : ''}`} />
+        <Stat label="Revenus du couple" valeur={euroRond(totalRev)} detail={`${euroRond((totalRev - ponctuelsAnnee) / 12)} lissé par mois (réguliers)${ponctuelsAnnee > 0 ? ` · + ${euroRond(ponctuelsAnnee)} primes et divers, non lissés` : ''}`} />
         <Stat label="Dépenses" valeur={euroRond(totalDep)} detail={`${euroRond(totalDep / 12)} lissé par mois (à mettre de côté)`} />
         <Stat
           label="Solde"
