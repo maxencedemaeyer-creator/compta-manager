@@ -1,4 +1,7 @@
 // Kit d'interface de Compta Maison : sobre, dense, chiffres alignés
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+
 export const champClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
 
@@ -63,5 +66,49 @@ export function BoutonSecondaire({ children, ...props }) {
     >
       {children}
     </button>
+  )
+}
+
+// Choix de la période : l'année en cours toujours visible ; années passées et prévisions
+// regroupées derrière un bouton chacune ; « Tout » facultatif.
+export function SelecteurPeriode({ courante, passees = [], futures = [], valeur, onChange, avecTout = false }) {
+  const [ouvert, setOuvert] = useState(null) // 'passees' | 'futures' | null
+  const nombre = (v) => Number(v)
+  const dansPassees = valeur !== 'tout' && passees.includes(nombre(valeur))
+  const dansFutures = valeur !== 'tout' && futures.includes(nombre(valeur))
+  const base = 'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-semibold ring-1'
+  const actif = 'bg-slate-900 text-white ring-slate-900'
+  const inactif = 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'
+  const choisir = (a) => {
+    onChange(String(a))
+    setOuvert(null)
+  }
+  const groupe = (id, titre, annees, selectionne) =>
+    annees.length > 0 && (
+      <button type="button" onClick={() => setOuvert(ouvert === id ? null : id)} aria-expanded={ouvert === id} className={`${base} ${selectionne ? actif : inactif}`}>
+        {selectionne ? `${titre} · ${valeur}` : titre}
+        <ChevronDown size={14} className={`transition-transform ${ouvert === id ? 'rotate-180' : ''}`} />
+      </button>
+    )
+  const liste = (annees) => (
+    <div className="mt-2 flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white p-2">
+      {annees.map((a) => (
+        <button key={a} type="button" onClick={() => choisir(a)} className={`${base} ${valeur === String(a) ? actif : inactif}`}>{a}</button>
+      ))}
+    </div>
+  )
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Période">
+        <button type="button" onClick={() => choisir(courante)} className={`${base} ${valeur === String(courante) ? actif : inactif}`}>{courante}</button>
+        {groupe('passees', 'Années passées', passees, dansPassees)}
+        {groupe('futures', 'Prévisions', futures, dansFutures)}
+        {avecTout && (
+          <button type="button" onClick={() => choisir('tout')} className={`${base} ${valeur === 'tout' ? actif : inactif}`}>Tout</button>
+        )}
+      </div>
+      {ouvert === 'passees' && liste([...passees].reverse())}
+      {ouvert === 'futures' && liste(futures)}
+    </div>
   )
 }

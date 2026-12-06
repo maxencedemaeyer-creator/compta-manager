@@ -10,9 +10,9 @@ import BalanceView from './balance/BalanceView.jsx'
 //  Compta Maison : les finances de la maison, partagées entre
 //  Maxence et Julie. Trois volets interconnectés :
 //    /<profil>/maison/depenses   Dépenses et frais   (fait)
-//    /<profil>/maison/revenus    Revenus (« qui gagne »)  (à venir)
+//    /<profil>/maison/revenus    Revenus (« Qui gagne »)  (fait)
 //    /<profil>/maison/balance    Balance / équilibre  (revenus − dépenses)
-//  /<profil>/maison/depenses/<id> = page d'un poste de dépense.
+//  /<profil>/maison/depenses/<id> et /revenus/<id> = page d'un poste / d'un revenu.
 // =============================================================
 
 export const VOLETS = [
@@ -32,7 +32,7 @@ export default function MaisonView() {
   if (!VOLETS.some((v) => v.id === section)) return <Navigate to={`${base}/depenses/${section}`} replace />
 
   // Page d'un poste : plein écran, sans l'en-tête des volets
-  const pagePoste = section === 'depenses' && posteId
+  const pagePoste = (section === 'depenses' || section === 'revenus') && posteId
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -65,7 +65,7 @@ export default function MaisonView() {
         )}
 
         {section === 'depenses' && <DepensesView posteId={posteId} />}
-        {section === 'revenus' && <RevenusView />}
+        {section === 'revenus' && <RevenusView posteId={posteId} />}
         {section === 'balance' && <BalanceView />}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CATEGORIES, FREQUENCES, aujourdhui, categoriesDe } from './depensesCalc.js'
+import { CATEGORIES, FREQUENCES, apercuEcheances, aujourdhui, categoriesDe, dateLisible, euro } from './depensesCalc.js'
 import { BoutonPrincipal, Champ, champClass, lireMontant } from '../commun/composants.jsx'
 
 // =============================================================
@@ -26,10 +26,10 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
 
   function valider() {
     if (!nom.trim()) return setErreur('Donne un nom à ce poste (ex. Verisure).')
-    if (!debut) return setErreur('Indique la date de début.')
+    if (mode === 'fixe' && !debut) return setErreur('Indique la date du premier paiement.')
     if (!cats.length) return setErreur('Choisis au moins une catégorie.')
-    if (fin && fin < debut) return setErreur('La date de fin est avant le début.')
-    const champs = { nom: nom.trim(), categories: cats, categorie: cats[0], beneficiaire: qui.trim(), fin, debut, note: note.trim() }
+    if (mode === 'fixe' && fin && fin < debut) return setErreur('La date de fin est avant le début.')
+    const champs = { nom: nom.trim(), categories: cats, categorie: cats[0], beneficiaire: qui.trim(), fin, debut: mode === 'fixe' ? debut : poste?.debut || '', note: note.trim() }
     if (!edition) {
       champs.mode = mode
       if (mode === 'fixe') {
@@ -114,12 +114,11 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
         </Champ>
       )}
 
-      <Champ
-        label={mode === 'fixe' ? 'Premier paiement' : 'Début du suivi'}
-        aide={mode === 'fixe' && !edition ? 'La date du premier paiement suivi : le jour du mois sert pour toutes les échéances.' : undefined}
-      >
-        <input type="date" className={champClass} value={debut} onChange={(e) => setDebut(e.target.value)} />
-      </Champ>
+      {mode === 'fixe' && (
+        <Champ label="Premier paiement" aide="Le jour du mois de cette date sert pour toutes les échéances suivantes.">
+          <input type="date" className={champClass} value={debut} onChange={(e) => setDebut(e.target.value)} />
+        </Champ>
+      )}
 
       {!edition && mode === 'fixe' && (
         <Champ label="Montant à ce moment-là" aide="Plus tard, quand le prix change, tu ajouteras un « nouveau tarif » : les paiements passés gardent leur prix.">
@@ -130,12 +129,19 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
         </Champ>
       )}
 
-      <Champ label="Date du dernier paiement (facultatif)" aide="Cette date est incluse : un paiement prévu ce jour-là est compté. Pour un crédit ou un contrat qui s’arrête, l’appli calcule ce qu’il reste à payer. Laisse vide si ça continue.">
+      <Champ
+        label={mode === 'fixe' ? 'Date du dernier paiement (facultatif)' : 'Fin du suivi (facultatif)'}
+        aide={mode === 'fixe'
+          ? 'Cette date est incluse : un paiement prévu ce jour-là est compté. Pour un crédit ou un contrat qui s’arrête. Laisse vide si ça continue.'
+          : 'Plus aucune facture n’est attendue après cette date. Laisse vide si ça continue.'}
+      >
         <div className="flex gap-2">
-          <input type="date" className={champClass} value={fin} min={debut} onChange={(e) => setFin(e.target.value)} />
-          {fin && <button type="button" onClick={() => setFin('')} className="shrink-0 rounded-lg px-3 text-sm font-semibold text-slate-500 ring-1 ring-slate-200">Effacer</button>}
+          <input type="date" className={champClass} value={fin} min={mode === 'fixe' ? debut : undefined} onChange={(e) => setFin(e.target.value)} />
+          {fin && <button type="button" onClick={() => setFin('')} className="shrink-0 rounded-md px-3 text-sm font-semibold text-slate-500 ring-1 ring-slate-200">Effacer</button>}
         </div>
       </Champ>
+
+      {mode === 'fixe' && debut && <ApercuDates freq={freq} debut={debut} fin={fin} montant={edition ? null : lireMontant(prix)} />}
 
       <Champ label="Note (facultatif)">
         <input className={champClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="N° de contrat, référence…" />
@@ -148,7 +154,7 @@ export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCo
 }
 
 // ---------- Nouveau tarif (augmentation ou baisse) ----------
-export function FormulaireTarif({ poste, tarif, onEnregistrer, enCours }) {
+export function FormulaireTarif({ poste, tarif, onEnregistrer, enCours, revenu = false }) {
   const [depuis, setDepuis] = useState(tarif?.depuis || aujourdhui())
   const [montant, setMontant] = useState(tarif ? String(tarif.montant).replace('.', ',') : '')
   const [erreur, setErreur] = useState('')
@@ -165,7 +171,7 @@ export function FormulaireTarif({ poste, tarif, onEnregistrer, enCours }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-600">
-        Les paiements <strong>avant</strong> cette date gardent l’ancien prix : ta comptabilité passée ne change pas.
+        {revenu ? 'Les versements' : 'Les paiements'} <strong>avant</strong> cette date gardent {revenu ? 'l’ancien montant' : 'l’ancien prix'} : ta comptabilité passée ne change pas.
       </p>
       <Champ label="Nouveau montant">
         <div className="relative">
@@ -218,15 +224,32 @@ export function FormulaireReleve({ releve, onEnregistrer, enCours }) {
 }
 
 // ---------- Arrêter un poste ----------
-export function FormulaireFin({ onEnregistrer, enCours }) {
+export function FormulaireFin({ onEnregistrer, enCours, revenu = false }) {
   const [fin, setFin] = useState(aujourdhui())
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">Le poste n’est plus compté après cette date. Tout ce qui a été payé avant reste dans les totaux.</p>
+      <p className="text-sm text-slate-600">{revenu ? 'Ce revenu' : 'Le poste'} n’est plus compté après cette date. Tout ce qui a {revenu ? 'été perçu' : 'été payé'} avant reste dans les totaux.</p>
       <Champ label="Dernier jour">
         <input type="date" className={champClass} value={fin} onChange={(e) => setFin(e.target.value)} />
       </Champ>
-      <BoutonPrincipal onClick={() => fin && onEnregistrer(fin)} disabled={enCours} className="w-full">Arrêter ce poste</BoutonPrincipal>
+      <BoutonPrincipal onClick={() => fin && onEnregistrer(fin)} disabled={enCours} className="w-full">{revenu ? 'Arrêter ce revenu' : 'Arrêter ce poste'}</BoutonPrincipal>
     </div>
   )
+}
+
+// Les dates calculées, écrites en clair, pour repérer tout de suite une erreur de saisie
+const RYTHMES = { 1: 'chaque mois', 2: 'tous les 2 mois', 3: 'chaque trimestre', 6: 'chaque semestre', 12: 'chaque année' }
+export function ApercuDates({ freq, debut, fin, montant, mot = 'paiement' }) {
+  if (fin && fin < debut) return <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">La date de fin est avant le premier paiement.</p>
+  const a = apercuEcheances({ frequence: freq, debut, fin, montant: Number.isFinite(montant) ? montant : 0 })
+  if (!a) return null
+  let texte
+  if (!a.pas) texte = `Un seul ${mot}, le ${dateLisible(debut)}.`
+  else if (a.nombre === null) texte = `1er ${mot} le ${dateLisible(debut)}, puis ${RYTHMES[a.pas]} (le ${a.jour}${a.jour > 28 ? ' ou fin de mois' : ''}), sans date de fin.`
+  else if (a.nombre === 0) texte = `Aucun ${mot} entre ces deux dates.`
+  else
+    texte = `${a.nombre} ${mot}${a.nombre > 1 ? 's' : ''} : du ${dateLisible(a.premiere)} au ${dateLisible(a.derniere)} (dernier ${mot})${
+      montant > 0 ? `, soit ${euro(a.total)} au total` : ''
+    }.`
+  return <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"><strong className="text-slate-800">Calendrier :</strong> {texte}</p>
 }

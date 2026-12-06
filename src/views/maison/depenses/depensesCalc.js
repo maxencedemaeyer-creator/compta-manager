@@ -66,9 +66,9 @@ export const prixActuel = (poste, aujourdhuiISO = aujourdhui()) => prixA(poste, 
 // Toutes les dépenses d'un poste jusqu'à une date : [{ date, montant }]
 export function depenses(poste, jusquau = aujourdhui()) {
   if (poste.mode === 'variable') {
-    // toutes les factures notées comptent, même datées plus tard (échéance à venir) : sinon elles
-    // seraient listées sur la page du poste mais absentes des totaux et graphiques
+    // factures échues (date ≤ aujourd'hui) ; celles datées plus tard sont « à venir » (voir depensesPrevues)
     return [...(poste.releves || [])]
+      .filter((r) => r.date <= jusquau)
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((r) => ({ date: r.date, montant: r.montant }))
   }
@@ -104,11 +104,15 @@ export function equivalentMensuel(montant, freq) {
   return (montant * parAn) / 12
 }
 
+// « Terminé » = la date de fin (dernier paiement) est passée
 export const estActif = (poste, aujourdhuiISO = aujourdhui()) => !poste.fin || poste.fin >= aujourdhuiISO
+// Un poste à montant fixe dont le premier paiement est dans le futur n'a pas encore commencé
+export const aCommence = (poste, aujourdhuiISO = aujourdhui()) => poste.mode === 'variable' || !poste.debut || poste.debut <= aujourdhuiISO
+export const estEnCours = (poste, aujourdhuiISO = aujourdhui()) => estActif(poste, aujourdhuiISO) && aCommence(poste, aujourdhuiISO)
 
 // Coût mensuel « de croisière » aujourd'hui (0 pour un poste terminé ou ponctuel)
 export function coutMensuelActuel(poste, aujourdhuiISO = aujourdhui()) {
-  if (!estActif(poste, aujourdhuiISO)) return 0
+  if (!estEnCours(poste, aujourdhuiISO)) return 0
   if (poste.mode === 'variable') {
     // 12 mois se terminant à la dernière facture connue (pas à aujourd'hui : des factures pas
     // encore saisies ne doivent pas faire chuter la moyenne)
@@ -135,12 +139,17 @@ export function depensesPrevues(poste, annee, aujourdhuiISO = aujourdhui()) {
     return depenses(poste, `${annee}-12-31`).filter(dansAnnee).map((d) => (d.date > aujourdhuiISO ? { ...d, prevu: true } : d))
   }
   const reelles = depenses(poste, aujourdhuiISO).filter(dansAnnee)
+  // factures déjà notées mais datées plus tard : « à venir »
+  const aVenir = [...(poste.releves || [])]
+    .filter((r) => r.date > aujourdhuiISO && anneeDe(r.date) === annee)
+    .map((r) => ({ date: r.date, montant: r.montant, prevu: true }))
   const mensuel = coutMensuelActuel(poste, aujourdhuiISO)
-  const sortie = reelles.map((d) => ({ ...d }))
+  const sortie = [...reelles.map((d) => ({ ...d })), ...aVenir]
   for (let m = 1; m <= 12 && mensuel > 0; m++) {
     const cle = `${annee}-${pad(m)}`
     const date = `${cle}-15`
-    if (cle <= aujourdhuiISO.slice(0, 7) || (poste.fin && date > poste.fin) || reelles.some((d) => d.date.startsWith(cle))) continue
+    // pas de reconduction : mois passé/en cours, après la fin, ou mois qui a déjà sa facture (échue ou à venir)
+    if (cle <= aujourdhuiISO.slice(0, 7) || (poste.fin && date > poste.fin) || sortie.some((d) => d.date.startsWith(cle))) continue
     sortie.push({ date, montant: arrondi(mensuel), prevu: true })
   }
   return sortie
@@ -158,6 +167,25 @@ export function anneesFutures(postes, aujourdhuiISO = aujourdhui()) {
   const fins = postes.filter((p) => p.fin && estActif(p, aujourdhuiISO)).map((p) => anneeDe(p.fin))
   const derniere = Math.min(courante + 15, Math.max(courante + 1, ...fins))
   return Array.from({ length: derniere - courante }, (_, i) => courante + 1 + i)
+}
+
+// Prochain paiement d'un poste à montant fixe (ou null s'il n'y en a plus)
+export function prochaineEcheance(poste, aujourdhuiISO = aujourdhui()) {
+  if (poste.mode === 'variable' || !poste.debut || !estActif(poste, aujourdhuiISO)) return null
+  const suivante = depenses(poste, ajouterMois(aujourdhuiISO, 13)).find((d) => d.date > aujourdhuiISO)
+  return suivante || null
+}
+
+// Aperçu des échéances d'un poste fixe en cours de saisie (vérification des dates dans le formulaire)
+export function apercuEcheances({ frequence: freq, debut, fin, montant }) {
+  if (!debut) return null
+  const { pas } = frequence(freq)
+  const poste = { mode: 'fixe', frequence: freq, debut, fin, tarifs: [{ id: 'a', depuis: debut, montant: montant || 0 }] }
+  const jour = Number(debut.slice(8, 10))
+  if (!fin) return { jour, pas, nombre: null, premiere: debut, derniere: null, total: null }
+  const liste = depenses(poste, fin)
+  if (!liste.length) return { jour, pas, nombre: 0, premiere: debut, derniere: null, total: 0 }
+  return { jour, pas, nombre: liste.length, premiere: liste[0].date, derniere: liste[liste.length - 1].date, total: total(liste) }
 }
 
 // Engagement à durée limitée (crédit…) : ce qu'il reste à payer jusqu'à la date de fin

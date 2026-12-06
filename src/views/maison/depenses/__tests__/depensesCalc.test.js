@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
+  apercuEcheances, prochaineEcheance, anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents,
 } from '../depensesCalc.js'
 
 const verisure = {
@@ -77,8 +77,8 @@ describe('poste variable', () => {
       { id: '3', date: '2027-01-01', montant: 999 },
     ],
   }
-  it('somme toutes les factures encodées, même datées plus tard', () => {
-    expect(total(depenses(elec, '2025-12-01'))).toBe(1239)
+  it('compte les factures échues, pas celles datées plus tard', () => {
+    expect(total(depenses(elec, '2025-12-01'))).toBe(240)
   })
   it('moyenne mensuelle sur la période suivie', () => {
     expect(coutMensuelActuel(elec, '2025-11-15')).toBeCloseTo(240 / 2)
@@ -126,12 +126,23 @@ describe('prévisions', () => {
 })
 
 describe('cohérence des affichages', () => {
-  it('facture variable datée dans le futur : comptée partout, pas de doublon de prévision', () => {
+  it('facture variable datée plus tard : « à venir », sans doublon de prévision, pas dans le payé', () => {
     const elec = { mode: 'variable', releves: [{ id: '1', date: '2026-11-28', montant: 100 }, { id: '2', date: '2026-12-20', montant: 130 }] }
     const l = depensesPrevues(elec, 2026, '2026-12-06')
     expect(total(l)).toBe(230)
-    expect(l.some((d) => d.prevu)).toBe(false)
-    expect(total(depenses(elec, '2026-12-06'))).toBe(230)
+    expect(l.filter((d) => d.prevu).map((d) => d.date)).toEqual(['2026-12-20'])
+    expect(total(depenses(elec, '2026-12-06'))).toBe(100)
+  })
+  it('poste pas encore commencé : ne compte pas dans le coût mensuel actuel', () => {
+    const futur = { mode: 'fixe', frequence: 'mensuel', debut: '2027-02-01', tarifs: [{ id: 'x', depuis: '2027-02-01', montant: 80 }] }
+    expect(coutMensuelActuel(futur, '2026-12-06')).toBe(0)
+    expect(coutMensuelActuel(futur, '2027-02-02')).toBe(80)
+    expect(prochaineEcheance(futur, '2026-12-06').date).toBe('2027-02-01')
+  })
+  it('aperçu des échéances (crédit)', () => {
+    const a = apercuEcheances({ frequence: 'mensuel', debut: '2024-09-05', fin: '2028-08-05', montant: 100 })
+    expect(a).toMatchObject({ nombre: 48, premiere: '2024-09-05', derniere: '2028-08-05', total: 4800 })
+    expect(apercuEcheances({ frequence: 'mensuel', debut: '2024-09-05', fin: '', montant: 100 }).nombre).toBeNull()
   })
   it('échéances fixes à venir de l\'année en cours marquées « prévu », échues non marquées', () => {
     const l = depensesPrevues(verisure, 2026, '2026-06-20')

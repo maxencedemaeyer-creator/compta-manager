@@ -195,3 +195,77 @@ export function Classement({ lignes, format = euroRond }) {
     </ul>
   )
 }
+
+// ---------- Deux barres côte à côte (ex. revenus et dépenses) ----------
+// donnees : [{ cle, label, court, a, b, prevu }]
+export function BarresDuo({ donnees, nomA, nomB, couleurA, couleurB, titre, hauteur = 190 }) {
+  const [choix, setChoix] = useState(null)
+  const W = 600
+  const H = hauteur
+  const g = { h: 22, b: 30, l: 44, r: 6 }
+  const maxVal = Math.max(0, ...donnees.flatMap((d) => [d.a, d.b]))
+  const { max, pas } = echelle(maxVal)
+  const zoneH = H - g.h - g.b
+  const larg = (W - g.l - g.r) / Math.max(1, donnees.length)
+  const barL = Math.min(18, larg * 0.36)
+  const y = (v) => g.h + zoneH - (v / max) * zoneH
+  const ticks = []
+  for (let v = 0; v <= max + 1e-9; v += pas) ticks.push(v)
+  const actif = donnees.find((d) => d.cle === choix) || null
+  const solde = actif ? actif.a - actif.b : 0
+
+  const barre = (d, x, v, couleur) => {
+    const h = (v / max) * zoneH
+    if (h <= 0) return null
+    const r = Math.min(3, h / 2, barL / 2)
+    const yh = y(v)
+    return (
+      <path
+        d={`M${x},${yh + h} V${yh + r} Q${x},${yh} ${x + r},${yh} H${x + barL - r} Q${x + barL},${yh} ${x + barL},${yh + r} V${yh + h} Z`}
+        fill={couleur} fillOpacity={d.prevu ? 0.4 : 1} stroke={d.prevu ? couleur : 'none'} strokeDasharray={d.prevu ? '4 3' : undefined} strokeWidth="1.5"
+      />
+    )
+  }
+
+  return (
+    <div>
+      <p className="min-h-[2.4rem] text-sm text-slate-600" aria-live="polite">
+        {actif ? (
+          <>
+            <span className="font-semibold text-slate-900">{actif.label}</span>{actif.prevu && <span className="ml-1 text-xs text-slate-400">(à venir)</span>}
+            <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
+              <span>{nomA} {euroRond(actif.a)}</span>
+              <span>{nomB} {euroRond(actif.b)}</span>
+              <span className={`font-semibold ${solde >= 0 ? 'text-green-700' : 'text-red-600'}`}>Solde {solde > 0 ? '+' : ''}{euroRond(solde)}</span>
+            </span>
+          </>
+        ) : (
+          <span className="text-slate-400">{titre || 'Touche une période pour voir le détail'}</span>
+        )}
+      </p>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={titre}>
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={g.l} x2={W - g.r} y1={y(v)} y2={y(v)} stroke={GRILLE} strokeWidth="1" />
+            <text x={g.l - 6} y={y(v) + 4} textAnchor="end" fontSize="13" fill={TEXTE}>{compact(v)}</text>
+          </g>
+        ))}
+        {donnees.map((d, i) => {
+          const cx = g.l + larg * i + larg / 2
+          return (
+            <g key={d.cle} opacity={choix && choix !== d.cle ? 0.45 : 1}>
+              {barre(d, cx - barL - 1, d.a, couleurA)}
+              {barre(d, cx + 1, d.b, couleurB)}
+              <text x={cx} y={H - 8} textAnchor="middle" fontSize="13" fill={TEXTE}>{d.court || d.label}</text>
+              <rect x={g.l + larg * i} y={0} width={larg} height={H} fill="transparent" className="cursor-pointer" onMouseEnter={() => setChoix(d.cle)} onClick={() => setChoix(choix === d.cle ? null : d.cle)} />
+            </g>
+          )
+        })}
+      </svg>
+      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+        <li className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleurA }} />{nomA}</li>
+        <li className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleurB }} />{nomB}</li>
+      </ul>
+    </div>
+  )
+}

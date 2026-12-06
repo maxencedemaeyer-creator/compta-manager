@@ -4,12 +4,12 @@ import { ArrowLeft, ChevronRight, Home, Plus, TrendingUp } from 'lucide-react'
 import Modal from '../../../components/ui/Modal.jsx'
 import { useDepenses } from './useDepenses.js'
 import { Barres, Classement } from '../commun/graphiques.jsx'
-import {BoutonPrincipal, Carte, Stat} from '../commun/composants.jsx'
+import { BoutonPrincipal, Carte, SelecteurPeriode, Stat } from '../commun/composants.jsx'
 import { Pastille } from './Pastille.jsx'
 import { FormulairePoste } from './formulaires.jsx'
 import PosteDetail from './PosteDetail.jsx'
 import {
-  CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, toutesDepensesPrevues, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, coutMensuelActuel, dateLisible, estActif, euro,
+  CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, toutesDepensesPrevues, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, coutMensuelActuel, dateLisible, estActif, estEnCours, aCommence, euro,
   euroRond, grouper, moisDe, nomFrequence, pourcent, prixActuel, toutesDepenses, total, variationTotale,
 } from './depensesCalc.js'
 
@@ -124,19 +124,20 @@ function Resume({ postes: tousPostes, chemin }) {
   const hausses = changementsRecents(postes, 12, auj)
 
   // Liste des postes par catégorie
-  const actifs = postes.filter((p) => estActif(p, auj))
+  const actifs = postes.filter((p) => estEnCours(p, auj))
+  const aVenir = postes.filter((p) => estActif(p, auj) && !aCommence(p, auj))
   const termines = postes.filter((p) => !estActif(p, auj))
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Période">
-        {[...futures].reverse().concat([...annees].reverse()).map((a) => (
-          <button key={a} type="button" onClick={() => setPeriode(String(a))} className={`rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${periode === String(a) ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>{a}{a > anneeCourante && <span className="ml-1 text-[10px] font-medium uppercase opacity-70">prév.</span>}</button>
-        ))}
-        {annees.length > 1 && (
-          <button type="button" onClick={() => setPeriode('tout')} className={`rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${periode === 'tout' ? 'bg-slate-800 text-white ring-slate-800' : 'bg-white text-slate-600 ring-slate-200'}`}>Tout</button>
-        )}
-      </div>
+      <SelecteurPeriode
+        courante={anneeCourante}
+        passees={annees.filter((a) => a < anneeCourante)}
+        futures={futures}
+        valeur={periode}
+        onChange={setPeriode}
+        avecTout={annees.length > 1}
+      />
 
       {categoriesUtilisees.length > 1 && (
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -281,6 +282,14 @@ function Resume({ postes: tousPostes, chemin }) {
           <span>Total mensuel</span>
           <span className="tabular-nums">{euroRond(actifs.reduce((s, p) => s + coutMensuelActuel(p, auj), 0))}</span>
         </p>
+        {aVenir.length > 0 && (
+          <div>
+            <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Pas encore commencés</p>
+            <ul className="divide-y divide-slate-100 border-b border-slate-200">
+              {aVenir.map((p) => <LignePoste key={p.id} poste={p} auj={auj} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+            </ul>
+          </div>
+        )}
         {termines.length > 0 && (
           <div>
             <p className="border-b border-t border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
@@ -307,17 +316,17 @@ function LignePoste({ poste, auj, onOuvrir }) {
   const v = variationTotale(poste, auj)
   return (
     <li>
-      <button type="button" onClick={onOuvrir} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${estActif(poste, auj) ? '' : 'opacity-60'}`}>
+      <button type="button" onClick={onOuvrir} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${estEnCours(poste, auj) ? '' : 'opacity-60'}`}>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-slate-900">{poste.nom}</span>
           <span className="block text-xs text-slate-500">
             {poste.beneficiaire ? `${poste.beneficiaire} · ` : ''}
             {fixe ? `${euro(prixActuel(poste, auj))} · ${nomFrequence(poste.frequence).toLowerCase()}` : 'Factures variables'}
-            {poste.fin && estActif(poste, auj) ? ` · jusqu’en ${poste.fin.slice(5, 7)}/${poste.fin.slice(0, 4)}` : ''}
+            {!aCommence(poste, auj) ? ` · dès le ${dateLisible(poste.debut)}` : poste.fin && estActif(poste, auj) ? ` · jusqu’en ${poste.fin.slice(5, 7)}/${poste.fin.slice(0, 4)}` : ''}
             {fixe && v != null && Math.abs(v) >= 0.05 && <span className={v > 0 ? ' text-red-600' : ' text-green-700'}> · {pourcent(v)} depuis le début</span>}
           </span>
         </span>
-        {estActif(poste, auj) && <span className="shrink-0 text-sm tabular-nums text-slate-600">{euroRond(coutMensuelActuel(poste, auj))}</span>}
+        {estEnCours(poste, auj) && <span className="shrink-0 text-sm tabular-nums text-slate-600">{euroRond(coutMensuelActuel(poste, auj))}</span>}
         <ChevronRight size={16} className="shrink-0 text-slate-300" />
       </button>
     </li>

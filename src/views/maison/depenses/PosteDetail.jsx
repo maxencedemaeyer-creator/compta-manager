@@ -8,7 +8,7 @@ import { Pastille } from './Pastille.jsx'
 import { FormulaireFin, FormulairePoste, FormulaireReleve, FormulaireTarif } from './formulaires.jsx'
 import {
   anneeDe, aujourdhui, avecReleve, avecTarif, categorie, categoriesDe, categoriePrincipale, restantAPayer, changements, coutAnnuelActuel, coutMensuelActuel, dateLisible, depenses,
-  estActif, euro, euroRond, grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prixActuel, sansReleve, sansTarif, surcout, tarifsTries,
+  estActif, estEnCours, aCommence, prochaineEcheance, euro, euroRond, grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prixActuel, sansReleve, sansTarif, surcout, tarifsTries,
   total, variationTotale,
 } from './depensesCalc.js'
 
@@ -39,6 +39,8 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
   const cat = categorie(categoriePrincipale(poste))
   const reste = restantAPayer(poste, auj)
   const actif = estActif(poste, auj)
+  const commence = aCommence(poste, auj)
+  const prochaine = prochaineEcheance(poste, auj)
 
   const liste = depenses(poste, auj)
   const totalPaye = total(liste)
@@ -137,7 +139,13 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
         <p className="mt-1 text-sm text-slate-500">
           {fixe ? `${nomFrequence(poste.frequence)} · ` : 'Factures variables · '}
           {poste.beneficiaire ? `${poste.beneficiaire} · ` : ''}
-          {actif ? `depuis le ${dateLisible(poste.debut)}${poste.fin ? ` jusqu’au ${dateLisible(poste.fin)}` : ''}` : `terminé le ${dateLisible(poste.fin)}`}
+          {!actif
+            ? `terminé le ${dateLisible(poste.fin)}`
+            : !commence
+              ? `commence le ${dateLisible(poste.debut)}${poste.fin ? ` · jusqu’au ${dateLisible(poste.fin)}` : ''}`
+              : fixe
+                ? `depuis le ${dateLisible(poste.debut)}${poste.fin ? ` · jusqu’au ${dateLisible(poste.fin)}` : ''}`
+                : `${releves.length ? `depuis la facture du ${dateLisible(releves[releves.length - 1].date)}` : 'aucune facture notée'}${poste.fin ? ` · jusqu’au ${dateLisible(poste.fin)}` : ''}`}
           {poste.note ? ` · ${poste.note}` : ''}
         </p>
       </div>
@@ -151,6 +159,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
             <Variation pct={variation} />
           </p>
           {variation != null && <p className="mt-1 text-xs text-slate-400">depuis {euro(tarifs[0].montant)} en {anneeDe(tarifs[0].depuis)}</p>}
+          {prochaine && <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-600">Prochain paiement : <strong className="text-slate-900">{dateLisible(prochaine.date)}</strong> · {euro(prochaine.montant)}</p>}
         </div>
       )}
 
@@ -225,7 +234,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
               <li key={r.id} className="flex items-center gap-3 py-2.5">
                 <button type="button" onClick={() => setFenetre({ releve: r })} className="min-w-0 flex-1 text-left">
                   <span className="block font-semibold tabular-nums text-slate-800">{euro(r.montant)}</span>
-                  <span className="block truncate text-xs text-slate-500">{dateLisible(r.date)}{r.note ? ` · ${r.note}` : ''}</span>
+                  <span className="block truncate text-xs text-slate-500">{dateLisible(r.date)}{r.date > auj ? ' · à venir' : ''}{r.note ? ` · ${r.note}` : ''}</span>
                 </button>
                 <button type="button" onClick={() => retirerReleve(r)} aria-label="Supprimer cette facture" className="p-1.5 text-slate-300 hover:text-red-500">
                   <Trash2 size={16} />

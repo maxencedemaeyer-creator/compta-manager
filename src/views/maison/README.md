@@ -5,8 +5,8 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 | Volet | Adresse | État |
 |---|---|---|
 | **Dépenses** (« Dépenses et frais ») | `/<profil>/maison/depenses` (+ `/<id du poste>`) | fait |
-| **Revenus** (« Qui gagne ») | `/<profil>/maison/revenus` | à construire |
-| **Balance / équilibre** | `/<profil>/maison/balance` | coque (côté dépenses branché) |
+| **Revenus** (« Qui gagne ») | `/<profil>/maison/revenus` (+ `/<id du revenu>`) | fait |
+| **Balance / équilibre** | `/<profil>/maison/balance` | fait (revenus − dépenses) |
 
 `/<profil>/maison` redirige vers Dépenses. Ancienne adresse `/<profil>/maison/<id du poste>` → redirigée vers `/depenses/<id>`.
 
@@ -14,8 +14,8 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 - `MaisonView.jsx` : coque (en-tête, onglets des 3 volets, routage interne).
 - `commun/` : `format.js` (dates, montants, affichage), `composants.jsx` (champs, cartes, boutons), `graphiques.jsx` (barres empilées, courbe de prix, classement) — partagés par les trois volets.
 - `depenses/` : `DepensesView.jsx` (résumé + liste des postes), `PosteDetail.jsx`, `formulaires.jsx`, `Pastille.jsx`, `depensesCalc.js` (tous les calculs, testés dans `__tests__/`), `useDepenses.js` (**seul accès aux données dépenses**).
-- `revenus/` : `RevenusView.jsx` (pour l'instant un texte « à venir »).
-- `balance/` : `BalanceView.jsx` : lit les dépenses (`useDepenses` + `depensesCalc`) et lira les revenus ; c'est le point de jonction des volets.
+- `revenus/` : `RevenusView.jsx` (résumé + liste), `RevenuDetail.jsx`, `formulaires.jsx`, `revenusCalc.js` (personnes, recettes), `useRevenus.js` (**seul accès aux données revenus**). Un revenu a la forme d'un poste fixe : le calendrier de `depenses/depensesCalc.js` est réutilisé tel quel.
+- `balance/` : `BalanceView.jsx` : lit dépenses (`useDepenses`) et revenus (`useRevenus`), compare mois par mois et année par année.
 
 ## Données (Firestore, collections racine partagées entre profils)
 ### `maisonPostes` (dépenses)
@@ -24,8 +24,15 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 - Poste **variable** : chaque facture réelle est dans `releves` (toutes comptées, même datées plus tard).
 - Années à venir : prévision (tarifs reconduits, hausses datées, fins de crédit).
 
-### `maisonRevenus` (plan du volet Revenus, pas encore créé)
-Même principe que les postes : `nom, categories, **quiGagne** ('maxence' | 'julie' | …), source/employeur, mode fixe (historique de montants « à partir du… ») ou variable (relevés), frequence, debut, fin facultative`. Le libellé affiché dans l'interface est **« Qui gagne »**. Réutiliser `commun/` et le calendrier de `depensesCalc.js` (ou en extraire le moteur générique tarifs/échéances dans `commun/`).
+### `maisonRevenus`
+`nom, quiGagne ('maxence'|'julie'), mode ('fixe'), frequence, debut, fin (facultative, dernier versement inclus), note, tarifs[{id,depuis,montant}] (historique : augmentation = nouveau montant « à partir du… »), creePar, creeLe, majLe`. Le libellé affiché est **« Qui gagne »**. Les deux personnes sont dans `revenus/revenusCalc.js` (`PERSONNES`).
+
+### Règles de dates (dépenses et revenus)
+- Les paiements d'un poste fixe tombent le même jour du mois que le premier paiement (fin de mois si le mois est plus court). Début et fin (dernier paiement) sont **inclus**.
+- « Payé / perçu » = date ≤ aujourd'hui ; tout ce qui est daté plus tard est « à venir » (barres claires), y compris les factures variables datées plus tard.
+- Un poste dont le premier paiement est dans le futur n'est pas compté dans le coût mensuel actuel (rubrique « Pas encore commencés »).
+- Le formulaire affiche le calendrier calculé (nombre de paiements, premier et dernier) pour vérifier les dates.
+- Sélecteur de période : année en cours visible ; « Années passées » et « Prévisions » dans deux menus.
 
 ## Dépendances
 - **npm** : react, react-router-dom, firebase, lucide-react (déjà dans le site).
