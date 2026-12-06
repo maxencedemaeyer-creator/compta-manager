@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, Home, Plus, TrendingUp } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Home, Plus, TrendingUp } from 'lucide-react'
 import Modal from '../../../components/ui/Modal.jsx'
 import { useDepenses } from './useDepenses.js'
 import { Barres, Classement } from '../commun/graphiques.jsx'
@@ -30,7 +30,9 @@ function Resume({ postes: tousPostes, chemin }) {
   const postes = filtre === 'toutes' ? tousPostes : tousPostes.filter((p) => categoriesDe(p).includes(filtre))
   const annees = useMemo(() => anneesCouvertes(tousPostes, auj), [tousPostes, auj])
   const futures = useMemo(() => anneesFutures(tousPostes, auj), [tousPostes, auj])
-  const [periode, setPeriode] = useState(String(anneeCourante)) // 'tout' ou une année
+  const [periode, setPeriodeBrut] = useState(String(anneeCourante)) // 'tout' ou une année
+  const [anneeGraph, setAnneeGraph] = useState(null) // année du graphique mensuel (swipe) ; null = celle de la période
+  const setPeriode = (v) => { setPeriodeBrut(v); setAnneeGraph(null) }
   const [tousPostes_, setTousPostes_] = useState(false) // classements : tout afficher
   const anneeVue = periode === 'tout' ? null : Number(periode)
   const prevision = anneeVue !== null && anneeVue > anneeCourante
@@ -39,6 +41,26 @@ function Resume({ postes: tousPostes, chemin }) {
   const depenses = useMemo(() => toutesDepenses(postes, auj), [postes, auj]) // payé jusqu'à aujourd'hui (vue « Tout »)
   const entiereVue = useMemo(() => (anneeVue ? toutesDepensesPrevues(postes, anneeVue, auj) : []), [postes, anneeVue, auj])
   const dansPeriode = anneeVue ? entiereVue : depenses
+  // Graphique mensuel swipable : année précédente, année en cours, puis les années à venir
+  const anneeG = anneeVue ? (anneeGraph ?? anneeVue) : null
+  const anneesGraph = useMemo(
+    () => [...new Set([anneeCourante - 1, anneeCourante, ...futures, ...(anneeVue ? [anneeVue] : [])])].sort((a, b) => a - b),
+    [anneeCourante, futures, anneeVue]
+  )
+  const idxG = anneesGraph.indexOf(anneeG)
+  const entiereGraph = useMemo(() => (anneeG ? toutesDepensesPrevues(postes, anneeG, auj) : []), [postes, anneeG, auj])
+  const totalGraph = total(entiereGraph)
+  const allerAnnee = (delta) => {
+    const a = anneesGraph[idxG + delta]
+    if (a != null) setAnneeGraph(a)
+  }
+  const [toucheX, setToucheX] = useState(null)
+  const finTouche = (e) => {
+    if (toucheX == null) return
+    const dx = e.changedTouches[0].clientX - toucheX
+    setToucheX(null)
+    if (Math.abs(dx) > 50) allerAnnee(dx < 0 ? 1 : -1)
+  }
   const totalPeriode = total(dansPeriode)
   const dejaPaye = total(entiereVue.filter((d) => !d.prevu))
   const anneeListe = anneeVue || anneeCourante // année du montant lissé affiché dans la liste des postes
@@ -58,14 +80,14 @@ function Resume({ postes: tousPostes, chemin }) {
       })
     }
     // année entière (payé + à venir) : les mois futurs ne sont pas vides
-    const source = entiereVue
+    const source = entiereGraph
     const parMois = grouper(source, true)
     return Array.from({ length: 12 }, (_, i) => {
-      const cle = `${periode}-${String(i + 1).padStart(2, '0')}`
+      const cle = `${anneeG}-${String(i + 1).padStart(2, '0')}`
       const liste = source.filter((d) => d.date.startsWith(cle))
-      return { cle, label: `${MOIS_LONGS[i]} ${periode}`, court: MOIS_COURTS[i], total: parMois[cle] || 0, segments: segmentsDe(liste) }
+      return { cle, label: `${MOIS_LONGS[i]} ${anneeG}`, court: MOIS_COURTS[i], total: parMois[cle] || 0, segments: segmentsDe(liste) }
     })
-  }, [periode, annees, depenses, entiereVue])
+  }, [periode, annees, depenses, entiereGraph, anneeG])
 
   const parCategorie = CATEGORIES
     .map((c) => ({ cle: c.id, nom: c.nom, couleur: c.couleur, valeur: total(dansPeriode.filter((d) => d.categorie === c.id)) }))
@@ -153,8 +175,17 @@ function Resume({ postes: tousPostes, chemin }) {
         </div>
       )}
 
-      <Carte titre={periode === 'tout' ? 'Année par année' : `Mois par mois en ${periode}`} aide={anneeVue ? 'Couleurs = catégories. Barres claires = à venir. Ligne = montant lissé par mois.' : 'Couleurs = catégories.'}>
-        <Barres donnees={donneesGraphique} titre="Touche une barre pour voir le détail" reference={anneeVue ? totalPeriode / 12 : null} libelleReference="Lissé" />
+      <Carte titre={periode === 'tout' ? 'Année par année' : `Mois par mois en ${anneeG}`} aide={anneeVue ? 'Glisse le graphique pour changer d’année. Barres claires = à venir. Ligne = montant lissé par mois.' : 'Couleurs = catégories.'}>
+        {anneeVue && (
+          <div className="mb-2 flex items-center justify-between">
+            <button type="button" onClick={() => allerAnnee(-1)} disabled={idxG <= 0} aria-label="Année précédente" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronLeft size={18} /></button>
+            <span className="text-sm font-semibold text-slate-800">{anneeG}{anneeG === anneeCourante ? ' (en cours)' : anneeG > anneeCourante ? ' (prévision)' : ''}</span>
+            <button type="button" onClick={() => allerAnnee(1)} disabled={idxG >= anneesGraph.length - 1} aria-label="Année suivante" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronRight size={18} /></button>
+          </div>
+        )}
+        <div style={{ touchAction: 'pan-y' }} onTouchStart={anneeVue ? (e) => setToucheX(e.touches[0].clientX) : undefined} onTouchEnd={anneeVue ? finTouche : undefined}>
+          <Barres key={anneeG || 'tout'} donnees={donneesGraphique} titre="Touche une barre pour voir le détail" reference={anneeVue ? totalGraph / 12 : null} libelleReference="Lissé" />
+        </div>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {CATEGORIES.filter((c) => parCategorie.some((l) => l.cle === c.id)).map((c) => (
             <li key={c.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600">
@@ -171,14 +202,14 @@ function Resume({ postes: tousPostes, chemin }) {
       )}
 
       {aDesBeneficiaires && parBeneficiaire.length > 0 && (
-        <Carte titre="À qui je paie" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}${anneeVue >= anneeCourante ? ' (payé + à venir)' : ''}.`}>
+        <Carte repliable titre="À qui je paie" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}${anneeVue >= anneeCourante ? ' (payé + à venir)' : ''}.`}>
           <Classement lignes={tousPostes_ ? parBeneficiaire : parBeneficiaire.slice(0, 8)} />
           {parBeneficiaire.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={parBeneficiaire.length - 8} />}
         </Carte>
       )}
 
       {engagements.length > 0 && (
-        <Carte titre="Crédits et engagements en cours" aide="Ce qu’il reste à payer jusqu’à la date de fin.">
+        <Carte repliable titre="Crédits et engagements en cours" aide="Ce qu’il reste à payer jusqu’à la date de fin.">
           <ul className="divide-y divide-slate-200">
             {engagements.map((e) => (
               <li key={e.p.id}>
@@ -199,14 +230,14 @@ function Resume({ postes: tousPostes, chemin }) {
       )}
 
       {classementPostes.length > 0 && (
-        <Carte titre="Ce qui coûte le plus" aide="Touche un poste pour ouvrir sa page.">
+        <Carte repliable titre="Ce qui coûte le plus" aide="Touche un poste pour ouvrir sa page.">
           <Classement lignes={tousPostes_ ? classementPostes : classementPostes.slice(0, 8)} />
           {classementPostes.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={classementPostes.length - 8} />}
         </Carte>
       )}
 
       {totauxAnnees.length > 1 && (
-        <Carte titre="Vue sur le long terme" aide="Les années à venir sont des prévisions (barres plus claires).">
+        <Carte repliable titre="Vue sur le long terme" aide="Les années à venir sont des prévisions (barres plus claires).">
           <Barres donnees={donneesAnnees} titre="Total payé chaque année" />
           <ul className="mt-2 space-y-1 text-sm">
             {totauxAnnees.map((t, i) => {

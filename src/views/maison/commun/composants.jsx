@@ -5,16 +5,30 @@ import { ChevronDown } from 'lucide-react'
 export const champClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
 
-export function Carte({ titre, aide, children, className = '' }) {
+export function Carte({ titre, aide, children, className = '', repliable = false, replieParDefaut = true }) {
+  const [ouvert, setOuvert] = useState(!replieParDefaut)
+  const visible = !repliable || ouvert
   return (
     <section className={`overflow-hidden rounded-lg border border-slate-200 bg-white ${className}`}>
       {titre && (
-        <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">{titre}</h2>
-          {aide && <p className="mt-0.5 text-xs normal-case text-slate-500">{aide}</p>}
+        <header className={`bg-slate-50 px-4 py-2.5 ${visible ? 'border-b border-slate-200' : ''}`}>
+          {repliable ? (
+            <button type="button" onClick={() => setOuvert((v) => !v)} aria-expanded={ouvert} className="flex w-full items-center justify-between gap-2 text-left">
+              <span className="min-w-0">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">{titre}</span>
+                {visible && aide && <span className="mt-0.5 block text-xs normal-case text-slate-500">{aide}</span>}
+              </span>
+              <ChevronDown size={16} className={`shrink-0 text-slate-500 transition-transform ${ouvert ? 'rotate-180' : ''}`} />
+            </button>
+          ) : (
+            <>
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">{titre}</h2>
+              {aide && <p className="mt-0.5 text-xs normal-case text-slate-500">{aide}</p>}
+            </>
+          )}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      {visible && <div className="p-4">{children}</div>}
     </section>
   )
 }
@@ -76,7 +90,7 @@ export function SelecteurPeriode({ courante, passees = [], futures = [], valeur,
   const nombre = (v) => Number(v)
   const dansPassees = valeur !== 'tout' && passees.includes(nombre(valeur))
   const dansFutures = valeur !== 'tout' && futures.includes(nombre(valeur))
-  const base = 'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-semibold ring-1'
+  const base = 'inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-semibold ring-1 sm:px-3 sm:text-sm'
   const actif = 'bg-slate-900 text-white ring-slate-900'
   const inactif = 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'
   const choisir = (a) => {
@@ -86,7 +100,7 @@ export function SelecteurPeriode({ courante, passees = [], futures = [], valeur,
   const groupe = (id, titre, annees, selectionne) =>
     annees.length > 0 && (
       <button type="button" onClick={() => setOuvert(ouvert === id ? null : id)} aria-expanded={ouvert === id} className={`${base} ${selectionne ? actif : inactif}`}>
-        {selectionne ? `${titre} · ${valeur}` : titre}
+        <span className="truncate">{selectionne ? `${titre} · ${valeur}` : titre}</span>
         <ChevronDown size={14} className={`transition-transform ${ouvert === id ? 'rotate-180' : ''}`} />
       </button>
     )
@@ -99,10 +113,10 @@ export function SelecteurPeriode({ courante, passees = [], futures = [], valeur,
   )
   return (
     <div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Période">
+      <div className="grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2" role="group" aria-label="Période">
         <button type="button" onClick={() => choisir(courante)} className={`${base} ${valeur === String(courante) ? actif : inactif}`}>{courante}</button>
-        {groupe('passees', 'Années passées', passees, dansPassees)}
-        {groupe('futures', 'Prévisions', futures, dansFutures)}
+        {groupe('passees', 'Passées', passees, dansPassees)}
+        {groupe('futures', 'À venir', futures, dansFutures)}
         {avecTout && (
           <button type="button" onClick={() => choisir('tout')} className={`${base} ${valeur === 'tout' ? actif : inactif}`}>Tout</button>
         )}
