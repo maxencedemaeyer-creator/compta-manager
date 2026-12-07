@@ -29,7 +29,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
     '--ab-fs': `min(${(22 / n).toFixed(2)}vw, 4vh)`, // symboles : lisibles mais compacts
     '--ab-fs-chiffre': `min(${(54 / n).toFixed(2)}vw, 12vh)`, // chiffres écrits dans les cases
     '--ab-fs-nom': `max(10px, min(${(abaque.sub > 1 ? 1.25 : 1.5).toFixed(2)}vw, ${(15 / n).toFixed(2)}vw))`,
-    '--ab-lens': lunette ? '8vh' : '0px',
+    '--ab-lens': lunette ? '4.8vh' : '0px',
   }
 
   // Une cellule d'en-tête est-elle lisible ? ('symboles' / 'noms')
@@ -48,7 +48,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
   const possedeEquiv = colonnes.some((c) => c.equiv)
 
   return (
-    <div className={`ab ${lunette ? 'ab-avec-lunette' : ''} ${actif ? 'ab-actif' : ''}`} style={style} onPointerDown={onActif}>
+    <div className={`ab ${actif ? 'ab-actif' : ''}`} style={style} onPointerDown={onActif}>
       <table className="ab-table">
         <tbody>
           <tr>
