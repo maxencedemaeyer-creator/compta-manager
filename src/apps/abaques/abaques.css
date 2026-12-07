@@ -1,16 +1,17 @@
 /* Abaques : tout le style du tableau (indépendant de Tailwind). Police principale : Chewy. */
-.ab { position: relative; font-family: 'Chewy', system-ui, sans-serif; color: #151515; --ab-trait: #3b3b3b; --ab-lens: 0px; }
+/* L'abaque remplit toute la hauteur disponible : la ligne des cases prend ce que les titres laissent */
+.ab { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; box-sizing: border-box; position: relative; font-family: 'Chewy', system-ui, sans-serif; color: #151515; --ab-trait: #3b3b3b; --ab-lens: 0px; }
 .ab-avec-lunette { padding-top: calc(var(--ab-lens) + 0.8vh); }
 
-.ab-table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; }
+.ab-table { width: 100%; flex: 1 1 auto; min-height: 0; border-collapse: collapse; table-layout: fixed; background: #fff; }
 .ab-table th, .ab-table td { border: 2px solid var(--ab-trait); padding: 0; text-align: center; font-weight: 400; vertical-align: middle; }
 
-.ab-titre { font-size: min(3.4vw, 6.2vh); line-height: 1.15; padding: 0.1em 0 !important; }
-.ab-groupe { font-size: min(2vw, 4.2vh); line-height: 1.2; padding: 0.15em 0.2em !important; }
-.ab-symbole { font-size: var(--ab-fs); line-height: 1.25; height: 1.5em; cursor: default; }
-.ab-nom { font-size: var(--ab-fs-nom); line-height: 1.15; height: 1.9em; padding: 0.1em 0.15em !important; font-family: 'Chewy', system-ui, sans-serif; }
-.ab-equiv { font-size: var(--ab-fs-nom); height: 1.6em; border-style: dashed !important; color: #5a3c00; }
-.ab-corps { height: var(--ab-corps-h); font-size: calc(var(--ab-fs) * 1.35); position: relative; cursor: default; }
+.ab-titre { font-size: min(2.4vw, 4.4vh); line-height: 1.1; padding: 0.05em 0 !important; height: 1px; }
+.ab-groupe { font-size: min(1.6vw, 3.2vh); line-height: 1.15; padding: 0.1em 0.2em !important; height: 1px; }
+.ab-symbole { font-size: var(--ab-fs); line-height: 1.1; height: 1px; padding: 0.08em 0 !important; cursor: default; }
+.ab-nom { font-size: var(--ab-fs-nom); line-height: 1.15; height: 1px; padding: 0.1em 0.15em !important; font-family: 'Chewy', system-ui, sans-serif; }
+.ab-equiv { font-size: var(--ab-fs-nom); height: 1px; padding: 0.1em 0 !important; border-style: dashed !important; color: #5a3c00; }
+.ab-corps { height: 100%; min-height: 60px; font-size: var(--ab-fs-chiffre); position: relative; cursor: default; }
 
 /* Les sous-cases d'une même colonne (surfaces : 2, volumes : 3) sont séparées par un trait fin */
 .ab-corps.ab-sous { border-right: 1.5px dashed #9a9a9a; }
@@ -30,11 +31,6 @@
 
 /* Le tableau sur lequel on travaille (nombre posé) */
 .ab-actif { outline: 4px solid #8b5cf6; outline-offset: 6px; border-radius: 4px; }
-
-/* Plusieurs abaques sur le même écran : lignes plus serrées pour que tout tienne */
-.ab-compact .ab-titre { font-size: min(3.4vw, 4.2vh); }
-.ab-compact .ab-symbole { height: 1.25em; }
-.ab-compact .ab-nom { height: 1.6em; }
 
 /* ---------- Lunette de conversion ---------- */
 .ab-lun { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; z-index: 5; }
@@ -77,3 +73,6 @@
 .ab-rare:not(.ab-masque) { color: #7a7a7a; }
 .ab-symbole.ab-rare { font-size: calc(var(--ab-fs) * 0.62); }
 .ab-nom.ab-rare { font-size: calc(var(--ab-fs-nom) * 0.8); }
+
+/* Écran étroit : les boutons de la barre du haut ne gardent que leur icône */
+@media (max-width: 1150px) { .ab-libelle { display: none; } }

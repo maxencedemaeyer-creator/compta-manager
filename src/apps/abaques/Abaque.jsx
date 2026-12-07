@@ -11,21 +11,21 @@ import './abaques.css'
 //  - etat      : le nombre posé { cases, virgule } ou null
 //  - onColonne : (colonne) => void, quand on touche une colonne visible
 //                (déplace la virgule du nombre posé)
-//  - hauteur   : hauteur de la ligne des chiffres (ex. '24vh')
+//  (l'abaque remplit toute la hauteur que lui laisse la page)
 //  - lunette   : { pos, depart } (colonnes) si la lunette de conversion est affichée, sinon null
 //  - onLunette : (index de colonne) => void · onAncrer : () => void (nouveau point de départ)
 // =============================================================
-export default function Abaque({ abaque, reglages, revele, onRevele, etat, onColonne, hauteur = '22vh', compact = false, lunette = null, onLunette, onAncrer, virgule = null, actif, onActif }) {
+export default function Abaque({ abaque, reglages, revele, onRevele, etat, onColonne, lunette = null, onLunette, onAncrer, virgule = null, actif, onActif }) {
   const colonnes = colonnesDe(abaque)
   const n = colonnes.length
   const total = n * abaque.sub
   const mode = reglages.couleurs
 
   const style = {
-    '--ab-fs': `min(${(40 / n).toFixed(2)}vw, ${compact ? 4.4 : 8}vh)`,
+    '--ab-fs': `min(${(22 / n).toFixed(2)}vw, 4vh)`, // symboles : lisibles mais compacts
+    '--ab-fs-chiffre': `min(${(54 / n).toFixed(2)}vw, 12vh)`, // chiffres écrits dans les cases
     '--ab-fs-nom': `max(10px, min(${(abaque.sub > 1 ? 1.25 : 1.5).toFixed(2)}vw, ${(15 / n).toFixed(2)}vw))`,
-    '--ab-corps-h': hauteur,
-    '--ab-lens': lunette ? (compact ? '5vh' : '11vh') : '0px',
+    '--ab-lens': lunette ? '8vh' : '0px',
   }
 
   // Une cellule d'en-tête est-elle lisible ? ('symboles' / 'noms')
@@ -44,7 +44,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
   const possedeEquiv = colonnes.some((c) => c.equiv)
 
   return (
-    <div className={`ab ${lunette ? 'ab-avec-lunette' : ''} ${compact ? 'ab-compact' : ''} ${actif ? 'ab-actif' : ''}`} style={style} onPointerDown={onActif}>
+    <div className={`ab ${lunette ? 'ab-avec-lunette' : ''} ${actif ? 'ab-actif' : ''}`} style={style} onPointerDown={onActif}>
       <table className="ab-table">
         <tbody>
           <tr>

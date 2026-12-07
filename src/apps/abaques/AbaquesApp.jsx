@@ -70,11 +70,11 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
       role="switch"
       aria-checked={actif}
       onClick={onClick}
-      className={`h-11 pl-3 pr-4 rounded-full border flex items-center gap-2 font-sans font-bold text-sm transition active:scale-95 ${
+      className={`h-11 pl-3 pr-3 rounded-full border flex items-center gap-2 font-sans font-bold text-sm transition active:scale-95 ${
         actif ? `${couleur} text-white shadow` : 'bg-white border-slate-300 text-slate-500'
       } ${classes}`}
     >
-      <Icone size={18} /> {libelle}
+      <Icone size={18} /> <span className="ab-libelle">{libelle}</span>
     </button>
   )
   const pastilleLunette = (classes) =>
@@ -84,7 +84,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
 
   // Les pastilles Masses / Longueurs / Capacités (onglet Grandeurs)
   const choixGrandeur = (classes) => (
-    <div className={`flex gap-2 font-sans ${classes}`} role="tablist" aria-label="Grandeur">
+    <div className={`shrink-0 flex gap-2 font-sans ${classes}`} role="tablist" aria-label="Grandeur">
       {page?.id === 'grandeurs' &&
         page.abaques.map((id) => {
           const a = ABAQUES[id]
@@ -151,19 +151,15 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
     return n && !n.erreur ? n : null
   }
 
-  // Les abaques sont collés en haut de l'écran et leurs colonnes descendent le plus bas possible
-  // (grandes cases vides pour écrire à la main) ; en présentation, la barre du haut n'est plus là.
-  const hauteur = `${(page.id === 'grandeurs' ? 39 : 43) + (presentation ? 7 : 0)}vh`
-
   return (
-    <div className="min-h-dvh bg-white text-slate-900 flex flex-col" style={{ fontFamily: "'Chewy', system-ui, sans-serif" }}>
+    <div className="h-dvh overflow-hidden bg-white text-slate-900 flex flex-col" style={{ fontFamily: "'Chewy', system-ui, sans-serif" }}>
       {!presentation && (
-        <header className="flex items-center gap-3 px-4 py-3 bg-white border-b border-slate-200">
+        <header className="shrink-0 flex items-center gap-3 px-4 py-3 bg-white border-b border-slate-200">
           <Link to={retour} aria-label="Retour à l’accueil" className="w-11 h-11 rounded-xl border border-slate-300 flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95">
             <ArrowLeft size={22} />
           </Link>
           <h1 className="text-3xl leading-none mr-3">Abaques</h1>
-          <nav className="flex gap-1.5 overflow-x-auto" aria-label="Abaques">
+          <nav className="flex gap-1.5 overflow-x-auto min-w-0" aria-label="Abaques">
             {PAGES.map((p) => (
               <Link
                 key={p.id}
@@ -187,10 +183,10 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
                 commandesOuvertes ? 'bg-violet-50 border-violet-300 text-violet-700' : 'border-slate-300 text-slate-600'
               }`}
             >
-              <SlidersHorizontal size={18} /> Réglages
+              <SlidersHorizontal size={18} /> <span className="ab-libelle">Réglages</span>
             </button>
             <button type="button" onClick={() => { setCommandesOuvertes(false); setPresentation(true) }} className="h-11 px-4 rounded-xl border border-slate-300 text-slate-600 flex items-center gap-2 font-sans font-bold text-sm active:scale-95">
-              <Presentation size={18} /> Présenter
+              <Presentation size={18} /> <span className="ab-libelle">Présenter</span>
             </button>
             <button type="button" onClick={basculerPleinEcran} aria-label={plein ? 'Quitter le plein écran' : 'Plein écran'} className="w-11 h-11 rounded-xl border border-slate-300 text-slate-600 flex items-center justify-center active:scale-95">
               {plein ? <Minimize size={18} /> : <Maximize size={18} />}
@@ -200,7 +196,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
       )}
 
       {!presentation && commandesOuvertes && (
-        <div className="font-sans">
+        <div className="font-sans max-h-[55dvh] overflow-auto shrink-0">
           <Commandes
             page={page}
             abaques={abaques}
@@ -219,7 +215,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
 
       {!presentation && page.id === 'grandeurs' && choixGrandeur('justify-center pt-3')}
 
-      <main className="flex-1 flex flex-col justify-start gap-[1.8vh] px-[1.6vw] py-[1.2vh]">
+      <main className="flex-1 min-h-0 flex flex-col gap-[1.2vh] px-[1.6vw] py-[1.2vh]">
         {abaques.map((abaque) => {
           const etat = etatDe(abaque)
           const colonnes = colonnesDe(abaque)
@@ -228,7 +224,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
           const depart = etat ? lireNombre(etat.cases, colonnes[lun.depart].derniereCase) : null
           const unite = (index) => (abaque.id === 'nombres' ? '' : colonnes[index].symbole)
           return (
-            <section key={abaque.id}>
+            <section key={abaque.id} className="flex-1 min-h-0 flex flex-col">
               <Abaque
                 abaque={abaque}
                 reglages={reglages}
@@ -240,13 +236,11 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
                 onLunette={(index) => deplacerVirgule(abaque, index)}
                 onAncrer={() => ancrerDepart(abaque)}
                 virgule={lun.pos}
-                hauteur={hauteur}
-                compact={abaques.length > 1}
                 actif={abaques.length > 1 && abaque.id === actif.id}
                 onActif={() => setActifId(abaque.id)}
               />
               {lecture && (
-                <p className="mt-[1.2vh] text-center text-[min(3vw,5.5vh)] leading-tight">
+                <p className="shrink-0 mt-[1.2vh] text-center text-[min(3vw,5.5vh)] leading-tight">
                   {depart.texte} <span className="text-slate-500">{unite(lun.depart)}</span>
                   {lun.pos !== lun.depart && (
                     <>
