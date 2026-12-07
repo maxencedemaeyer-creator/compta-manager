@@ -18,7 +18,7 @@ import './abaques.css'
 //  Props : `retour` = adresse du bouton de retour (par défaut l'accueil),
 //          `base`   = adresse de l'appli (les onglets y sont ajoutés).
 // =============================================================
-export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaques' }) {
+export default function AbaquesApp({ retour = '/maxence', base = '/abaques' }) {
   const { page: pageId } = useParams()
   const page = PAGES.find((p) => p.id === pageId)
   const { reglages, changer, reinitialiser } = useReglages()

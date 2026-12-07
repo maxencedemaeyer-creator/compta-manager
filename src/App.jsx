@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { usePin } from './context/PinContext.jsx'
 import PinLock from './components/PinLock.jsx'
 import Chargement from './components/Chargement.jsx'
@@ -197,6 +197,12 @@ function SansPin({ children }) {
   return children
 }
 
+// Abaques : ancienne adresse /maxence/abaques/... → adresse publique /abaques/...
+function VersAbaques() {
+  const { page } = useParams()
+  return <Navigate to={`/abaques/${page || 'nombres'}`} replace />
+}
+
 // Anciennes adresses (avant les profils) : /compta/velo → /maxence/compta/velo, etc.
 function VersMaxence() {
   const { pathname, search, hash } = useLocation()
@@ -309,8 +315,9 @@ export default function App() {
         <Route path="/maxence/atlas/monde" element={<Protege><AtlasMondeView /></Protege>} />
         <Route path="/maxence/atlas/europe" element={<Protege><AtlasEuropeView /></Protege>} />
 
-        {/* Application Abaques : nombres, grandeurs, surfaces, volumes (à projeter en classe) */}
-        <Route path="/maxence/abaques/:page?" element={<Protege><Suspense fallback={<Chargement />}><AbaquesApp /></Suspense></Protege>} />
+        {/* Application Abaques (publique, sans code) : nombres, grandeurs, surfaces, volumes, à projeter en classe */}
+        <Route path="/abaques/:page?" element={<Suspense fallback={<Chargement />}><AbaquesApp /></Suspense>} />
+        <Route path="/maxence/abaques/:page?" element={<VersAbaques />} />
 
         {/* Application Jeux (Game Center) */}
         <Route path="/maxence/jeux" element={<Protege><JeuxView /></Protege>} />

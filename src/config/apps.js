@@ -46,9 +46,9 @@ export const APPS = [
   },
   {
     id: 'abaques',
-    to: '/maxence/abaques/nombres',
+    to: '/abaques/nombres',
     nom: 'Abaques',
-    description: 'Nombres, grandeurs, surfaces, volumes : à projeter',
+    description: 'Nombres, grandeurs, surfaces, volumes (sans code)',
     icon: Ruler,
     couleur: 'from-rose-300 via-pink-400 to-sky-400',
   },
