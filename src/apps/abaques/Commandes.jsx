@@ -97,7 +97,6 @@ export default function Commandes({
         {abaques.some((a) => a.groupesVisibles) && (
           <Interrupteur actif={reglages.classes} onChange={(v) => changer({ classes: v })}>Classes</Interrupteur>
         )}
-        <Interrupteur actif={reglages.lunette} onChange={(v) => changer({ lunette: v })}>Lunette de conversion</Interrupteur>
         <Interrupteur actif={reglages.corps} onChange={(v) => changer({ corps: v })}>Cases</Interrupteur>
         {aDesEquiv && (
           <Interrupteur actif={reglages.equiv} onChange={(v) => changer({ equiv: v })}>Autres unités</Interrupteur>

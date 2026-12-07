@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Maximize, Minimize, Presentation, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowLeft, Maximize, Minimize, Presentation, Search, SlidersHorizontal, X } from 'lucide-react'
 import { ABAQUES, PAGES, colonneRef, colonnesDe, nombreDeCases } from './donnees.js'
 import { lireNombre, placerNombre } from './nombres.js'
 import { useReglages } from './reglages.js'
@@ -59,6 +59,21 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
     window.addEventListener('keydown', sortir)
     return () => window.removeEventListener('keydown', sortir)
   }, [presentation])
+
+  // Pastille « Lunette » : toujours à l'écran (dans la barre du haut, et en mode présentation)
+  const pastilleLunette = (classes) => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={reglages.lunette}
+      onClick={() => changer({ lunette: !reglages.lunette })}
+      className={`h-11 pl-3 pr-4 rounded-full border flex items-center gap-2 font-sans font-bold text-sm transition active:scale-95 ${
+        reglages.lunette ? 'bg-rose-500 border-rose-500 text-white shadow' : 'bg-white border-slate-300 text-slate-500'
+      } ${classes}`}
+    >
+      <Search size={18} /> Lunette
+    </button>
+  )
 
   if (!page) return <Navigate to={`${base}/nombres`} replace />
 
@@ -127,6 +142,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
             ))}
           </nav>
           <div className="ml-auto flex gap-2">
+            {pastilleLunette('')}
             <button
               type="button"
               onClick={() => setCommandesOuvertes((o) => !o)}
@@ -207,6 +223,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
         })}
       </main>
 
+      {presentation && pastilleLunette('fixed bottom-3 right-16 opacity-60 hover:opacity-100')}
       {presentation && (
         <button
           type="button"
