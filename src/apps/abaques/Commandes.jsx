@@ -83,13 +83,6 @@ export default function Commandes({
     onPoser(texte, unite)
   }
 
-  const basculerGrandeur = (id) => {
-    const present = reglages.grandeurs.includes(id)
-    if (present && reglages.grandeurs.length === 1) return // au moins un abaque
-    // On garde toujours l'ordre masses, longueurs, capacités
-    changer({ grandeurs: page.abaques.filter((g) => (g === id ? !present : reglages.grandeurs.includes(g))) })
-  }
-
   return (
     <div className="bg-white border-b border-slate-200 px-6 py-5 grid gap-x-10 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
       <Groupe titre="Afficher">
@@ -127,16 +120,6 @@ export default function Commandes({
           onChange={(v) => changer({ couleurs: v })}
         />
       </Groupe>
-
-      {page.id === 'grandeurs' && (
-        <Groupe titre="Grandeurs affichées">
-          {page.abaques.map((id) => (
-            <Interrupteur key={id} actif={reglages.grandeurs.includes(id)} onChange={() => basculerGrandeur(id)}>
-              {{ masses: 'Masses', longueurs: 'Longueurs', capacites: 'Capacités' }[id]}
-            </Interrupteur>
-          ))}
-        </Groupe>
-      )}
 
       <div className="md:col-span-2 xl:col-span-3 rounded-2xl bg-violet-50 border border-violet-100 p-4">
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-700 mb-2">Poser un nombre</p>

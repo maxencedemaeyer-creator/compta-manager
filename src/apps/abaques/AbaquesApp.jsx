@@ -32,9 +32,10 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
   // Les abaques visibles de l'écran (pour « Grandeurs » : ceux que le prof a gardés)
   const abaques = useMemo(() => {
     if (!page) return []
-    const ids = page.id === 'grandeurs' ? page.abaques.filter((id) => reglages.grandeurs.includes(id)) : page.abaques
+    // Grandeurs : un seul abaque à la fois (choisi par les pastilles), pour garder de grandes cases à écrire à la main
+    const ids = page.id === 'grandeurs' ? [page.abaques.includes(reglages.grandeur) ? reglages.grandeur : page.abaques[0]] : page.abaques
     return ids.map((id) => ABAQUES[id])
-  }, [page, reglages.grandeurs])
+  }, [page, reglages.grandeur])
 
   const actif = abaques.find((a) => a.id === actifId) || abaques[0]
 
@@ -73,6 +74,32 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
     >
       <Search size={18} /> Lunette
     </button>
+  )
+
+  // Les pastilles Masses / Longueurs / Capacités (onglet Grandeurs)
+  const choixGrandeur = (classes) => (
+    <div className={`flex gap-2 font-sans ${classes}`} role="tablist" aria-label="Grandeur">
+      {page?.id === 'grandeurs' &&
+        page.abaques.map((id) => {
+          const a = ABAQUES[id]
+          const choisi = a.id === abaques[0]?.id
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={choisi}
+              onClick={() => changer({ grandeur: id })}
+              style={choisi ? { background: a.couleur } : undefined}
+              className={`h-11 px-6 rounded-full border-2 text-lg font-bold transition active:scale-95 ${
+                choisi ? 'border-slate-700 text-slate-900' : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              {a.titre.replace('Les ', '').replace(/^./, (c) => c.toUpperCase())}
+            </button>
+          )
+        })}
+    </div>
   )
 
   if (!page) return <Navigate to={`${base}/nombres`} replace />
@@ -118,7 +145,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
     return n && !n.erreur ? n : null
   }
 
-  const hauteur = abaques.length > 1 ? '6.5vh' : abaques[0]?.sub > 1 ? '26vh' : '28vh'
+  const hauteur = page.id === 'grandeurs' ? '40vh' : abaques[0]?.sub > 1 ? '26vh' : '28vh'
 
   return (
     <div className="min-h-dvh bg-white text-slate-900 flex flex-col" style={{ fontFamily: "'Chewy', system-ui, sans-serif" }}>
@@ -181,6 +208,8 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
         </div>
       )}
 
+      {!presentation && page.id === 'grandeurs' && choixGrandeur('justify-center pt-3')}
+
       <main className="flex-1 flex flex-col justify-center gap-[1.8vh] px-[1.6vw] py-[1.2vh]">
         {abaques.map((abaque) => {
           const etat = etatDe(abaque)
@@ -223,6 +252,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
         })}
       </main>
 
+      {presentation && choixGrandeur('fixed bottom-3 left-3 opacity-60 hover:opacity-100')}
       {presentation && pastilleLunette('fixed bottom-3 right-16 opacity-60 hover:opacity-100')}
       {presentation && (
         <button

@@ -19,7 +19,7 @@ export const REGLAGES_PAR_DEFAUT = {
   lunette: true,
   corps: true,
   couleurs: 'feuille', // 'feuille' | 'arc' | 'aucune'
-  grandeurs: ['masses', 'longueurs', 'capacites'],
+  grandeur: 'masses', // l'abaque affiché dans l'onglet Grandeurs : 'masses' | 'longueurs' | 'capacites'
 }
 
 function lire() {
