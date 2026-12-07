@@ -145,7 +145,9 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
     return n && !n.erreur ? n : null
   }
 
-  const hauteur = page.id === 'grandeurs' ? '40vh' : abaques[0]?.sub > 1 ? '26vh' : '28vh'
+  // Les abaques sont collés en haut de l'écran et leurs colonnes descendent le plus bas possible
+  // (grandes cases vides pour écrire à la main) ; en présentation, la barre du haut n'est plus là.
+  const hauteur = `${(page.id === 'grandeurs' ? 39 : 43) + (presentation ? 7 : 0)}vh`
 
   return (
     <div className="min-h-dvh bg-white text-slate-900 flex flex-col" style={{ fontFamily: "'Chewy', system-ui, sans-serif" }}>
@@ -210,7 +212,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
 
       {!presentation && page.id === 'grandeurs' && choixGrandeur('justify-center pt-3')}
 
-      <main className="flex-1 flex flex-col justify-center gap-[1.8vh] px-[1.6vw] py-[1.2vh]">
+      <main className="flex-1 flex flex-col justify-start gap-[1.8vh] px-[1.6vw] py-[1.2vh]">
         {abaques.map((abaque) => {
           const etat = etatDe(abaque)
           const colonnes = colonnesDe(abaque)
