@@ -6,6 +6,7 @@
 //  surfaces, 3 pour les volumes).
 //
 //  - ref     : la colonne de l'unité de référence (g, m, l, m², m³, unités)
+//  - rare    : unité peu utilisée (gardée pour la culture générale) : affichée plus petite, en italique et grisée
 //  - equiv   : étiquettes sous-cases (autres unités : ha, a, ca, hl, dal…)
 //  - couleur : la couleur « feuille » (titre + unité de référence)
 //  - teinte  : couleur de départ de l'arc-en-ciel (degrés de 0 à 360)
@@ -64,7 +65,7 @@ export const ABAQUES = {
         colonnes: [
           col('t', 'tonne'),
           col('q', 'quintal'),
-          col('mag', 'myriagramme'),
+          col('mag', 'myriagramme', { rare: true }),
           col('kg', 'kilogramme'),
           col('hg', 'hectogramme'),
           col('dag', 'décagramme'),

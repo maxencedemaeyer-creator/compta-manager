@@ -71,3 +71,9 @@
 /* Pendant le voyage, la loupe roule : elle penche dans le sens de la marche et rebondit à chaque colonne */
 .ab-lun-roule .ab-verre { animation: ab-saut 0.32s ease-in-out infinite; }
 @keyframes ab-saut { 0%, 100% { margin-top: 0; } 50% { margin-top: -1.6vh; } }
+
+/* Unité rare (ex. myriagramme) : plus petite, en italique, grisée */
+.ab-rare { font-style: italic; }
+.ab-rare:not(.ab-masque) { color: #7a7a7a; }
+.ab-symbole.ab-rare { font-size: calc(var(--ab-fs) * 0.62); }
+.ab-nom.ab-rare { font-size: calc(var(--ab-fs-nom) * 0.8); }

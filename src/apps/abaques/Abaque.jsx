@@ -77,7 +77,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
               <th
                 key={c.id}
                 colSpan={abaque.sub}
-                className={`ab-symbole ${lisible('symboles', c) ? 'ab-clic' : 'ab-masque'}`}
+                className={`ab-symbole ${c.rare ? 'ab-rare' : ''} ${lisible('symboles', c) ? 'ab-clic' : 'ab-masque'}`}
                 style={fond(couleurColonne(abaque, c, mode))}
                 onClick={() => toucher('symboles', c)}
               >
@@ -91,7 +91,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
               <td
                 key={c.id}
                 colSpan={abaque.sub}
-                className={`ab-nom ${lisible('noms', c) ? 'ab-clic' : 'ab-masque'}`}
+                className={`ab-nom ${c.rare ? 'ab-rare' : ''} ${lisible('noms', c) ? 'ab-clic' : 'ab-masque'}`}
                 style={fond(couleurColonne(abaque, c, mode))}
                 onClick={() => toucher('noms', c)}
               >
