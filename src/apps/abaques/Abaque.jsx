@@ -154,7 +154,6 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
           onMove={onLunette}
           onAncrer={onAncrer}
           onVue={setVueLunette}
-          avecUnites={abaque.id !== 'nombres'}
         />
       )}
     </div>

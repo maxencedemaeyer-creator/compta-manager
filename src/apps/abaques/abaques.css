@@ -47,13 +47,6 @@
 .ab-glisse .ab-verre { cursor: grabbing; transform: translateX(-50%) scale(1.08); }
 .ab-verre:focus-visible { outline: 4px solid #8b5cf6; outline-offset: 3px; }
 .ab-verre-virgule { font-size: calc(var(--ab-lens) * 1.15); line-height: 1; color: #e11d48; transform: translateY(-0.12em); }
-.ab-lun-unite {
-  position: absolute; top: calc(var(--ab-lens) * 0.5 - 1.9vh); left: calc(var(--ab-lens) * 0.5 + 1.1vh);
-  background: #fff; border: 0.5vh solid #e11d48; border-radius: 999px; padding: 0 1.4vh; line-height: 1.5;
-  font-size: min(2.8vh, 2.2vw); color: #be123c; white-space: nowrap;
-}
-.ab-lun-unite-gauche { left: auto; right: calc(var(--ab-lens) * 0.5 + 1.1vh); }
-
 /* La flèche : orange vers la droite (× : le nombre grandit), bleue vers la gauche (÷ : le nombre rapetisse) */
 .ab-fleche {
   position: absolute; top: calc(var(--ab-lens) * 0.5 - 2.3vh); height: 4.6vh; display: flex; align-items: center; justify-content: center;

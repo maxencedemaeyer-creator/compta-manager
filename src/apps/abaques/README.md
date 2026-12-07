@@ -10,7 +10,7 @@ Police principale : Chewy.
 - Poser un nombre (ex. 2 345,67) dans une colonne, puis toucher une autre colonne : la virgule se déplace
   et le nombre est relu dans la nouvelle unité.
 - Lunette de conversion : une loupe plantée sur le trait de la virgule, qu'on fait glisser ou qu'on appelle en touchant
-  une colonne ; elle avance colonne par colonne et une flèche compte × 10, × 100… (orange) ou ÷ 10… (bleue).
+  une colonne ; elle avance colonne par colonne ; la colonne de l'unité est encadrée en rouge, une ligne rouge marque la place de la virgule et une flèche colorée montre le sens du voyage (orange vers la droite, bleue vers la gauche).
   Toucher la loupe en fait le nouveau point de départ.
 - Nombres : abréviations CMd DMd UMd | CMi DMi UMi | CM DM UM | C D U | d c m (Md milliard, Mi million, M millier).
 - Zone de travail (pastille « Zone ») : rectangle blanc déplaçable et redimensionnable (≈ 1/6 de l'écran) posé par-dessus

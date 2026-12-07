@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { grouperMilliers } from './nombres.js'
 
 // =============================================================
 //  LUNETTE DE CONVERSION
 //  Une loupe plantée sur le trait où se place la virgule. On la fait glisser
 //  (ou on touche une colonne) : une flèche colorée part de la colonne de départ
-//  et dit par combien le nombre est multiplié (flèche orange, vers la droite)
-//  ou divisé (flèche bleue, vers la gauche).
+//  et montre le sens du voyage : orange vers la droite (le nombre grandit),
+//  bleue vers la gauche (le nombre rapetisse). Aucun calcul n'est écrit.
 //
 //  - colonnes : les colonnes de l'abaque (voir donnees.js)
 //  - pos      : index de la colonne où se trouve la virgule (à sa droite)
@@ -16,7 +15,7 @@ import { grouperMilliers } from './nombres.js'
 // =============================================================
 const PAS_MS = 320 // durée d'un saut d'une colonne (voir aussi abaques.css : --ab-pas)
 
-export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, onVue, avecUnites = true }) {
+export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, onVue }) {
   const [glisse, setGlisse] = useState(false)
   const origine = useRef(null)
   const conteneur = useRef(null)
@@ -48,7 +47,6 @@ export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, 
 
   const x = (index) => ((colonnes[index].derniereCase + 1) / total) * 100
   const rangs = colonnes[vue].derniereCase - colonnes[depart].derniereCase // cases parcourues (+ = vers la droite)
-  const facteur = grouperMilliers(String(10 ** Math.abs(rangs)))
 
   const indexSous = (clientX) => {
     const r = conteneur.current.getBoundingClientRect()
@@ -79,8 +77,6 @@ export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, 
   }
 
   const versLaDroite = rangs > 0
-  // L'étiquette de l'unité se met du côté opposé à la flèche (pour ne pas cacher « × 100 »)
-  const aGauche = rangs === 0 ? x(vue) > 50 : rangs < 0
 
   return (
     <div ref={conteneur} className={`ab-lun ${glisse ? 'ab-lun-glisse' : ''} ${vue !== pos ? 'ab-lun-roule' : ''}`}>
@@ -89,9 +85,7 @@ export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, 
           <div
             className={`ab-fleche ${versLaDroite ? 'ab-fleche-droite' : 'ab-fleche-gauche'}`}
             style={{ left: `${Math.min(x(depart), x(vue))}%`, width: `${Math.abs(x(vue) - x(depart))}%` }}
-          >
-            <span>{versLaDroite ? '×' : '÷'}&nbsp;{facteur}</span>
-          </div>
+          />
           <span className="ab-depart" style={{ left: `${x(depart)}%` }} />
         </>
       )}
@@ -115,9 +109,6 @@ export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, 
         >
           <span className="ab-verre-virgule">,</span>
         </button>
-        {avecUnites && (
-          <span className={`ab-lun-unite ${aGauche ? 'ab-lun-unite-gauche' : ''}`}>{colonnes[vue].symbole}</span>
-        )}
       </div>
     </div>
   )
