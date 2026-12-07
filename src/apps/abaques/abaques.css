@@ -36,7 +36,7 @@
 .ab-lun { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; z-index: 5; }
 .ab-lunette { position: absolute; top: 0; bottom: 0; width: 0; transition: left 0.32s linear; }
 .ab-lunette.ab-glisse { transition: none; }
-.ab-manche { position: absolute; left: 0; top: calc(var(--ab-lens) - 0.4vh); bottom: 0; width: 0.7vh; transform: translateX(-50%); background: #e11d48; opacity: 0.55; border-radius: 0.35vh; }
+.ab-manche { position: absolute; left: 0; top: calc(var(--ab-lens) - 0.4vh); bottom: 0; width: 0.6vh; transform: translateX(-50%); background: #e11d48; border-radius: 0.35vh; }
 .ab-verre {
   position: absolute; left: 0; top: 0; width: var(--ab-lens); height: var(--ab-lens); transform: translateX(-50%);
   border-radius: 50%; border: 0.9vh solid #e11d48; padding: 0; pointer-events: auto; cursor: grab; touch-action: none;
@@ -76,3 +76,7 @@
 
 /* Écran étroit : les boutons de la barre du haut ne gardent que leur icône */
 @media (max-width: 1150px) { .ab-libelle { display: none; } }
+
+/* La colonne de l'unité où se trouve la lunette : cadre rouge autour du symbole et du nom (HM + hectomètre) */
+.ab-cadre-haut { box-shadow: inset 0.45vh 0 0 #e11d48, inset -0.45vh 0 0 #e11d48, inset 0 0.45vh 0 #e11d48; }
+.ab-cadre-bas { box-shadow: inset 0.45vh 0 0 #e11d48, inset -0.45vh 0 0 #e11d48, inset 0 -0.45vh 0 #e11d48; }

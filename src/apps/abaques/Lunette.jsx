@@ -11,11 +11,12 @@ import { grouperMilliers } from './nombres.js'
 //  - colonnes : les colonnes de l'abaque (voir donnees.js)
 //  - pos      : index de la colonne où se trouve la virgule (à sa droite)
 //  - depart   : index de la colonne de départ (le nombre y est écrit « tel quel »)
+//  - onVue    : (index) => void, appelé à chaque saut (la colonne cadrée suit la lunette)
 //  - onMove   : (index) => void · onAncrer : () => void (toucher la loupe = nouveau départ)
 // =============================================================
 const PAS_MS = 320 // durée d'un saut d'une colonne (voir aussi abaques.css : --ab-pas)
 
-export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, avecUnites = true }) {
+export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, onVue, avecUnites = true }) {
   const [glisse, setGlisse] = useState(false)
   const origine = useRef(null)
   const conteneur = useRef(null)
@@ -39,6 +40,11 @@ export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, 
     enRoute.current = true
     return () => clearTimeout(t)
   }, [vue, pos, glisse])
+
+  // Prévient l'abaque de la colonne où se trouve la lunette en ce moment (pour son cadre rouge)
+  useEffect(() => {
+    onVue?.(vue)
+  }, [vue]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const x = (index) => ((colonnes[index].derniereCase + 1) / total) * 100
   const rangs = colonnes[vue].derniereCase - colonnes[depart].derniereCase // cases parcourues (+ = vers la droite)

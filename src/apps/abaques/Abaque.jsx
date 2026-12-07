@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { colonnesDe, couleurColonne, couleurGroupe } from './donnees.js'
 import Lunette from './Lunette.jsx'
 import './abaques.css'
@@ -17,6 +18,9 @@ import './abaques.css'
 // =============================================================
 export default function Abaque({ abaque, reglages, revele, onRevele, etat, onColonne, lunette = null, onLunette, onAncrer, virgule = null, actif, onActif }) {
   const colonnes = colonnesDe(abaque)
+  // Colonne où se trouve la lunette en ce moment (suit son voyage) : son symbole et son nom sont encadrés en rouge
+  const [vueLunette, setVueLunette] = useState(null)
+  const cadre = lunette ? vueLunette ?? lunette.pos : null
   const n = colonnes.length
   const total = n * abaque.sub
   const mode = reglages.couleurs
@@ -77,7 +81,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
               <th
                 key={c.id}
                 colSpan={abaque.sub}
-                className={`ab-symbole ${c.rare ? 'ab-rare' : ''} ${lisible('symboles', c) ? 'ab-clic' : 'ab-masque'}`}
+                className={`ab-symbole ${cadre === c.index ? 'ab-cadre-haut' : ''} ${c.rare ? 'ab-rare' : ''} ${lisible('symboles', c) ? 'ab-clic' : 'ab-masque'}`}
                 style={fond(couleurColonne(abaque, c, mode))}
                 onClick={() => toucher('symboles', c)}
               >
@@ -91,7 +95,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
               <td
                 key={c.id}
                 colSpan={abaque.sub}
-                className={`ab-nom ${c.rare ? 'ab-rare' : ''} ${lisible('noms', c) ? 'ab-clic' : 'ab-masque'}`}
+                className={`ab-nom ${cadre === c.index ? 'ab-cadre-bas' : ''} ${c.rare ? 'ab-rare' : ''} ${lisible('noms', c) ? 'ab-clic' : 'ab-masque'}`}
                 style={fond(couleurColonne(abaque, c, mode))}
                 onClick={() => toucher('noms', c)}
               >
@@ -149,6 +153,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
           depart={lunette.depart}
           onMove={onLunette}
           onAncrer={onAncrer}
+          onVue={setVueLunette}
           avecUnites={abaque.id !== 'nombres'}
         />
       )}
