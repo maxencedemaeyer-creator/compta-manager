@@ -13,14 +13,16 @@
 
 const col = (symbole, nom, extra = {}) => ({ symbole, nom, ...extra })
 
-const CLASSE = (id, titre, couleur) => ({
+// Une classe de 3 colonnes : C, D, U suivis de l'abréviation de la classe
+// (Md milliard, Mi million, M millier) → CMd DMd UMd, CMi DMi UMi, CM DM UM, puis C D U
+const CLASSE = (id, titre, couleur, suffixe = '') => ({
   id,
   titre,
   couleur,
   colonnes: [
-    col('C', 'centaines'),
-    col('D', 'dizaines'),
-    col('U', 'unités'),
+    col(`C${suffixe}`, 'centaines'),
+    col(`D${suffixe}`, 'dizaines'),
+    col(`U${suffixe}`, 'unités'),
   ],
 })
 
@@ -34,8 +36,9 @@ export const ABAQUES = {
     teinte: 210,
     groupesVisibles: true,
     groupes: [
-      CLASSE('millions', 'Classe des millions', '#cfe6fb'),
-      CLASSE('mille', 'Classe des mille', '#d6f1cf'),
+      CLASSE('milliards', 'Classe des milliards', '#fcd9e4', 'Md'),
+      CLASSE('millions', 'Classe des millions', '#cfe6fb', 'Mi'),
+      CLASSE('milliers', 'Classe des milliers', '#d6f1cf', 'M'),
       {
         ...CLASSE('unites', 'Classe des unités', '#fde6c4'),
         colonnes: [col('C', 'centaines'), col('D', 'dizaines'), col('U', 'unités', { ref: true })],

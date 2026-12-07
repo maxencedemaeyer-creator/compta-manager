@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Maximize, Minimize, Presentation, SlidersHorizontal, X } from 'lucide-react'
-import { ABAQUES, PAGES, colonnesDe, nombreDeCases } from './donnees.js'
+import { ABAQUES, PAGES, colonneRef, colonnesDe, nombreDeCases } from './donnees.js'
 import { lireNombre, placerNombre } from './nombres.js'
 import { useReglages } from './reglages.js'
 import Abaque from './Abaque.jsx'
@@ -23,6 +23,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
   const { reglages, changer, reinitialiser } = useReglages()
   const [revele, setRevele] = useState(() => new Set())
   const [nombres, setNombres] = useState({}) // par abaque : le nombre posé
+  const [lunettes, setLunettes] = useState({}) // par abaque : { pos, depart } (colonnes)
   const [actifId, setActifId] = useState(null)
   const [commandesOuvertes, setCommandesOuvertes] = useState(false)
   const [presentation, setPresentation] = useState(false)
@@ -41,6 +42,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
   useEffect(() => {
     setRevele(new Set())
     setNombres({})
+    setLunettes({})
     setActifId(null)
   }, [pageId])
 
@@ -79,14 +81,21 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
     setNombres((n) => ({
       ...n,
       [actif.id]: resultat.erreur
-        ? { ...resultat, cases: [], virgule: null, version: Date.now() }
-        : { ...resultat, virgule: uniteIndex, depart: uniteIndex, version: Date.now() },
+        ? { ...resultat, cases: [], version: Date.now() }
+        : { ...resultat, version: Date.now() },
     }))
+    if (!resultat.erreur) setLunettes((l) => ({ ...l, [actif.id]: { pos: uniteIndex, depart: uniteIndex } }))
   }
   const effacer = () => setNombres((n) => ({ ...n, [actif.id]: undefined }))
-  const deplacerVirgule = (abaque, colonne) => {
-    setNombres((n) => (n[abaque.id] ? { ...n, [abaque.id]: { ...n[abaque.id], virgule: colonne.index } } : n))
+  // La lunette (et donc la virgule) : position actuelle et colonne de départ
+  const lunetteDe = (abaque) => lunettes[abaque.id] || { pos: colonneRef(abaque).index, depart: colonneRef(abaque).index }
+  const deplacerVirgule = (abaque, index) => {
+    setLunettes((l) => ({ ...l, [abaque.id]: { ...lunetteDe(abaque), pos: index } }))
     setActifId(abaque.id)
+  }
+  const ancrerDepart = (abaque) => {
+    const { pos } = lunetteDe(abaque)
+    setLunettes((l) => ({ ...l, [abaque.id]: { pos, depart: pos } }))
   }
 
   const etatDe = (abaque) => {
@@ -94,7 +103,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
     return n && !n.erreur ? n : null
   }
 
-  const hauteur = abaques.length > 1 ? '11vh' : abaques[0]?.sub > 1 ? '26vh' : '28vh'
+  const hauteur = abaques.length > 1 ? '6.5vh' : abaques[0]?.sub > 1 ? '26vh' : '28vh'
 
   return (
     <div className="min-h-dvh bg-white text-slate-900 flex flex-col" style={{ fontFamily: "'Chewy', system-ui, sans-serif" }}>
@@ -156,12 +165,13 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
         </div>
       )}
 
-      <main className="flex-1 flex flex-col justify-center gap-[3.5vh] px-[1.6vw] py-[2.5vh]">
+      <main className="flex-1 flex flex-col justify-center gap-[1.8vh] px-[1.6vw] py-[1.2vh]">
         {abaques.map((abaque) => {
           const etat = etatDe(abaque)
           const colonnes = colonnesDe(abaque)
-          const lecture = etat ? lireNombre(etat.cases, colonnes[etat.virgule].derniereCase) : null
-          const depart = etat ? lireNombre(etat.cases, colonnes[etat.depart].derniereCase) : null
+          const lun = lunetteDe(abaque)
+          const lecture = etat ? lireNombre(etat.cases, colonnes[lun.pos].derniereCase) : null
+          const depart = etat ? lireNombre(etat.cases, colonnes[lun.depart].derniereCase) : null
           const unite = (index) => (abaque.id === 'nombres' ? '' : colonnes[index].symbole)
           return (
             <section key={abaque.id}>
@@ -171,7 +181,11 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
                 revele={revele}
                 onRevele={revelerCellule}
                 etat={etat}
-                onColonne={(c) => deplacerVirgule(abaque, c)}
+                onColonne={(c) => deplacerVirgule(abaque, c.index)}
+                lunette={reglages.lunette ? lun : null}
+                onLunette={(index) => deplacerVirgule(abaque, index)}
+                onAncrer={() => ancrerDepart(abaque)}
+                virgule={lun.pos}
                 hauteur={hauteur}
                 compact={abaques.length > 1}
                 actif={abaques.length > 1 && abaque.id === actif.id}
@@ -179,11 +193,11 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
               />
               {lecture && (
                 <p className="mt-[1.2vh] text-center text-[min(3vw,5.5vh)] leading-tight">
-                  {depart.texte} <span className="text-slate-500">{unite(etat.depart)}</span>
-                  {etat.virgule !== etat.depart && (
+                  {depart.texte} <span className="text-slate-500">{unite(lun.depart)}</span>
+                  {lun.pos !== lun.depart && (
                     <>
                       <span className="mx-[1vw] text-rose-600">=</span>
-                      {lecture.texte} <span className="text-slate-500">{unite(etat.virgule)}</span>
+                      {lecture.texte} <span className="text-slate-500">{unite(lun.pos)}</span>
                     </>
                   )}
                 </p>

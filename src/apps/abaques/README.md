@@ -9,11 +9,15 @@ Police principale : Chewy.
 - Couleurs : comme la feuille, toutes les colonnes, ou sans.
 - Poser un nombre (ex. 2 345,67) dans une colonne, puis toucher une autre colonne : la virgule se déplace
   et le nombre est relu dans la nouvelle unité.
+- Lunette de conversion : une loupe plantée sur le trait de la virgule, qu'on fait glisser ou qu'on appelle en touchant
+  une colonne ; elle avance colonne par colonne et une flèche compte × 10, × 100… (orange) ou ÷ 10… (bleue).
+  Toucher la loupe en fait le nouveau point de départ.
+- Nombres : abréviations CMd DMd UMd | CMi DMi UMi | CM DM UM | C D U | d c m (Md milliard, Mi million, M millier).
 - Mode « Présenter » (aucun bouton), plein écran. Réglages retenus dans le navigateur (localStorage).
 
 ## Contenu du dossier
 - `AbaquesApp.jsx` : page (onglets, état, présentation)
-- `Abaque.jsx` : le tableau · `Commandes.jsx` : panneau de réglages
+- `Abaque.jsx` : le tableau · `Commandes.jsx` : panneau de réglages · `Lunette.jsx` : la lunette
 - `donnees.js` : description des abaques (colonnes, unités, couleurs) · `nombres.js` : placement et lecture des chiffres
 - `reglages.js` : réglages persistants · `abaques.css` : style du tableau · `__tests__/`
 

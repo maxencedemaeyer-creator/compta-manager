@@ -97,6 +97,7 @@ export default function Commandes({
         {abaques.some((a) => a.groupesVisibles) && (
           <Interrupteur actif={reglages.classes} onChange={(v) => changer({ classes: v })}>Classes</Interrupteur>
         )}
+        <Interrupteur actif={reglages.lunette} onChange={(v) => changer({ lunette: v })}>Lunette de conversion</Interrupteur>
         <Interrupteur actif={reglages.corps} onChange={(v) => changer({ corps: v })}>Cases</Interrupteur>
         {aDesEquiv && (
           <Interrupteur actif={reglages.equiv} onChange={(v) => changer({ equiv: v })}>Autres unités</Interrupteur>
@@ -181,7 +182,7 @@ export default function Commandes({
         </form>
         {etat?.erreur && <p className="mt-2 text-sm font-bold text-rose-600">Ce n’est pas un nombre : écris par exemple 2345,67</p>}
         {etat?.depasse && !etat.erreur && <p className="mt-2 text-sm font-bold text-amber-700">Certains chiffres ne tiennent pas dans l’abaque.</p>}
-        <p className="mt-2 text-xs text-slate-500">Une fois le nombre posé, touche une colonne : la virgule s’y déplace et le nombre se relit dans la nouvelle unité.</p>
+        <p className="mt-2 text-xs text-slate-500">Fais glisser la lunette (ou touche une colonne) : la virgule s’y déplace et le nombre se relit dans la nouvelle unité. Toucher la lunette en fait le nouveau point de départ.</p>
       </div>
 
       <div className="md:col-span-2 xl:col-span-3 -mt-2">

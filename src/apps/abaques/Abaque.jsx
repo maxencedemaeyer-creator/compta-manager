@@ -1,4 +1,5 @@
 import { colonnesDe, couleurColonne, couleurGroupe } from './donnees.js'
+import Lunette from './Lunette.jsx'
 import './abaques.css'
 
 // =============================================================
@@ -11,8 +12,10 @@ import './abaques.css'
 //  - onColonne : (colonne) => void, quand on touche une colonne visible
 //                (déplace la virgule du nombre posé)
 //  - hauteur   : hauteur de la ligne des chiffres (ex. '24vh')
+//  - lunette   : { pos, depart } (colonnes) si la lunette de conversion est affichée, sinon null
+//  - onLunette : (index de colonne) => void · onAncrer : () => void (nouveau point de départ)
 // =============================================================
-export default function Abaque({ abaque, reglages, revele, onRevele, etat, onColonne, hauteur = '22vh', compact = false, actif, onActif }) {
+export default function Abaque({ abaque, reglages, revele, onRevele, etat, onColonne, hauteur = '22vh', compact = false, lunette = null, onLunette, onAncrer, virgule = null, actif, onActif }) {
   const colonnes = colonnesDe(abaque)
   const n = colonnes.length
   const total = n * abaque.sub
@@ -22,6 +25,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
     '--ab-fs': `min(${(40 / n).toFixed(2)}vw, ${compact ? 4.4 : 8}vh)`,
     '--ab-fs-nom': `max(10px, min(${(abaque.sub > 1 ? 1.25 : 1.5).toFixed(2)}vw, ${(15 / n).toFixed(2)}vw))`,
     '--ab-corps-h': hauteur,
+    '--ab-lens': lunette ? (compact ? '5vh' : '11vh') : '0px',
   }
 
   // Une cellule d'en-tête est-elle lisible ? ('symboles' / 'noms')
@@ -40,7 +44,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
   const possedeEquiv = colonnes.some((c) => c.equiv)
 
   return (
-    <div className={`ab ${compact ? 'ab-compact' : ''} ${actif ? 'ab-actif' : ''}`} style={style} onPointerDown={onActif}>
+    <div className={`ab ${lunette ? 'ab-avec-lunette' : ''} ${compact ? 'ab-compact' : ''} ${actif ? 'ab-actif' : ''}`} style={style} onPointerDown={onActif}>
       <table className="ab-table">
         <tbody>
           <tr>
@@ -115,13 +119,13 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
                   const k = c.premiereCase + s
                   const dernier = s === abaque.sub - 1
                   const chiffre = etat?.cases?.[k]
-                  const virgule = etat && etat.virgule === c.index && dernier
+                  const aVirgule = !lunette && etat && virgule === c.index && dernier
                   return (
                     <td
                       key={`${c.id}-${s}`}
-                      className={`ab-corps ${dernier ? '' : 'ab-sous'} ${virgule ? 'ab-virgule' : ''} ${etat ? 'ab-clic' : ''}`}
+                      className={`ab-corps ${dernier ? '' : 'ab-sous'} ${aVirgule ? 'ab-virgule' : ''} ${etat || lunette ? 'ab-clic' : ''}`}
                       style={fondCorps(couleurColonne(abaque, c, mode))}
-                      onClick={() => etat && onColonne?.(c)}
+                      onClick={() => (etat || lunette) && onColonne?.(c)}
                     >
                       {chiffre !== null && chiffre !== undefined && (
                         <span key={`${etat.version}-${chiffre}`} className="ab-chiffre">
@@ -136,6 +140,18 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
           )}
         </tbody>
       </table>
+
+      {lunette && (
+        <Lunette
+          colonnes={colonnes}
+          sub={abaque.sub}
+          pos={lunette.pos}
+          depart={lunette.depart}
+          onMove={onLunette}
+          onAncrer={onAncrer}
+          avecUnites={abaque.id !== 'nombres'}
+        />
+      )}
     </div>
   )
 }

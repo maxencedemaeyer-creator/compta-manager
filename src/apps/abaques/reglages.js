@@ -16,6 +16,7 @@ export const REGLAGES_PAR_DEFAUT = {
   symboles: 'tout',
   noms: 'tout',
   equiv: false,
+  lunette: true,
   corps: true,
   couleurs: 'feuille', // 'feuille' | 'arc' | 'aucune'
   grandeurs: ['masses', 'longueurs', 'capacites'],

@@ -53,7 +53,7 @@ describe('placerNombre / lireNombre', () => {
 
 describe('abaques', () => {
   it('ont le bon nombre de cases', () => {
-    expect(nombreDeCases(ABAQUES.nombres)).toBe(12)
+    expect(nombreDeCases(ABAQUES.nombres)).toBe(15)
     expect(nombreDeCases(ABAQUES.masses)).toBe(10)
     expect(nombreDeCases(ABAQUES.surfaces)).toBe(14)
     expect(nombreDeCases(ABAQUES.volumes)).toBe(21)
@@ -66,6 +66,11 @@ describe('abaques', () => {
     expect(colonneRef(ABAQUES.surfaces).symbole).toBe('m²')
     expect(colonneRef(ABAQUES.volumes).symbole).toBe('m³')
     expect(colonneRef(ABAQUES.nombres).nom).toBe('unités')
+  })
+  it('abrègent les classes des nombres (Md, Mi, M)', () => {
+    const symboles = colonnesDe(ABAQUES.nombres).map((c) => c.symbole)
+    expect(symboles.slice(0, 9)).toEqual(['CMd', 'DMd', 'UMd', 'CMi', 'DMi', 'UMi', 'CM', 'DM', 'UM'])
+    expect(symboles.slice(9)).toEqual(['C', 'D', 'U', 'd', 'c', 'm'])
   })
   it('numérotent les cases sans trou', () => {
     const cols = colonnesDe(ABAQUES.volumes)
