@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Maximize, Minimize, Presentation, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowLeft, Maximize, Minimize, Pencil, Presentation, Search, SlidersHorizontal, X } from 'lucide-react'
 import { ABAQUES, PAGES, colonneRef, colonnesDe, nombreDeCases } from './donnees.js'
 import { lireNombre, placerNombre } from './nombres.js'
 import { useReglages } from './reglages.js'
 import Abaque from './Abaque.jsx'
 import Commandes from './Commandes.jsx'
+import ZoneTravail from './ZoneTravail.jsx'
 import '@fontsource/chewy/latin-400.css'
 import './abaques.css'
 
@@ -28,6 +29,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
   const [commandesOuvertes, setCommandesOuvertes] = useState(false)
   const [presentation, setPresentation] = useState(false)
   const [plein, setPlein] = useState(false)
+  const [zoneOuverte, setZoneOuverte] = useState(false)
 
   // Les abaques visibles de l'écran (pour « Grandeurs » : ceux que le prof a gardés)
   const abaques = useMemo(() => {
@@ -61,20 +63,24 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
     return () => window.removeEventListener('keydown', sortir)
   }, [presentation])
 
-  // Pastille « Lunette » : toujours à l'écran (dans la barre du haut, et en mode présentation)
-  const pastilleLunette = (classes) => (
+  // Pastilles « Lunette » et « Zone » : toujours à l'écran (barre du haut, et en mode présentation)
+  const pastille = (Icone, libelle, actif, couleur, onClick, classes) => (
     <button
       type="button"
       role="switch"
-      aria-checked={reglages.lunette}
-      onClick={() => changer({ lunette: !reglages.lunette })}
+      aria-checked={actif}
+      onClick={onClick}
       className={`h-11 pl-3 pr-4 rounded-full border flex items-center gap-2 font-sans font-bold text-sm transition active:scale-95 ${
-        reglages.lunette ? 'bg-rose-500 border-rose-500 text-white shadow' : 'bg-white border-slate-300 text-slate-500'
+        actif ? `${couleur} text-white shadow` : 'bg-white border-slate-300 text-slate-500'
       } ${classes}`}
     >
-      <Search size={18} /> Lunette
+      <Icone size={18} /> {libelle}
     </button>
   )
+  const pastilleLunette = (classes) =>
+    pastille(Search, 'Lunette', reglages.lunette, 'bg-rose-500 border-rose-500', () => changer({ lunette: !reglages.lunette }), classes)
+  const pastilleZone = (classes) =>
+    pastille(Pencil, 'Zone', zoneOuverte, 'bg-sky-600 border-sky-600', () => setZoneOuverte((o) => !o), classes)
 
   // Les pastilles Masses / Longueurs / Capacités (onglet Grandeurs)
   const choixGrandeur = (classes) => (
@@ -171,6 +177,7 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
             ))}
           </nav>
           <div className="ml-auto flex gap-2">
+            {pastilleZone('')}
             {pastilleLunette('')}
             <button
               type="button"
@@ -256,6 +263,10 @@ export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaqu
 
       {presentation && choixGrandeur('fixed bottom-3 left-3 opacity-60 hover:opacity-100')}
       {presentation && pastilleLunette('fixed bottom-3 right-16 opacity-60 hover:opacity-100')}
+      {presentation && pastilleZone('fixed bottom-3 right-[10.5rem] opacity-60 hover:opacity-100')}
+
+      {/* Reste montée même fermée : les notes écrites ne sont pas perdues */}
+      <ZoneTravail ouverte={zoneOuverte} onFermer={() => setZoneOuverte(false)} />
       {presentation && (
         <button
           type="button"

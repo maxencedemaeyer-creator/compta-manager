@@ -13,11 +13,13 @@ Police principale : Chewy.
   une colonne ; elle avance colonne par colonne et une flèche compte × 10, × 100… (orange) ou ÷ 10… (bleue).
   Toucher la loupe en fait le nouveau point de départ.
 - Nombres : abréviations CMd DMd UMd | CMi DMi UMi | CM DM UM | C D U | d c m (Md milliard, Mi million, M millier).
+- Zone de travail (pastille « Zone ») : rectangle blanc déplaçable et redimensionnable (≈ 1/6 de l'écran) posé par-dessus
+  l'abaque, pour écrire à la main (noir / rouge / bleu, gomme, tout effacer). Les notes restent quand on la ferme.
 - Mode « Présenter » (aucun bouton), plein écran. Réglages retenus dans le navigateur (localStorage).
 
 ## Contenu du dossier
 - `AbaquesApp.jsx` : page (onglets, état, présentation)
-- `Abaque.jsx` : le tableau · `Commandes.jsx` : panneau de réglages · `Lunette.jsx` : la lunette
+- `Abaque.jsx` : le tableau · `Commandes.jsx` : panneau de réglages · `Lunette.jsx` : la lunette · `ZoneTravail.jsx` : la zone de notes
 - `donnees.js` : description des abaques (colonnes, unités, couleurs) · `nombres.js` : placement et lecture des chiffres
 - `reglages.js` : réglages persistants · `abaques.css` : style du tableau · `__tests__/`
 
