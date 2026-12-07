@@ -1,4 +1,4 @@
-import { Activity, ChefHat, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, ChefHat, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Ruler, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -43,6 +43,14 @@ export const APPS = [
     description: 'Bibliothèque de cartes de géographie, à projeter',
     icon: CarteIcone,
     couleur: 'from-sky-400 via-cyan-500 to-emerald-500',
+  },
+  {
+    id: 'abaques',
+    to: '/maxence/abaques/nombres',
+    nom: 'Abaques',
+    description: 'Nombres, grandeurs, surfaces, volumes : à projeter',
+    icon: Ruler,
+    couleur: 'from-rose-300 via-pink-400 to-sky-400',
   },
   {
     id: 'jeux',

@@ -26,6 +26,7 @@ import RequetesView from './views/RequetesView.jsx'
 import TodoView from './views/todo/TodoView.jsx'
 const MaisonView = lazy(() => import('./views/maison/MaisonView.jsx'))
 const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
+const AbaquesApp = lazy(() => import('./apps/abaques/AbaquesApp.jsx'))
 import AtlasView from './views/atlas/AtlasView.jsx'
 import AtlasBelgiqueView from './views/atlas/AtlasBelgiqueView.jsx'
 import AtlasMondeView from './views/atlas/AtlasMondeView.jsx'
@@ -307,6 +308,9 @@ export default function App() {
         <Route path="/maxence/atlas/belgique" element={<Protege><AtlasBelgiqueView /></Protege>} />
         <Route path="/maxence/atlas/monde" element={<Protege><AtlasMondeView /></Protege>} />
         <Route path="/maxence/atlas/europe" element={<Protege><AtlasEuropeView /></Protege>} />
+
+        {/* Application Abaques : nombres, grandeurs, surfaces, volumes (à projeter en classe) */}
+        <Route path="/maxence/abaques/:page?" element={<Protege><Suspense fallback={<Chargement />}><AbaquesApp /></Suspense></Protege>} />
 
         {/* Application Jeux (Game Center) */}
         <Route path="/maxence/jeux" element={<Protege><JeuxView /></Protege>} />

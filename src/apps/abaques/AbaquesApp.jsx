@@ -1,0 +1,208 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Maximize, Minimize, Presentation, SlidersHorizontal, X } from 'lucide-react'
+import { ABAQUES, PAGES, colonnesDe, nombreDeCases } from './donnees.js'
+import { lireNombre, placerNombre } from './nombres.js'
+import { useReglages } from './reglages.js'
+import Abaque from './Abaque.jsx'
+import Commandes from './Commandes.jsx'
+import '@fontsource/chewy/latin-400.css'
+import './abaques.css'
+
+// =============================================================
+//  ABAQUES : l'application (nombres, grandeurs, surfaces, volumes)
+//  Pensée pour la projection en classe : tableau en grand, commandes
+//  repliables, mode « présentation » sans aucun bouton.
+//
+//  Props : `retour` = adresse du bouton de retour (par défaut l'accueil),
+//          `base`   = adresse de l'appli (les onglets y sont ajoutés).
+// =============================================================
+export default function AbaquesApp({ retour = '/maxence', base = '/maxence/abaques' }) {
+  const { page: pageId } = useParams()
+  const page = PAGES.find((p) => p.id === pageId)
+  const { reglages, changer, reinitialiser } = useReglages()
+  const [revele, setRevele] = useState(() => new Set())
+  const [nombres, setNombres] = useState({}) // par abaque : le nombre posé
+  const [actifId, setActifId] = useState(null)
+  const [commandesOuvertes, setCommandesOuvertes] = useState(false)
+  const [presentation, setPresentation] = useState(false)
+  const [plein, setPlein] = useState(false)
+
+  // Les abaques visibles de l'écran (pour « Grandeurs » : ceux que le prof a gardés)
+  const abaques = useMemo(() => {
+    if (!page) return []
+    const ids = page.id === 'grandeurs' ? page.abaques.filter((id) => reglages.grandeurs.includes(id)) : page.abaques
+    return ids.map((id) => ABAQUES[id])
+  }, [page, reglages.grandeurs])
+
+  const actif = abaques.find((a) => a.id === actifId) || abaques[0]
+
+  // Changer d'écran : on repart de zéro (cellules révélées, nombres posés)
+  useEffect(() => {
+    setRevele(new Set())
+    setNombres({})
+    setActifId(null)
+  }, [pageId])
+
+  useEffect(() => {
+    const suivre = () => setPlein(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', suivre)
+    return () => document.removeEventListener('fullscreenchange', suivre)
+  }, [])
+
+  // Échap quitte aussi le mode présentation
+  useEffect(() => {
+    if (!presentation) return undefined
+    const sortir = (e) => e.key === 'Escape' && setPresentation(false)
+    window.addEventListener('keydown', sortir)
+    return () => window.removeEventListener('keydown', sortir)
+  }, [presentation])
+
+  if (!page) return <Navigate to={`${base}/nombres`} replace />
+
+  const basculerPleinEcran = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.()
+    else document.documentElement.requestFullscreen?.()
+  }
+
+  const revelerCellule = (cle) => setRevele((r) => new Set(r).add(cle))
+  const toutCacher = () => setRevele(new Set())
+  const changerReglage = (morceau) => {
+    if ('symboles' in morceau || 'noms' in morceau) setRevele(new Set())
+    changer(morceau)
+  }
+
+  // ----- Nombre posé dans l'abaque actif -----
+  const poser = (texte, uniteIndex) => {
+    const colonne = colonnesDe(actif)[uniteIndex]
+    const resultat = placerNombre(texte, colonne.derniereCase, nombreDeCases(actif))
+    setNombres((n) => ({
+      ...n,
+      [actif.id]: resultat.erreur
+        ? { ...resultat, cases: [], virgule: null, version: Date.now() }
+        : { ...resultat, virgule: uniteIndex, depart: uniteIndex, version: Date.now() },
+    }))
+  }
+  const effacer = () => setNombres((n) => ({ ...n, [actif.id]: undefined }))
+  const deplacerVirgule = (abaque, colonne) => {
+    setNombres((n) => (n[abaque.id] ? { ...n, [abaque.id]: { ...n[abaque.id], virgule: colonne.index } } : n))
+    setActifId(abaque.id)
+  }
+
+  const etatDe = (abaque) => {
+    const n = nombres[abaque.id]
+    return n && !n.erreur ? n : null
+  }
+
+  const hauteur = abaques.length > 1 ? '11vh' : abaques[0]?.sub > 1 ? '26vh' : '28vh'
+
+  return (
+    <div className="min-h-dvh bg-white text-slate-900 flex flex-col" style={{ fontFamily: "'Chewy', system-ui, sans-serif" }}>
+      {!presentation && (
+        <header className="flex items-center gap-3 px-4 py-3 bg-white border-b border-slate-200">
+          <Link to={retour} aria-label="Retour à l’accueil" className="w-11 h-11 rounded-xl border border-slate-300 flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95">
+            <ArrowLeft size={22} />
+          </Link>
+          <h1 className="text-3xl leading-none mr-3">Abaques</h1>
+          <nav className="flex gap-1.5 overflow-x-auto" aria-label="Abaques">
+            {PAGES.map((p) => (
+              <Link
+                key={p.id}
+                to={`${base}/${p.id}`}
+                className={`h-11 px-5 rounded-full flex items-center text-xl whitespace-nowrap transition active:scale-95 ${
+                  p.id === page.id ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {p.nom}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex gap-2">
+            <button
+              type="button"
+              onClick={() => setCommandesOuvertes((o) => !o)}
+              aria-expanded={commandesOuvertes}
+              className={`h-11 px-4 rounded-xl border flex items-center gap-2 font-sans font-bold text-sm active:scale-95 ${
+                commandesOuvertes ? 'bg-violet-50 border-violet-300 text-violet-700' : 'border-slate-300 text-slate-600'
+              }`}
+            >
+              <SlidersHorizontal size={18} /> Réglages
+            </button>
+            <button type="button" onClick={() => { setCommandesOuvertes(false); setPresentation(true) }} className="h-11 px-4 rounded-xl border border-slate-300 text-slate-600 flex items-center gap-2 font-sans font-bold text-sm active:scale-95">
+              <Presentation size={18} /> Présenter
+            </button>
+            <button type="button" onClick={basculerPleinEcran} aria-label={plein ? 'Quitter le plein écran' : 'Plein écran'} className="w-11 h-11 rounded-xl border border-slate-300 text-slate-600 flex items-center justify-center active:scale-95">
+              {plein ? <Minimize size={18} /> : <Maximize size={18} />}
+            </button>
+          </div>
+        </header>
+      )}
+
+      {!presentation && commandesOuvertes && (
+        <div className="font-sans">
+          <Commandes
+            page={page}
+            abaques={abaques}
+            reglages={reglages}
+            changer={changerReglage}
+            reinitialiser={reinitialiser}
+            actif={actif}
+            onActif={setActifId}
+            etat={nombres[actif.id]}
+            onPoser={poser}
+            onEffacer={effacer}
+            onToutCacher={toutCacher}
+          />
+        </div>
+      )}
+
+      <main className="flex-1 flex flex-col justify-center gap-[3.5vh] px-[1.6vw] py-[2.5vh]">
+        {abaques.map((abaque) => {
+          const etat = etatDe(abaque)
+          const colonnes = colonnesDe(abaque)
+          const lecture = etat ? lireNombre(etat.cases, colonnes[etat.virgule].derniereCase) : null
+          const depart = etat ? lireNombre(etat.cases, colonnes[etat.depart].derniereCase) : null
+          const unite = (index) => (abaque.id === 'nombres' ? '' : colonnes[index].symbole)
+          return (
+            <section key={abaque.id}>
+              <Abaque
+                abaque={abaque}
+                reglages={reglages}
+                revele={revele}
+                onRevele={revelerCellule}
+                etat={etat}
+                onColonne={(c) => deplacerVirgule(abaque, c)}
+                hauteur={hauteur}
+                compact={abaques.length > 1}
+                actif={abaques.length > 1 && abaque.id === actif.id}
+                onActif={() => setActifId(abaque.id)}
+              />
+              {lecture && (
+                <p className="mt-[1.2vh] text-center text-[min(3vw,5.5vh)] leading-tight">
+                  {depart.texte} <span className="text-slate-500">{unite(etat.depart)}</span>
+                  {etat.virgule !== etat.depart && (
+                    <>
+                      <span className="mx-[1vw] text-rose-600">=</span>
+                      {lecture.texte} <span className="text-slate-500">{unite(etat.virgule)}</span>
+                    </>
+                  )}
+                </p>
+              )}
+            </section>
+          )
+        })}
+      </main>
+
+      {presentation && (
+        <button
+          type="button"
+          onClick={() => setPresentation(false)}
+          aria-label="Quitter la présentation"
+          className="fixed bottom-3 right-3 w-10 h-10 rounded-full bg-slate-900/10 hover:bg-slate-900/30 text-slate-500 flex items-center justify-center transition"
+        >
+          <X size={18} />
+        </button>
+      )}
+    </div>
+  )
+}

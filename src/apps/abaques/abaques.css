@@ -1,0 +1,36 @@
+/* Abaques : tout le style du tableau (indépendant de Tailwind). Police principale : Chewy. */
+.ab { font-family: 'Chewy', system-ui, sans-serif; color: #151515; --ab-trait: #3b3b3b; }
+
+.ab-table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; }
+.ab-table th, .ab-table td { border: 2px solid var(--ab-trait); padding: 0; text-align: center; font-weight: 400; vertical-align: middle; }
+
+.ab-titre { font-size: min(3.4vw, 6.2vh); line-height: 1.15; padding: 0.1em 0 !important; }
+.ab-groupe { font-size: min(2vw, 4.2vh); line-height: 1.2; padding: 0.15em 0.2em !important; }
+.ab-symbole { font-size: var(--ab-fs); line-height: 1.25; height: 1.5em; cursor: default; }
+.ab-nom { font-size: var(--ab-fs-nom); line-height: 1.15; height: 1.9em; padding: 0.1em 0.15em !important; font-family: 'Chewy', system-ui, sans-serif; }
+.ab-equiv { font-size: var(--ab-fs-nom); height: 1.6em; border-style: dashed !important; color: #5a3c00; }
+.ab-corps { height: var(--ab-corps-h); font-size: calc(var(--ab-fs) * 1.35); position: relative; cursor: default; }
+
+/* Les sous-cases d'une même colonne (surfaces : 2, volumes : 3) sont séparées par un trait fin */
+.ab-corps.ab-sous { border-right: 1.5px dashed #9a9a9a; }
+
+/* Un mot ou une colonne masquée : on garde la place, on cache le texte (touche pour révéler) */
+.ab-masque { color: transparent; cursor: pointer; user-select: none; }
+.ab-masque:hover { background-image: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.05)); }
+
+/* La colonne de la virgule */
+.ab-virgule::after {
+  content: ','; position: absolute; right: -0.22em; bottom: -0.12em; z-index: 3;
+  font-size: 1.5em; line-height: 1; color: #e11d48; text-shadow: 0 0 0.12em #fff, 0 0 0.12em #fff;
+}
+.ab-clic { cursor: pointer; }
+.ab-chiffre { display: inline-block; animation: ab-pop 0.25s ease-out; }
+@keyframes ab-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Le tableau sur lequel on travaille (nombre posé) */
+.ab-actif { outline: 4px solid #8b5cf6; outline-offset: 6px; border-radius: 4px; }
+
+/* Plusieurs abaques sur le même écran : lignes plus serrées pour que tout tienne */
+.ab-compact .ab-titre { font-size: min(3.4vw, 4.2vh); }
+.ab-compact .ab-symbole { height: 1.25em; }
+.ab-compact .ab-nom { height: 1.6em; }
