@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DIAGRAMMES, H, L, ORDRE } from '../diagrammes.js'
 import { FORMES } from '../formes.jsx'
-import { ancetres, contient, etapeDe, geometrie, plusProfond } from '../outils.js'
+import { ancetres, chaineDe, classerTriangle, contient, etapeDe, geometrie, plusProfond } from '../outils.js'
 
 describe.each(ORDRE)('diagramme « %s »', (id) => {
   const d = DIAGRAMMES[id]
@@ -42,6 +42,17 @@ describe.each(ORDRE)('diagramme « %s »', (id) => {
     }
   })
 
+  it('chaque boîte a un nom au singulier pour l’identité d’une forme', () => {
+    for (const e of d.ensembles) if (!e.impossible) expect(e.sing, `${e.id} : sing`).toBeTruthy()
+  })
+
+  it('les cases impossibles ne contiennent aucune forme', () => {
+    for (const e of d.ensembles.filter((x) => x.impossible)) {
+      expect(d.formes.some((f) => f.maison === e.id)).toBe(false)
+      expect(d.formes.some((f) => plusProfond(d, f) === e.id)).toBe(false)
+    }
+  })
+
   it('les ids des formes sont uniques', () => {
     const ids = d.formes.map((f) => f.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -61,5 +72,30 @@ describe('géométrie', () => {
     expect(plusProfond(DIAGRAMMES.quadrilateres, { x: 640, y: 400 })).toBe('carres')
     expect(plusProfond(DIAGRAMMES.quadrilateres, { x: 755, y: 400 })).toBe('rectangles')
     expect(plusProfond(DIAGRAMMES.quadrilateres, { x: 3, y: 3 })).toBe(null)
+  })
+})
+
+describe('triangles : chaque exemple porte bien ses deux noms', () => {
+  const triangles = Object.entries(FORMES).filter(([, f]) => f.pts)
+  it.each(triangles)('%s', (id, f) => {
+    const [cotes, angles] = classerTriangle(f.pts)
+    expect(f.nom).toBe(`${cotes} ${angles}`)
+  })
+
+  it('chaque forme du tableau est dans la case de ses deux noms', () => {
+    const d = DIAGRAMMES.triangles
+    for (const f of d.formes) {
+      const [cotes, angles] = classerTriangle(FORMES[f.forme].pts)
+      const noms = chaineDe(d, f.maison).map((e) => e.nom)
+      expect(noms, f.id).toContain(`${cotes} ${angles}`)
+      expect(noms.length, f.id).toBe(4) // case, ligne, colonne, « triangles »
+    }
+  })
+
+  it('les 7 cases possibles ont des exemples, pas les 2 impossibles', () => {
+    const d = DIAGRAMMES.triangles
+    const cases = d.ensembles.filter((e) => e.inter && !e.impossible)
+    expect(cases).toHaveLength(7)
+    cases.forEach((c) => expect(d.formes.filter((f) => f.maison === c.id).length).toBeGreaterThanOrEqual(2))
   })
 })

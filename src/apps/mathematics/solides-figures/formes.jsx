@@ -157,6 +157,8 @@ function DemiDisque({ c }) {
   )
 }
 
+const tri = (nom, points) => ({ nom, dim: '2d', pts: points, art: plat(points) })
+
 export const FORMES = {
   // quadrilatères
   'quad-quelconque': { nom: 'quadrilatère quelconque', dim: '2d', art: plat([[-44, -22], [18, -40], [44, 12], [-20, 38]]) },
@@ -170,15 +172,16 @@ export const FORMES = {
   'losange-plat': { nom: 'losange', dim: '2d', art: plat([[-48, 0], [0, -27], [48, 0], [0, 27]]) },
   rectangle: { nom: 'rectangle', dim: '2d', art: plat([[-46, -28], [46, -28], [46, 28], [-46, 28]]) },
   carre: { nom: 'carré', dim: '2d', art: plat([[-34, -34], [34, -34], [34, 34], [-34, 34]]) },
-  // triangles
-  'tri-equilateral': { nom: 'triangle équilatéral', dim: '2d', art: plat([[0, -42], [46, 38], [-46, 38]]) },
-  'tri-isocele': { nom: 'triangle isocèle', dim: '2d', art: plat([[0, -46], [28, 36], [-28, 36]]) },
-  'tri-isocele-obtus': { nom: 'triangle isocèle', dim: '2d', art: plat([[-50, 22], [50, 22], [0, -18]]) },
-  'tri-rectangle': { nom: 'triangle rectangle', dim: '2d', art: plat([[-30, -38], [-30, 30], [40, 30]]) },
-  'tri-rectangle-long': { nom: 'triangle rectangle', dim: '2d', art: plat([[-48, -14], [-48, 26], [48, 26]]) },
-  'tri-rect-isocele': { nom: 'triangle rectangle isocèle', dim: '2d', art: plat([[-36, -36], [-36, 36], [36, 36]]) },
-  'tri-scalene': { nom: 'triangle quelconque', dim: '2d', art: plat([[-46, 32], [46, 32], [26, -38]]) },
-  'tri-scalene2': { nom: 'triangle quelconque', dim: '2d', art: plat([[-44, 34], [40, 6], [-8, -40]]) },
+  // triangles : nom = « côtés angles » (vérifié par les tests, voir classerTriangle)
+  'tri-equilateral': tri('équilatéral acutangle', [[0, -42], [46, 38], [-46, 38]]),
+  'tri-isocele': tri('isocèle acutangle', [[0, -46], [28, 36], [-28, 36]]),
+  'tri-isocele-obtus': tri('isocèle obtusangle', [[-50, 22], [50, 22], [0, -18]]),
+  'tri-rect-isocele': tri('isocèle rectangle', [[-36, -36], [-36, 36], [36, 36]]),
+  'tri-scalene': tri('scalène acutangle', [[-46, 32], [46, 32], [26, -38]]),
+  'tri-scalene2': tri('scalène acutangle', [[-44, 34], [40, 6], [-8, -40]]),
+  'tri-rectangle': tri('scalène rectangle', [[-40, -30], [-40, 30], [50, 30]]),
+  'tri-rectangle-long': tri('scalène rectangle', [[-48, -14], [-48, 26], [48, 26]]),
+  'tri-scalene-obtus': tri('scalène obtusangle', [[-46, 26], [46, 26], [-18, -6]]),
   // autres polygones
   pentagone: { nom: 'pentagone', dim: '2d', art: plat(regulier(5, 44)) },
   hexagone: { nom: 'hexagone', dim: '2d', art: plat(regulier(6, 44, 0)) },

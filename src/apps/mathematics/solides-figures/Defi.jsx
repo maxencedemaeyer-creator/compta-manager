@@ -32,6 +32,9 @@ export function useDefi(diagramme) {
           return { ...prev, message: { type: 'info', texte: 'Dépose la forme dans une des boîtes.' } }
         }
         const maison = diagramme.ensembles.find((e) => e.id === forme.maison)
+        if (diagramme.ensembles.find((e) => e.id === ensembleId)?.impossible) {
+          return { ...prev, essais: prev.essais + 1, message: { type: 'non', texte: 'Cette case est impossible : aucun triangle n’a ces deux noms à la fois.' } }
+        }
         if (ensembleId === forme.maison) {
           return {
             ...prev,
@@ -46,7 +49,7 @@ export function useDefi(diagramme) {
         const etapeMaison = diagramme.etapes.find((e) => e.ensembles.includes(forme.maison))
         let message
         if (ancetres(diagramme, forme.maison).has(ensembleId)) {
-          message = { type: 'presque', texte: 'Oui, elle y va… mais il existe une boîte plus précise. Cherche encore !' }
+          message = { type: 'presque', texte: 'Oui, elle y va… mais il y a plus précis (par exemple les deux noms à la fois). Cherche encore !' }
         } else {
           message = { type: 'non', texte: 'Pas dans cette boîte. Regarde bien la forme et réessaie !' }
         }

@@ -25,17 +25,17 @@ const formes = {
   titre: 'Toutes les formes',
   court: 'Les formes',
   ensembles: [
-    { id: 'formes', nom: 'FORMES', couleur: '#4338ca', x: 14, y: 14, w: 1252, h: 672, taille: 40 },
-    { id: 'solides', nom: 'Solides (3D)', couleur: '#ea580c', x: 34, y: 92, w: 596, h: 574, parents: ['formes'], taille: 30 },
-    { id: 'figures', nom: 'Figures géométriques (2D)', couleur: '#0284c7', x: 650, y: 92, w: 596, h: 574, parents: ['formes'], taille: 30 },
-    { id: 'polyedres', nom: 'Polyèdres', couleur: '#0d9488', x: 50, y: 146, w: 390, h: 506, parents: ['solides'], taille: 25, zoom: 'polyedres' },
-    { id: 'prismes', nom: 'Prismes', couleur: '#2563eb', x: 66, y: 198, w: 358, h: 226, parents: ['polyedres'], taille: 22 },
-    { id: 'pyramides', nom: 'Pyramides', couleur: '#ca8a04', x: 66, y: 446, w: 358, h: 192, parents: ['polyedres'], taille: 22 },
-    { id: 'corps-ronds', nom: 'Corps ronds', couleur: '#c026d3', x: 454, y: 146, w: 162, h: 506, parents: ['solides'], taille: 21 },
-    { id: 'polygones', nom: 'Polygones', couleur: '#16a34a', x: 666, y: 146, w: 396, h: 506, parents: ['figures'], taille: 25 },
-    { id: 'triangles', nom: 'Triangles', couleur: '#7c3aed', x: 682, y: 198, w: 364, h: 168, parents: ['polygones'], taille: 22, zoom: 'triangles' },
-    { id: 'quadrilateres', nom: 'Quadrilatères', couleur: '#334155', x: 682, y: 384, w: 364, h: 196, parents: ['polygones'], taille: 22, zoom: 'quadrilateres' },
-    { id: 'non-polygones', nom: 'Non-polygones', couleur: '#e11d48', x: 1076, y: 146, w: 154, h: 506, parents: ['figures'], taille: 18 },
+    { id: 'formes', sing: 'une forme', nom: 'FORMES', couleur: '#4338ca', x: 14, y: 14, w: 1252, h: 672, taille: 40 },
+    { id: 'solides', sing: 'un solide', nom: 'Solides (3D)', couleur: '#ea580c', x: 34, y: 92, w: 596, h: 574, parents: ['formes'], taille: 30 },
+    { id: 'figures', sing: 'une figure géométrique', nom: 'Figures géométriques (2D)', couleur: '#0284c7', x: 650, y: 92, w: 596, h: 574, parents: ['formes'], taille: 30 },
+    { id: 'polyedres', sing: 'un polyèdre', nom: 'Polyèdres', couleur: '#0d9488', x: 50, y: 146, w: 390, h: 506, parents: ['solides'], taille: 25, zoom: 'polyedres' },
+    { id: 'prismes', sing: 'un prisme', nom: 'Prismes', couleur: '#2563eb', x: 66, y: 198, w: 358, h: 226, parents: ['polyedres'], taille: 22 },
+    { id: 'pyramides', sing: 'une pyramide', nom: 'Pyramides', couleur: '#ca8a04', x: 66, y: 446, w: 358, h: 192, parents: ['polyedres'], taille: 22 },
+    { id: 'corps-ronds', sing: 'un corps rond', nom: 'Corps ronds', couleur: '#c026d3', x: 454, y: 146, w: 162, h: 506, parents: ['solides'], taille: 21 },
+    { id: 'polygones', sing: 'un polygone', nom: 'Polygones', couleur: '#16a34a', x: 666, y: 146, w: 396, h: 506, parents: ['figures'], taille: 25 },
+    { id: 'triangles', sing: 'un triangle', nom: 'Triangles', couleur: '#7c3aed', x: 682, y: 198, w: 364, h: 168, parents: ['polygones'], taille: 22, zoom: 'triangles' },
+    { id: 'quadrilateres', sing: 'un quadrilatère', nom: 'Quadrilatères', couleur: '#334155', x: 682, y: 384, w: 364, h: 196, parents: ['polygones'], taille: 22, zoom: 'quadrilateres' },
+    { id: 'non-polygones', sing: 'une figure à bord courbe (non-polygone)', nom: 'Non-polygones', couleur: '#e11d48', x: 1076, y: 146, w: 154, h: 506, parents: ['figures'], taille: 18 },
   ],
   etapes: [
     { titre: 'Les formes', ensembles: ['formes'], definition: 'Forme : l’allure d’un objet ou d’un dessin. Toutes les formes se rangent en deux grandes familles.' },
@@ -80,41 +80,76 @@ const formes = {
 }
 
 // ---------------------------------------------------------------
-//  2. Les triangles
+//  2. Les triangles : deux classements croisés
+//     (selon les côtés : lignes · selon les angles : colonnes)
+//     Chaque triangle a donc DEUX noms : il est à l'intersection d'une ligne et d'une colonne.
 // ---------------------------------------------------------------
+const COLS = [
+  { id: 'acutangles', x: 190 },
+  { id: 'rectangles', x: 530 },
+  { id: 'obtusangles', x: 870 },
+]
+const LIGNES = [
+  { id: 'equilateraux', y: 100 },
+  { id: 'isoceles', y: 286 },
+  { id: 'scalenes', y: 472 },
+]
+const cx = (c) => COLS.find((k) => k.id === c).x + 165
+const cy = (l) => LIGNES.find((k) => k.id === l).y + 86
+
 const triangles = {
   id: 'triangles',
   titre: 'Les triangles',
   court: 'Triangles',
   ensembles: [
-    { id: 'triangles', nom: 'triangles', couleur: '#7c3aed', x: 14, y: 14, w: 1252, h: 672, taille: 38 },
-    { id: 'isoceles', nom: 'isocèles', couleur: '#f59e0b', x: 60, y: 96, w: 630, h: 556, parents: ['triangles'], taille: 28 },
-    { id: 'rectangles', nom: 'rectangles', couleur: '#0891b2', x: 500, y: 96, w: 630, h: 556, parents: ['triangles'], taille: 28 },
-    { id: 'equilateraux', nom: 'équilatéraux', couleur: '#16a34a', x: 86, y: 300, w: 230, h: 326, parents: ['isoceles'], taille: 22 },
-    { id: 'rect-isoceles', nom: 'rectangles isocèles', couleur: '#ef4444', inter: ['isoceles', 'rectangles'], parents: ['isoceles', 'rectangles'], taille: 19, lx: 595, ly: 652 },
+    { id: 'triangles', sing: 'un triangle', nom: 'triangles', couleur: '#475569', x: 14, y: 14, w: 1252, h: 672, taille: 38 },
+    // selon les côtés (lignes)
+    { id: 'equilateraux', sing: 'un triangle équilatéral', nom: 'équilatéraux', couleur: '#16a34a', x: 28, y: 100, w: 1208, h: 172, parents: ['triangles'], taille: 21, lx: 109, ly: 186, bande: true },
+    { id: 'isoceles', sing: 'un triangle isocèle', nom: 'isocèles', couleur: '#d97706', x: 28, y: 286, w: 1208, h: 172, parents: ['triangles'], taille: 21, lx: 109, ly: 372, bande: true },
+    { id: 'scalenes', sing: 'un triangle scalène', nom: 'scalènes', couleur: '#db2777', x: 28, y: 472, w: 1208, h: 172, parents: ['triangles'], taille: 21, lx: 109, ly: 558, bande: true },
+    // selon les angles (colonnes)
+    { id: 'acutangles', sing: 'un triangle acutangle', nom: 'acutangles', couleur: '#0284c7', x: 190, y: 72, w: 330, h: 584, parents: ['triangles'], taille: 22, bande: true },
+    { id: 'rectangles', sing: 'un triangle rectangle', nom: 'rectangles', couleur: '#dc2626', x: 530, y: 72, w: 330, h: 584, parents: ['triangles'], taille: 22, bande: true },
+    { id: 'obtusangles', sing: 'un triangle obtusangle', nom: 'obtusangles', couleur: '#7c3aed', x: 870, y: 72, w: 330, h: 584, parents: ['triangles'], taille: 22, bande: true },
+    // les 7 cases possibles (intersections)
+    ...[
+      ['equilateraux', 'acutangles', 'équilatéral acutangle'],
+      ['isoceles', 'acutangles', 'isocèle acutangle'],
+      ['isoceles', 'rectangles', 'isocèle rectangle'],
+      ['isoceles', 'obtusangles', 'isocèle obtusangle'],
+      ['scalenes', 'acutangles', 'scalène acutangle'],
+      ['scalenes', 'rectangles', 'scalène rectangle'],
+      ['scalenes', 'obtusangles', 'scalène obtusangle'],
+    ].map(([l, c, nom]) => ({ id: `${l}-${c}`, sing: `un triangle ${nom}`, nom, couleur: '#4f46e5', inter: [l, c], parents: [l, c], sansEtiquette: true })),
+    // les 2 cases impossibles
+    { id: 'imp-rectangle', impossible: true, nom: 'impossible', texte: 'Impossible : ses 3 angles mesurent 60°', couleur: '#64748b', inter: ['equilateraux', 'rectangles'], parents: ['equilateraux', 'rectangles'], sansEtiquette: true },
+    { id: 'imp-obtus', impossible: true, nom: 'impossible', texte: 'Impossible : ses 3 angles mesurent 60°', couleur: '#64748b', inter: ['equilateraux', 'obtusangles'], parents: ['equilateraux', 'obtusangles'], sansEtiquette: true },
   ],
   etapes: [
-    { titre: 'Triangles', ensembles: ['triangles'], definition: 'Triangle : polygone qui a 3 côtés.' },
-    { titre: 'Isocèles', ensembles: ['isoceles'], definition: 'Triangle isocèle : triangle qui a au moins 2 côtés de même longueur.' },
-    { titre: 'Équilatéraux', ensembles: ['equilateraux'], definition: 'Triangle équilatéral : triangle qui a 3 côtés de même longueur. C’est aussi un triangle isocèle !' },
-    { titre: 'Rectangles', ensembles: ['rectangles'], definition: 'Triangle rectangle : triangle qui a un angle droit.' },
-    { titre: 'Rectangles isocèles', ensembles: ['rect-isoceles'], definition: 'Triangle rectangle isocèle : à la fois isocèle et rectangle (un angle droit et 2 côtés de même longueur).' },
+    { titre: 'Triangles', ensembles: ['triangles'], definition: 'Triangle : polygone qui a 3 côtés. Chaque triangle a deux noms : un selon ses côtés, un selon ses angles.' },
+    { titre: 'Selon les côtés', ensembles: ['equilateraux', 'isoceles', 'scalenes'], definition: 'Selon les côtés : équilatéral = 3 côtés de même longueur ; isocèle = 2 côtés de même longueur ; scalène = 3 côtés de longueurs différentes.' },
+    { titre: 'Selon les angles', ensembles: ['acutangles', 'rectangles', 'obtusangles'], definition: 'Selon les angles : acutangle = 3 angles aigus ; rectangle = 1 angle droit ; obtusangle = 1 angle obtus (plus grand qu’un angle droit).' },
+    {
+      titre: 'Les deux noms',
+      ensembles: ['equilateraux-acutangles', 'isoceles-acutangles', 'isoceles-rectangles', 'isoceles-obtusangles', 'scalenes-acutangles', 'scalenes-rectangles', 'scalenes-obtusangles', 'imp-rectangle', 'imp-obtus'],
+      definition: 'Un triangle se nomme avec ses deux noms : par exemple « isocèle rectangle ». Un triangle équilatéral est toujours acutangle : les deux autres cases sont impossibles !',
+    },
   ],
   formes: [
-    { id: 'e1', forme: 'tri-equilateral', x: 201, y: 408, s: 0.85, maison: 'equilateraux' },
-    { id: 'e2', forme: 'tri-equilateral', x: 201, y: 540, s: 0.68, rot: 180, maison: 'equilateraux' },
-    { id: 'i1', forme: 'tri-isocele-obtus', x: 190, y: 205, s: 0.8, maison: 'isoceles' },
-    { id: 'i2', forme: 'tri-isocele', x: 410, y: 215, s: 0.85, maison: 'isoceles' },
-    { id: 'i3', forme: 'tri-isocele-obtus', x: 410, y: 400, s: 0.8, rot: 90, maison: 'isoceles' },
-    { id: 'i4', forme: 'tri-isocele', x: 410, y: 560, s: 0.8, rot: 180, maison: 'isoceles' },
-    { id: 'r1', forme: 'tri-rectangle', x: 790, y: 240, s: 0.9, maison: 'rectangles' },
-    { id: 'r2', forme: 'tri-rectangle', x: 975, y: 235, s: 0.8, rot: 90, maison: 'rectangles' },
-    { id: 'r3', forme: 'tri-rectangle-long', x: 880, y: 440, s: 0.9, maison: 'rectangles' },
-    { id: 'r4', forme: 'tri-rectangle', x: 1040, y: 450, s: 0.8, flip: true, maison: 'rectangles' },
-    { id: 'ri1', forme: 'tri-rect-isocele', x: 595, y: 300, s: 0.85, maison: 'rect-isoceles' },
-    { id: 'ri2', forme: 'tri-rect-isocele', x: 595, y: 490, s: 0.65, rot: 90, maison: 'rect-isoceles' },
-    { id: 's1', forme: 'tri-scalene', x: 1197, y: 260, s: 0.9, maison: 'triangles' },
-    { id: 's2', forme: 'tri-scalene2', x: 1197, y: 470, s: 0.9, maison: 'triangles' },
+    { id: 'ea1', forme: 'tri-equilateral', x: cx('acutangles') - 70, y: cy('equilateraux'), s: 0.85, maison: 'equilateraux-acutangles' },
+    { id: 'ea2', forme: 'tri-equilateral', x: cx('acutangles') + 70, y: cy('equilateraux'), s: 0.65, rot: 180, maison: 'equilateraux-acutangles' },
+    { id: 'ia1', forme: 'tri-isocele', x: cx('acutangles') - 70, y: cy('isoceles'), s: 0.85, maison: 'isoceles-acutangles' },
+    { id: 'ia2', forme: 'tri-isocele', x: cx('acutangles') + 70, y: cy('isoceles'), s: 0.7, rot: 90, maison: 'isoceles-acutangles' },
+    { id: 'ir1', forme: 'tri-rect-isocele', x: cx('rectangles') - 70, y: cy('isoceles'), s: 0.85, maison: 'isoceles-rectangles' },
+    { id: 'ir2', forme: 'tri-rect-isocele', x: cx('rectangles') + 70, y: cy('isoceles'), s: 0.65, rot: 90, maison: 'isoceles-rectangles' },
+    { id: 'io1', forme: 'tri-isocele-obtus', x: cx('obtusangles') - 70, y: cy('isoceles'), s: 0.8, maison: 'isoceles-obtusangles' },
+    { id: 'io2', forme: 'tri-isocele-obtus', x: cx('obtusangles') + 70, y: cy('isoceles'), s: 0.65, rot: 180, maison: 'isoceles-obtusangles' },
+    { id: 'sa1', forme: 'tri-scalene', x: cx('acutangles') - 70, y: cy('scalenes'), s: 0.8, maison: 'scalenes-acutangles' },
+    { id: 'sa2', forme: 'tri-scalene2', x: cx('acutangles') + 70, y: cy('scalenes'), s: 0.8, maison: 'scalenes-acutangles' },
+    { id: 'sr1', forme: 'tri-rectangle', x: cx('rectangles') - 70, y: cy('scalenes'), s: 0.8, maison: 'scalenes-rectangles' },
+    { id: 'sr2', forme: 'tri-rectangle-long', x: cx('rectangles') + 70, y: cy('scalenes'), s: 0.75, maison: 'scalenes-rectangles' },
+    { id: 'so1', forme: 'tri-scalene-obtus', x: cx('obtusangles') - 70, y: cy('scalenes'), s: 0.8, maison: 'scalenes-obtusangles' },
+    { id: 'so2', forme: 'tri-scalene-obtus', x: cx('obtusangles') + 70, y: cy('scalenes'), s: 0.65, flip: true, rot: 180, maison: 'scalenes-obtusangles' },
   ],
 }
 
@@ -126,12 +161,12 @@ const quadrilateres = {
   titre: 'Les quadrilatères',
   court: 'Quadrilatères',
   ensembles: [
-    { id: 'quadrilateres', nom: 'quadrilatères', couleur: '#334155', x: 14, y: 14, w: 1252, h: 672, taille: 38 },
-    { id: 'trapezes', nom: 'trapèzes', couleur: '#64748b', x: 160, y: 92, w: 960, h: 556, parents: ['quadrilateres'], taille: 28 },
-    { id: 'parallelogrammes', nom: 'parallélogrammes', couleur: '#9333ea', x: 330, y: 140, w: 620, h: 470, parents: ['trapezes'], taille: 26 },
-    { id: 'losanges', nom: 'losanges', couleur: '#2563eb', x: 465, y: 262, w: 230, h: 300, parents: ['parallelogrammes'], taille: 22, lx: 525, ly: 262 },
-    { id: 'rectangles', nom: 'rectangles', couleur: '#16a34a', x: 585, y: 262, w: 230, h: 300, parents: ['parallelogrammes'], taille: 22, lx: 755, ly: 262 },
-    { id: 'carres', nom: 'carrés', couleur: '#ef4444', inter: ['losanges', 'rectangles'], parents: ['losanges', 'rectangles'], taille: 22, lx: 640, ly: 562 },
+    { id: 'quadrilateres', sing: 'un quadrilatère', nom: 'quadrilatères', couleur: '#334155', x: 14, y: 14, w: 1252, h: 672, taille: 38 },
+    { id: 'trapezes', sing: 'un trapèze', nom: 'trapèzes', couleur: '#64748b', x: 160, y: 92, w: 960, h: 556, parents: ['quadrilateres'], taille: 28 },
+    { id: 'parallelogrammes', sing: 'un parallélogramme', nom: 'parallélogrammes', couleur: '#9333ea', x: 330, y: 140, w: 620, h: 470, parents: ['trapezes'], taille: 26 },
+    { id: 'losanges', sing: 'un losange', nom: 'losanges', couleur: '#2563eb', x: 465, y: 262, w: 230, h: 300, parents: ['parallelogrammes'], taille: 22, lx: 525, ly: 262 },
+    { id: 'rectangles', sing: 'un rectangle', nom: 'rectangles', couleur: '#16a34a', x: 585, y: 262, w: 230, h: 300, parents: ['parallelogrammes'], taille: 22, lx: 755, ly: 262 },
+    { id: 'carres', sing: 'un carré', nom: 'carrés', couleur: '#ef4444', inter: ['losanges', 'rectangles'], parents: ['losanges', 'rectangles'], taille: 22, lx: 640, ly: 562 },
   ],
   etapes: [
     { titre: 'Quadrilatères', ensembles: ['quadrilateres'], definition: 'Quadrilatère : polygone qui a 4 côtés.' },
@@ -173,11 +208,11 @@ const polyedres = {
   titre: 'Les polyèdres',
   court: 'Polyèdres',
   ensembles: [
-    { id: 'polyedres', nom: 'polyèdres', couleur: '#0d9488', x: 14, y: 14, w: 1252, h: 672, taille: 38 },
-    { id: 'prismes', nom: 'prismes', couleur: '#2563eb', x: 46, y: 96, w: 780, h: 556, parents: ['polyedres'], taille: 28 },
-    { id: 'paves', nom: 'pavés droits', couleur: '#0891b2', x: 76, y: 140, w: 470, h: 484, parents: ['prismes'], taille: 25 },
-    { id: 'cubes', nom: 'cubes', couleur: '#ef4444', x: 340, y: 230, w: 190, h: 350, parents: ['paves'], taille: 22 },
-    { id: 'pyramides', nom: 'pyramides', couleur: '#ca8a04', x: 860, y: 96, w: 360, h: 556, parents: ['polyedres'], taille: 28 },
+    { id: 'polyedres', sing: 'un polyèdre', nom: 'polyèdres', couleur: '#0d9488', x: 14, y: 14, w: 1252, h: 672, taille: 38 },
+    { id: 'prismes', sing: 'un prisme', nom: 'prismes', couleur: '#2563eb', x: 46, y: 96, w: 780, h: 556, parents: ['polyedres'], taille: 28 },
+    { id: 'paves', sing: 'un pavé droit', nom: 'pavés droits', couleur: '#0891b2', x: 76, y: 140, w: 470, h: 484, parents: ['prismes'], taille: 25 },
+    { id: 'cubes', sing: 'un cube', nom: 'cubes', couleur: '#ef4444', x: 340, y: 230, w: 190, h: 350, parents: ['paves'], taille: 22 },
+    { id: 'pyramides', sing: 'une pyramide', nom: 'pyramides', couleur: '#ca8a04', x: 860, y: 96, w: 360, h: 556, parents: ['polyedres'], taille: 28 },
   ],
   etapes: [
     { titre: 'Polyèdres', ensembles: ['polyedres'], definition: 'Polyèdre : solide dont toutes les faces sont planes (ce sont des polygones).' },

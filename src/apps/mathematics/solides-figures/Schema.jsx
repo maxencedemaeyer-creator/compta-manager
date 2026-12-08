@@ -9,25 +9,45 @@ import { ancetres, assombrir, eclaircir, etapeDe, geometrie } from './outils.js'
 //  Chaque boîte apparaît à son étape (animation par CSS, voir .sf-rev).
 // =============================================================
 
-// Une boîte : dalle épaisse (face du dessus + tranche foncée) avec reflet
-function Boite({ e, r, visible, profondeur, flash }) {
+// Une boîte : dalle épaisse (face du dessus + tranche foncée) avec reflet.
+//  - `bande` (lignes/colonnes d'un tableau) : simple cadre teinté, transparent
+//  - `inter` (intersection) : hachures des couleurs des deux boîtes parentes → « dans les deux à la fois »
+function Boite({ e, r, visible, profondeur, flash, allume, estompe }) {
   const c = e.couleur
   const epais = profondeur === 0 ? 11 : profondeur === 1 ? 9 : 7
-  const rayon = profondeur === 0 ? 34 : profondeur === 1 ? 28 : 22
-  const venn = !!e.inter
-  return (
-    <g className={`sf-rev ${visible ? 'on' : ''} ${flash ? 'sf-flash' : ''}`} style={{ '--c': c }}>
-      <g filter="url(#sf-ombre)">
-        <rect x={r.x} y={r.y + epais} width={r.w} height={r.h} rx={rayon} fill={assombrir(c, 0.32)} />
-        <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={rayon} fill={`url(#sf-b-${c.slice(1)})`} fillOpacity={venn ? 0.94 : 1} stroke={c} strokeWidth={profondeur === 0 ? 5 : 4} />
+  const rayon = profondeur === 0 ? 34 : profondeur === 1 ? 28 : e.inter ? 16 : 22
+  const trait = (profondeur === 0 ? 5 : 4) + (allume ? 3 : 0)
+  const cls = `sf-rev ${visible ? 'on' : ''} ${flash ? 'sf-flash' : ''} ${estompe ? 'sf-estompe' : ''}`
+  if (e.bande) {
+    return (
+      <g className={cls}>
+        <rect x={r.x} y={r.y} width={r.w} height={r.h} rx="22" fill={c} fillOpacity=".11" stroke={c} strokeWidth={trait} />
       </g>
+    )
+  }
+  if (e.impossible) {
+    return (
+      <g className={cls}>
+        <rect x={r.x + 6} y={r.y + 6} width={r.w - 12} height={r.h - 12} rx="14" fill="url(#sf-impossible)" stroke="#94a3b8" strokeWidth="3" strokeDasharray="8 7" />
+        <text x={r.x + r.w / 2} y={r.y + r.h / 2 - 4} textAnchor="middle" fontSize="44" className="sf-croix">✕</text>
+        <text x={r.x + r.w / 2} y={r.y + r.h / 2 + 30} textAnchor="middle" fontSize="15" className="sf-texte-imp">
+          {e.texte}
+        </text>
+      </g>
+    )
+  }
+  return (
+    <g className={cls} style={{ '--c': c }}>
+      <rect x={r.x} y={r.y + epais} width={r.w} height={r.h} rx={rayon} fill={assombrir(c, 0.32)} />
+      <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={rayon} fill={`url(#sf-b-${c.slice(1)})`} stroke={c} strokeWidth={trait} />
+      {e.inter && <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={rayon} fill={`url(#sf-h-${e.id})`} />}
       <rect x={r.x + 5} y={r.y + 5} width={r.w - 10} height={r.h - 10} rx={Math.max(rayon - 5, 8)} fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="2.5" />
     </g>
   )
 }
 
 // L'étiquette (pastille colorée posée sur le bord haut de la boîte)
-function Etiquette({ e, r, visible }) {
+function Etiquette({ e, r, visible, estompe }) {
   const taille = e.taille || 24
   const c = e.couleur
   const x = e.lx ?? r.x + r.w / 2
@@ -35,7 +55,7 @@ function Etiquette({ e, r, visible }) {
   const w = e.nom.length * taille * 0.5 + 30
   const h = taille + 16
   return (
-    <g className={`sf-rev ${visible ? 'on' : ''}`} pointerEvents="none">
+    <g className={`sf-rev ${visible ? 'on' : ''} ${estompe ? 'sf-estompe' : ''}`} pointerEvents="none">
       <rect x={x - w / 2} y={y - h / 2 + 4} width={w} height={h} rx={h / 2} fill={assombrir(c, 0.4)} />
       <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={h / 2} fill={c} stroke="#fff" strokeWidth="3" />
       <rect x={x - w / 2 + 8} y={y - h / 2 + 4} width={w - 16} height={h * 0.34} rx={h * 0.17} fill="#fff" opacity=".22" />
@@ -92,7 +112,7 @@ function Contours({ e, rect, parId, visible }) {
   )
 }
 
-function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flashId, svgRef, onSvgClick }) {
+function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flashId, svgRef, onSvgClick, choix, onChoisir }) {
   const { rect, parId } = useMemo(() => geometrie(diagramme), [diagramme])
   const etapes = useMemo(() => etapeDe(diagramme), [diagramme])
   const ancMaison = useMemo(() => new Map(diagramme.formes.map((f) => [f.id, ancetres(diagramme, f.maison)])), [diagramme])
@@ -111,6 +131,13 @@ function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flash
     return m
   }, [diagramme])
 
+  // Forme touchée : on allume toutes les boîtes qui la contiennent, on estompe le reste
+  const allumes = useMemo(() => {
+    const f = choix && diagramme.formes.find((x) => x.id === choix)
+    return f ? ancetres(diagramme, f.maison) : null
+  }, [choix, diagramme])
+  const estompe = (id) => !!allumes && !allumes.has(id)
+
   const visible = (id) => toutVoir || etapes.get(id) <= etape
   const couleurs = [...new Set(diagramme.ensembles.map((e) => e.couleur))]
 
@@ -124,9 +151,6 @@ function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flash
       onClick={onSvgClick}
     >
       <defs>
-        <filter id="sf-ombre" x="-5%" y="-5%" width="110%" height="115%">
-          <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#1b1f4b" floodOpacity=".22" />
-        </filter>
         {couleurs.map((c) => (
           <linearGradient key={c} id={`sf-b-${c.slice(1)}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={eclaircir(c, 0.93)} />
@@ -134,15 +158,27 @@ function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flash
           </linearGradient>
         ))}
       </defs>
+      {diagramme.ensembles
+        .filter((e) => e.inter && !e.impossible)
+        .map((e) => (
+          <pattern key={e.id} id={`sf-h-${e.id}`} width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="16" fill={diagramme.ensembles.find((x) => x.id === e.inter[0]).couleur} fillOpacity=".3" />
+            <rect x="8" width="8" height="16" fill={diagramme.ensembles.find((x) => x.id === e.inter[1]).couleur} fillOpacity=".3" />
+          </pattern>
+        ))}
+      <pattern id="sf-impossible" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="14" height="14" fill="#f1f5f9" />
+        <rect width="5" height="14" fill="#cbd5e1" />
+      </pattern>
       <DefsFormes couleur={NEUTRE} />
 
       {/* 1. les boîtes, des plus grandes aux plus petites */}
       {diagramme.ensembles.map((e) => (
-        <Boite key={e.id} e={e} r={rect(e)} visible={visible(e.id)} profondeur={profondeur.get(e.id)} flash={flashId === e.id} />
+        <Boite key={e.id} e={e} r={rect(e)} visible={visible(e.id)} profondeur={profondeur.get(e.id)} flash={flashId === e.id} allume={!!allumes && allumes.has(e.id)} estompe={estompe(e.id)} />
       ))}
 
       {diagramme.ensembles
-        .filter((e) => e.inter)
+        .filter((e) => e.inter && !e.impossible)
         .map((e) => (
           <Contours key={`c-${e.id}`} e={e} rect={rect} parId={parId} visible={visible(e.id)} />
         ))}
@@ -154,13 +190,20 @@ function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flash
         const pulser = pulse && pulse.ids.has(f.id)
         const couleurPulse = pulse?.couleur
         return (
-          <g key={f.id} transform={`translate(${f.x} ${f.y})`} className={`sf-forme ${montre ? 'on' : ''}`}>
+          <g
+            key={f.id}
+            transform={`translate(${f.x} ${f.y})`}
+            className={`sf-forme ${montre ? 'on' : ''} ${onChoisir ? 'sf-cliquable' : ''} ${choix && choix !== f.id ? 'sf-estompe' : ''}`}
+            onClick={onChoisir ? (ev) => (ev.stopPropagation(), onChoisir(choix === f.id ? null : f.id)) : undefined}
+          >
+            {onChoisir && <circle r={Math.max(46 * f.s, 34)} fill="transparent" />}
+            {choix === f.id && <circle r={Math.max(54 * f.s, 40)} className="sf-anneau" />}
             <g
               key={pulser ? pulse.cle : 'p'}
               className={pulser ? 'sf-pulse' : ''}
               style={pulser ? { '--pc': couleurPulse } : undefined}
             >
-              <g transform={`rotate(${f.rot || 0}) scale(${(f.flip ? -1 : 1) * f.s} ${f.s})`} filter="url(#sf-ombre-forme)">
+              <g transform={`rotate(${f.rot || 0}) scale(${(f.flip ? -1 : 1) * f.s} ${f.s})`}>
                 {def.art(NEUTRE)}
               </g>
             </g>
@@ -174,19 +217,16 @@ function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flash
       })}
 
       {/* 3. les étiquettes et les loupes, par-dessus tout */}
-      {diagramme.ensembles.map((e) => (
-        <Etiquette key={`l-${e.id}`} e={e} r={rect(e)} visible={visible(e.id)} />
-      ))}
+      {diagramme.ensembles
+        .filter((e) => !e.sansEtiquette)
+        .map((e) => (
+          <Etiquette key={`l-${e.id}`} e={e} r={rect(e)} visible={visible(e.id)} estompe={estompe(e.id)} />
+        ))}
       {diagramme.ensembles
         .filter((e) => e.zoom && onZoom)
         .map((e) => (
           <Loupe key={`z-${e.id}`} e={e} r={rect(e)} visible={visible(e.id) && !toutVoir} onZoom={onZoom} />
         ))}
-      <defs>
-        <filter id="sf-ombre-forme" x="-20%" y="-20%" width="140%" height="150%">
-          <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#1b1f4b" floodOpacity=".28" />
-        </filter>
-      </defs>
     </svg>
   )
 }

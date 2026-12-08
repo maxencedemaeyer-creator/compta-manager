@@ -100,3 +100,25 @@ export function brasser(liste) {
   }
   return t
 }
+
+// Classement d'un triangle d'après ses 3 sommets : [côtés, angles]
+//  côtés : 'équilatéral' | 'isocèle' | 'scalène' ; angles : 'acutangle' | 'rectangle' | 'obtusangle'
+export function classerTriangle(pts) {
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  const [a, b, c] = [d(pts[1], pts[2]), d(pts[0], pts[2]), d(pts[0], pts[1])]
+  const egal = (x, y) => Math.abs(x - y) / Math.max(x, y) < 0.02
+  const egaux = [egal(a, b), egal(b, c), egal(a, c)].filter(Boolean).length
+  const cotes = egaux === 3 ? 'équilatéral' : egaux >= 1 ? 'isocèle' : 'scalène'
+  const [p, q, r] = [a, b, c].sort((x, y) => x - y)
+  const cosMax = (p * p + q * q - r * r) / (2 * p * q) // angle opposé au plus grand côté
+  const angles = Math.abs(cosMax) < 0.03 ? 'rectangle' : cosMax < 0 ? 'obtusangle' : 'acutangle'
+  return [cotes, angles]
+}
+
+// Les ensembles qui contiennent un ensemble, du plus précis au plus large (racine comprise)
+export function chaineDe(diagramme, id) {
+  const { parId, rect } = geometrie(diagramme)
+  return [...ancetres(diagramme, id)]
+    .map((i) => parId.get(i))
+    .sort((x, y) => rect(x).w * rect(x).h - rect(y).w * rect(y).h)
+}

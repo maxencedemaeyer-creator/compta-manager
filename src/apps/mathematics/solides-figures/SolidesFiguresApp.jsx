@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight, EyeOff, Lightbulb, Maximize, Minimize, MoreHorizontal, RotateCcw, Swords, Telescope, Type } from 'lucide-react'
 import { DIAGRAMMES, ORDRE } from './diagrammes.js'
-import { formesPourEnsembles, plusProfond } from './outils.js'
+import { chaineDe, formesPourEnsembles, plusProfond } from './outils.js'
 import { PlateauDefi, useDefi } from './Defi.jsx'
+import { FORMES } from './formes.jsx'
 import Schema from './Schema.jsx'
 import '@fontsource/chewy/latin-400.css'
 import '@fontsource/lexend/latin-400.css'
@@ -41,6 +42,7 @@ function Vue({ diagramme, retour, base }) {
   const svgRef = useRef(null)
   const [etape, setEtape] = useState(0)
   const [pulse, setPulse] = useState(null)
+  const [choix, setChoix] = useState(null)
   const [prefs, setPrefs] = useState(lirePrefs)
   const [barreCachee, setBarreCachee] = useState(false)
   const [plein, setPlein] = useState(false)
@@ -70,6 +72,7 @@ function Vue({ diagramme, retour, base }) {
         const premiere = diagramme.ensembles.find((x) => x.id === e.ensembles[0])
         setPulse({ ids, couleur: premiere.couleur, cle: Date.now() })
       } else setPulse(null)
+      setChoix(null)
       setEtape(cible)
     },
     [diagramme, etape, nb],
@@ -132,10 +135,12 @@ function Vue({ diagramme, retour, base }) {
     defi.repondre(plusProfond(diagramme, pt))
   }
   const toucherSchema = (e) => {
-    if (!enDefi) return
+    if (!enDefi) return setChoix(null)
     deposer(e.clientX, e.clientY)
   }
 
+  const formeChoisie = choix ? diagramme.formes.find((f) => f.id === choix) : null
+  const chaine = useMemo(() => (formeChoisie ? chaineDe(diagramme, formeChoisie.maison).filter((e) => !e.impossible && e.sing) : []), [diagramme, formeChoisie])
   const etapeCourante = diagramme.etapes[etape]
   const couleurEtape = diagramme.ensembles.find((x) => x.id === etapeCourante.ensembles[0])?.couleur
   const zoomer = useCallback((id) => navigate(`${base}/${id}`), [navigate, base])
@@ -183,8 +188,24 @@ function Vue({ diagramme, retour, base }) {
           flashId={enDefi ? defi.etat.flash : null}
           svgRef={svgRef}
           onSvgClick={toucherSchema}
+          choix={enDefi ? null : choix}
+          onChoisir={enDefi ? null : setChoix}
         />
+        {!enDefi && !choix && etape > 0 && <span className="sf-astuce">👆 Touche une forme : elle montre toutes ses boîtes</span>}
       </main>
+
+      {!enDefi && formeChoisie && (
+        <div className="sf-identite" key={choix}>
+          <strong>
+            {FORMES[formeChoisie.forme].nom.charAt(0).toUpperCase() + FORMES[formeChoisie.forme].nom.slice(1)} : c’est à la fois
+          </strong>
+          {chaine.map((e, i) => (
+            <span key={e.id} className={`sf-chip ${i === 0 ? 'is-premier' : ''}`} style={{ background: e.couleur }}>
+              {e.sing}
+            </span>
+          ))}
+        </div>
+      )}
 
       {!enDefi && prefs.definition && (
         <div className="sf-definition" style={{ '--c': couleurEtape }} key={etape}>
