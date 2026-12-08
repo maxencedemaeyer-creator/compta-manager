@@ -6,7 +6,10 @@ import json, os, sys, time, urllib.request, urllib.parse
 MIROIRS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter',
            'https://overpass.kumi.systems/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter']
 # bbox élargie (S, O, N, E) ; le script principal découpe à la frontière
-REQ = '[out:json][timeout:180];way["highway"="motorway"](49.4,2.4,51.6,6.5);out geom tags;'
+# autoroutes + ringroads belges (R0, R1… : pas toujours des autoroutes au sens strict, souvent highway=trunk)
+BBOX = '(49.4,2.4,51.6,6.5)'
+REQ = ('[out:json][timeout:180];(way["highway"="motorway"]' + BBOX + ';'
+       'way["highway"~"^(trunk|primary)$"]["ref"~"^R ?[0-9]+$"]' + BBOX + ';);out geom tags;')
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sources', 'osm_autoroutes.json')
 
 data = None

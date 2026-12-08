@@ -530,8 +530,8 @@ _src_autoroutes = os.path.join(SOURCES, 'osm_autoroutes.json')
 if not os.path.exists(_src_autoroutes):
     _src_autoroutes = os.path.join(SOURCES, 'ne_10m_autoroutes_extrait.json')
 for r in json.load(open(_src_autoroutes))['routes']:
-    # on ne garde que les autoroutes (E, A, ring R0) ; pas les routes nationales (N…) ni les libellés doubles
-    if r['ref'] and not re.fullmatch(r'E\d+|A\d+|R0', r['ref']):
+    # on ne garde que les autoroutes (E, A, ringroads R…) ; pas les routes nationales (N…) ni les libellés doubles
+    if r['ref'] and not re.fullmatch(r'E\d+|A\d+|R\d+', r['ref'].replace(' ', '')):
         continue
     par_ref[r['ref']].append(projeter_tab([(la, lo) for lo, la in r['l']]))
 autoroutes = []
