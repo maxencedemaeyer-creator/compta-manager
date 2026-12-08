@@ -418,7 +418,7 @@ export default function CarteEurope({
                 <g key={id}>
                   <circle cx={q[0]} cy={q[1]} r={px(11)} fill="transparent" stroke="none" data-id={id} />
                   {frontieres && micro === 'repere' && k > 1.05 && (
-                    <path d={dMicro[id]} transform={`translate(${q[0]} ${q[1]}) scale(${k}) translate(${-q[0]} ${-q[1]})`} fill={fond} data-id={id} vectorEffect="non-scaling-stroke" />
+                    <path d={dMicro[id]} transform={`translate(${q[0]} ${q[1]}) scale(${k}) translate(${-q[0]} ${-q[1]})`} fill={fond} strokeWidth="0.5" data-id={id} vectorEffect="non-scaling-stroke" />
                   )}
                   {frontieres && micro === 'ronds' && <circle cx={q[0]} cy={q[1]} r={px(4.2)} fill={fond} data-id={id} vectorEffect="non-scaling-stroke" />}
                 </g>
