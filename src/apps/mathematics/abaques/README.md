@@ -26,5 +26,5 @@ Police principale : Chewy.
 ## Pour la copier sur un autre site
 - Dépendances npm : `react`, `react-router-dom`, `lucide-react`, `@fontsource/chewy`, Tailwind (barre de commandes).
 - Aucune donnée Firebase, aucun PIN, aucune dépendance vers le reste du site.
-- Route publique (sans code) : `/abaques/:page?` → `<AbaquesApp retour="/" base="/…/abaques" />`
+- Route publique (sans code) : `abaques/:page?` → `<AbaquesApp retour="/mathematics" base="/mathematics/abaques" />` (dans Mathématics)
   (pages : `nombres`, `grandeurs`, `surfaces`, `volumes`).

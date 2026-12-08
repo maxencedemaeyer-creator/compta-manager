@@ -1,0 +1,491 @@
+/* =============================================================
+   MATHÉMATICS : page d'accueil. Thème clair, papier quadrillé,
+   boutons et cartes « jouets » (contour épais + ombre pleine).
+   Polices : Chewy (titres) + Lexend (texte).
+   ============================================================= */
+.mx {
+  --ink: #1b1f4b;
+  position: relative;
+  min-height: 100dvh;
+  color: var(--ink);
+  font-family: 'Lexend', system-ui, sans-serif;
+  background-color: #f6f8ff;
+  background-image:
+    radial-gradient(1000px 520px at 90% -5%, rgba(236, 72, 153, 0.13), transparent 60%),
+    radial-gradient(900px 520px at 0% 30%, rgba(59, 130, 246, 0.13), transparent 60%),
+    radial-gradient(900px 520px at 100% 75%, rgba(16, 185, 129, 0.11), transparent 60%),
+    linear-gradient(rgba(59, 102, 245, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 102, 245, 0.09) 1px, transparent 1px);
+  background-size: auto, auto, auto, 28px 28px, 28px 28px;
+  overflow-x: hidden;
+}
+.mx > *:not(.mx-decor) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- décor ---------- */
+.mx-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.mx-symbole {
+  position: absolute;
+  font-family: 'Chewy', system-ui, sans-serif;
+  opacity: 0.17;
+  animation: mx-flotte 14s ease-in-out infinite;
+}
+@keyframes mx-flotte {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-26px) rotate(8deg);
+  }
+}
+.mx-rapporteur {
+  position: absolute;
+  width: min(34vw, 360px);
+  left: -40px;
+  top: 90px;
+  transform: rotate(-12deg);
+}
+.mx-equerre {
+  position: absolute;
+  width: min(24vw, 260px);
+  right: -30px;
+  bottom: 50px;
+  transform: rotate(14deg);
+}
+
+/* ---------- haut de page ---------- */
+.mx-haut {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.8rem 1rem;
+}
+.mx-retour {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.mx-retour:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+.mx-nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 4px 8px;
+}
+.mx-nav::-webkit-scrollbar {
+  display: none;
+}
+.mx-nav button {
+  flex: none;
+  font: 400 1.1rem/1 'Chewy', system-ui, sans-serif;
+  color: #fff;
+  padding: 0.6rem 1.1rem;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--c1), var(--c2));
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.mx-nav button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+.mx-nav button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* ---------- titre ---------- */
+.mx-hero {
+  text-align: center;
+  padding: 1.2rem 1rem 1.6rem;
+}
+.mx-sur {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.mx-logo {
+  margin: 0.4rem 0 0;
+  font-family: 'Chewy', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(3.2rem, 14vw, 9rem);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.mx-logo span {
+  display: inline-block;
+  color: var(--c);
+  -webkit-text-stroke: 0.045em #fff;
+  paint-order: stroke fill;
+  transform: rotate(var(--r));
+  text-shadow:
+    0 0.03em 0 var(--d), 0 0.06em 0 var(--d), 0 0.09em 0 var(--d), 0 0.12em 0 var(--d),
+    0 0.15em 0 var(--d), 0 0.18em 0 var(--d), 0 0.21em 0 var(--d),
+    0 0.3em 0.18em rgba(27, 31, 75, 0.28);
+  animation: mx-saute 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s);
+  cursor: default;
+  transition: transform 0.2s;
+}
+.mx-logo span:hover {
+  transform: translateY(-0.12em) rotate(0) scale(1.1);
+}
+@keyframes mx-saute {
+  0%,
+  70%,
+  100% {
+    translate: 0 0;
+  }
+  80% {
+    translate: 0 -0.1em;
+  }
+  90% {
+    translate: 0 0.02em;
+  }
+}
+.mx-slogan {
+  margin: 1.1rem auto 0;
+  max-width: 34rem;
+  font-weight: 600;
+  font-size: clamp(1rem, 2.4vw, 1.3rem);
+  color: #4a4f87;
+}
+
+/* ---------- ruban de formules (un mètre ruban) ---------- */
+.mx-ruban {
+  position: relative;
+  overflow: hidden;
+  margin: 0.4rem -1rem 2.2rem;
+  padding: 0.55rem 0 1.15rem;
+  background: #ffd23f;
+  border-block: 3px solid var(--ink);
+  transform: rotate(-1.4deg);
+  box-shadow: 0 6px 0 rgba(27, 31, 75, 0.18);
+}
+.mx-ruban::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 10px) bottom / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 50px) bottom / 100% 14px no-repeat;
+}
+.mx-ruban-piste {
+  display: flex;
+  width: max-content;
+  animation: mx-defile 60s linear infinite;
+}
+.mx-ruban-piste span {
+  flex: none;
+  font: 400 1.5rem/1 'Chewy', system-ui, sans-serif;
+  padding: 0 1.2rem;
+  white-space: nowrap;
+}
+.mx-ruban-piste i {
+  font-style: normal;
+  color: #b45309;
+  margin-left: 1.2rem;
+}
+@keyframes mx-defile {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- catégories ---------- */
+.mx-contenu {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.8rem;
+}
+.mx-cat {
+  scroll-margin-top: 70px;
+}
+.mx-cat-titre {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 1.1rem 0.7rem 0.8rem;
+  margin-bottom: 1.4rem;
+  color: #fff;
+  background: linear-gradient(110deg, var(--c1), var(--c2));
+  border: 3px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 6px 0 var(--ombre);
+  position: relative;
+  overflow: hidden;
+}
+.mx-cat-titre::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 92% 20%, rgba(255, 255, 255, 0.28), transparent 40%),
+    linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px) 0 0 / 100% 22px;
+  pointer-events: none;
+}
+.mx-emb {
+  flex: none;
+  width: 74px;
+  height: 74px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  transform: rotate(-6deg);
+}
+.mx-emb svg {
+  width: 100%;
+  height: 100%;
+}
+.mx-cat-titre h2 {
+  margin: 0;
+  font: 400 clamp(1.9rem, 5vw, 2.7rem)/1 'Chewy', system-ui, sans-serif;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+}
+.mx-cat-titre p {
+  margin: 0.2rem 0 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  opacity: 0.95;
+}
+.mx-compte {
+  margin-left: auto;
+  flex: none;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+}
+
+/* ---------- cartes ---------- */
+.mx-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.6rem;
+  padding: 0 0.3rem 0.4rem;
+}
+.mx-carte {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  text-decoration: none;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  box-shadow: 6px 7px 0 var(--ombre, var(--ink));
+  overflow: hidden;
+  transition: transform 0.15s cubic-bezier(0.2, 1.4, 0.3, 1), box-shadow 0.15s;
+  animation: mx-arrive 0.6s both cubic-bezier(0.2, 1.3, 0.3, 1);
+}
+.mx-carte:not(.mx-carte-vide):hover {
+  transform: translate(-3px, -5px) rotate(-0.6deg);
+  box-shadow: 10px 13px 0 var(--ombre, var(--ink));
+}
+.mx-carte:not(.mx-carte-vide):active {
+  transform: translate(3px, 4px);
+  box-shadow: 2px 2px 0 var(--ombre, var(--ink));
+}
+@keyframes mx-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+.mx-carte-art {
+  position: relative;
+  padding: 1.1rem 1.2rem 0.8rem;
+  background-color: var(--fond);
+  background-image:
+    linear-gradient(rgba(27, 31, 75, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(27, 31, 75, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  border-bottom: 3px solid var(--ink);
+}
+.mx-carte-art svg {
+  display: block;
+  width: 100%;
+  height: 150px;
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.3, 1);
+}
+.mx-carte:hover .mx-carte-art svg {
+  transform: scale(1.06) rotate(-1.5deg);
+}
+.mx-nouveau {
+  position: absolute;
+  top: 12px;
+  right: -34px;
+  z-index: 2;
+  width: 140px;
+  text-align: center;
+  font: 400 1.05rem/1 'Chewy', system-ui, sans-serif;
+  color: #fff;
+  padding: 0.35rem 0;
+  background: #ef4444;
+  border-block: 2.5px solid var(--ink);
+  transform: rotate(35deg);
+}
+.mx-carte-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  padding: 1rem 1.2rem 1.15rem;
+}
+.mx-carte-corps h3 {
+  margin: 0;
+  font: 400 1.75rem/1.05 'Chewy', system-ui, sans-serif;
+}
+.mx-carte-corps p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.45;
+  color: #4a4f87;
+}
+.mx-carte-pied {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.mx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.mx-tags span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--fond);
+  border: 2px solid var(--ink);
+}
+.mx-ouvrir {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #fff;
+  padding: 0.55rem 0.9rem;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--c1), var(--c2));
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 0.15s;
+}
+.mx-carte:hover .mx-ouvrir svg {
+  animation: mx-pousse 0.7s ease-in-out infinite;
+}
+@keyframes mx-pousse {
+  50% {
+    transform: translateX(4px);
+  }
+}
+.mx-carte-vide {
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 150px;
+  text-align: center;
+  padding: 1.5rem;
+  color: #5b6190;
+  background: rgba(255, 255, 255, 0.55);
+  border-style: dashed;
+  box-shadow: none;
+}
+.mx-carte-vide svg {
+  color: var(--c1);
+}
+.mx-carte-vide strong {
+  font: 400 1.4rem/1.1 'Chewy', system-ui, sans-serif;
+  color: var(--ink);
+}
+.mx-carte-vide span {
+  font-size: 0.85rem;
+}
+.mx-pied {
+  text-align: center;
+  padding: 1rem 1rem 2.2rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #6b72a8;
+}
+
+@media (max-width: 560px) {
+  .mx-cat-titre {
+    flex-wrap: wrap;
+  }
+  .mx-compte {
+    display: none;
+  }
+  .mx-emb {
+    width: 60px;
+    height: 60px;
+  }
+  .mx-grille {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx *,
+  .mx *::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -26,7 +26,7 @@ import RequetesView from './views/RequetesView.jsx'
 import TodoView from './views/todo/TodoView.jsx'
 const MaisonView = lazy(() => import('./views/maison/MaisonView.jsx'))
 const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
-const AbaquesApp = lazy(() => import('./apps/abaques/AbaquesApp.jsx'))
+const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'))
 import AtlasView from './views/atlas/AtlasView.jsx'
 import AtlasBelgiqueView from './views/atlas/AtlasBelgiqueView.jsx'
 import AtlasMondeView from './views/atlas/AtlasMondeView.jsx'
@@ -197,10 +197,10 @@ function SansPin({ children }) {
   return children
 }
 
-// Abaques : ancienne adresse /maxence/abaques/... → adresse publique /abaques/...
+// Abaques : anciennes adresses (/abaques/... et /maxence/abaques/...) → /mathematics/abaques/...
 function VersAbaques() {
   const { page } = useParams()
-  return <Navigate to={`/abaques/${page || 'nombres'}`} replace />
+  return <Navigate to={`/mathematics/abaques/${page || 'nombres'}`} replace />
 }
 
 // Anciennes adresses (avant les profils) : /compta/velo → /maxence/compta/velo, etc.
@@ -315,8 +315,9 @@ export default function App() {
         <Route path="/maxence/atlas/monde" element={<Protege><AtlasMondeView /></Protege>} />
         <Route path="/maxence/atlas/europe" element={<Protege><AtlasEuropeView /></Protege>} />
 
-        {/* Application Abaques (publique, sans code) : nombres, grandeurs, surfaces, volumes, à projeter en classe */}
-        <Route path="/abaques/:page?" element={<Suspense fallback={<Chargement />}><AbaquesApp /></Suspense>} />
+        {/* Mathématics (publique, sans code) : les applis de maths rangées par catégorie (Abaques, Classer les solides et figures…) */}
+        <Route path="/mathematics/*" element={<Suspense fallback={<Chargement />}><MathematicsApp base="/mathematics" retour="/maxence" /></Suspense>} />
+        <Route path="/abaques/:page?" element={<VersAbaques />} />
         <Route path="/maxence/abaques/:page?" element={<VersAbaques />} />
 
         {/* Application Jeux (Game Center) */}
