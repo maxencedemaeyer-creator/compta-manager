@@ -225,6 +225,7 @@ describe('ATLAS · Europe · montagnes', () => {
   it('le Mont Blanc (4 807 m) et l’Elbrouz (5 642 m) ont leur altitude', () => {
     expect(SOMMETS.find((s) => s.id === 'mont-blanc').alt).toBe(4807)
     expect(SOMMETS.find((s) => s.id === 'elbrouz').alt).toBe(5642)
+    expect(SOMMETS.find((s) => s.id === 'aneto').alt).toBe(3404)
   })
 
   it('les 3 chaînes demandées et l’Oural sont tracés', () => {
@@ -245,6 +246,7 @@ describe('ATLAS · Europe · montagnes', () => {
     }
     expect(geoContains(zoneGeo(MONTAGNES[1].zone), SOMMETS[0].lieu)).toBe(true)
     expect(geoContains(zoneGeo(MONTAGNES[2].zone), SOMMETS[1].lieu)).toBe(true)
+    expect(geoContains(zoneGeo(MONTAGNES[0].zone), SOMMETS.find((s) => s.id === 'aneto').lieu)).toBe(true)
   })
 
   it('le Mont Blanc est sur la crête des Alpes, l’Elbrouz sur celle du Caucase', () => {

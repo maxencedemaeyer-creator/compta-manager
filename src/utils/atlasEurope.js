@@ -313,9 +313,11 @@ const MONTAGNES_BASE = [
 ]
 export const MONTAGNES = MONTAGNES_BASE.map((m) => ({ ...m, zone: ZONES_MASSIFS[m.id] }))
 export const SOMMETS = [
-  { id: 'mont-blanc', nom: 'Mont Blanc', alt: 4807, lieu: [6.865, 45.833], aide: 'Plus haut sommet des Alpes, en France et en Italie. Mesure de 2026 : 4 807,47 m (la hauteur varie avec la neige et la glace).', cote: 'bas' },
-  { id: 'elbrouz', nom: 'Elbrouz', alt: 5642, lieu: [42.445, 43.35], aide: 'Plus haut sommet du Caucase, et d’Europe si l’on place la limite sur la crête du Caucase. Volcan éteint, en Russie.', cote: 'haut' },
+  { id: 'mont-blanc', nom: 'Mont Blanc', alt: 4807, lieu: [6.865, 45.833], massif: 'Alpes', aide: 'Plus haut sommet des Alpes, en France et en Italie. Mesure de 2026 : 4 807,47 m (la hauteur varie avec la neige et la glace).', cote: 'bas' },
+  { id: 'elbrouz', nom: 'Elbrouz', alt: 5642, lieu: [42.445, 43.35], massif: 'Caucase', aide: 'Plus haut sommet du Caucase, et d’Europe si l’on place la limite sur la crête du Caucase. Volcan éteint, en Russie.', cote: 'haut' },
+  { id: 'aneto', nom: 'Aneto', alt: 3404, lieu: [0.656, 42.631], massif: 'Pyrénées', aide: 'Plus haut sommet des Pyrénées, en Espagne (massif de la Maladeta, en Aragon), à quelques kilomètres de la frontière française.', cote: 'bas' },
 ]
+export const SOMMETS_PAR_LONGITUDE = [...SOMMETS].sort((a, b) => a.lieu[0] - b.lieu[0])
 export const formaterAlt = (m) => `${m.toLocaleString('fr-BE').replace(/ /g, ' ')} m`
 
 // ---------- La projection ----------

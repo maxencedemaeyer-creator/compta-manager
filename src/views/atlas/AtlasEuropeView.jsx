@@ -17,6 +17,7 @@ import {
   MEMBRES_UE,
   MONTAGNES,
   SOMMETS,
+  SOMMETS_PAR_LONGITUDE,
   ZONE_EURO,
   ANNEES_EURO,
   COULEUR_PAR_ANNEE_EURO,
@@ -45,6 +46,8 @@ const VOLETS = [
   { id: 'limites', nom: 'Limites de l’Europe', aide: 'Géographique et politique' },
 ]
 
+const AUCUN = []
+
 export default function AtlasEuropeView() {
   const { donnees, erreur } = useAtlasEurope()
   const racine = useRef(null)
@@ -67,7 +70,7 @@ export default function AtlasEuropeView() {
   const [capNoms, setCapNoms] = useState(true)
   // Montagnes
   const [montagnes, setMontagnes] = useState(['pyrenees', 'alpes', 'caucase'])
-  const [sommets, setSommets] = useState(true)
+  const [sommets, setSommets] = useState(SOMMETS.map((s) => s.id)) // sommets affichés, un par un
   // Limites
   const [vueLimites, setVueLimites] = useState('geo')
   const [traceLimite, setTraceLimite] = useState(true)
@@ -239,8 +242,10 @@ export default function AtlasEuropeView() {
                 />
               ))}
               <Titre>Sommets</Titre>
-              <Ligne carre actif={sommets} titre="Mont Blanc et Elbrouz" aide={SOMMETS.map((s) => `${s.nom} ${formaterAlt(s.alt)}`).join(' · ')} onClick={() => setSommets((x) => !x)} />
-              <Explication titre="À retenir" texte="Les Pyrénées séparent la France de l’Espagne. Les Alpes ont le Mont Blanc (4 807 m, mesure de 2026). L’Elbrouz (5 642 m), dans le Caucase, est le plus haut sommet d’Europe si l’on place la limite sur la crête du Caucase. L’Oural marque la limite avec l’Asie." />
+              {SOMMETS_PAR_LONGITUDE.map((s) => (
+                <Ligne key={s.id} carre actif={sommets.includes(s.id)} titre={s.nom} aide={`${s.massif} · ${formaterAlt(s.alt)}`} pastille="#7c2d12" onClick={() => basculer(sommets, setSommets, s.id)} />
+              ))}
+              <Explication titre="À retenir" texte="Les Pyrénées séparent la France de l’Espagne : leur sommet, l’Aneto (3 404 m), est côté espagnol. Les Alpes ont le Mont Blanc (4 807 m, mesure de 2026). L’Elbrouz (5 642 m), dans le Caucase, est le plus haut sommet d’Europe si l’on place la limite sur la crête du Caucase. L’Oural marque la limite avec l’Asie." />
             </>
           )}
 
@@ -284,8 +289,8 @@ export default function AtlasEuropeView() {
           capitales={!!affichage.capitales}
           capitalesAvant={!!affichage.capitalesAvant}
           mers={!!affichage.mers}
-          montagnes={affichage.montagnes || []}
-          sommets={!!affichage.sommets}
+          montagnes={affichage.montagnes || AUCUN}
+          sommets={affichage.sommets || AUCUN}
           limiteTrace={!!affichage.limiteTrace}
           limiteNoms={!!affichage.limiteNoms}
           frontieres={volet !== 'vierge' || frontieres}

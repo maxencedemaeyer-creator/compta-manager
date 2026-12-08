@@ -77,7 +77,7 @@ export default function CarteEurope({
   capitalesAvant = false,
   mers,
   montagnes = [],
-  sommets,
+  sommets = [],
   limiteTrace,
   limiteNoms,
   // Micro-États : 'repere' = vraie frontière + petit rond tant que la forme est trop petite, nom à côté (autres modes : 'ronds', 'reel')
@@ -231,7 +231,7 @@ export default function CarteEurope({
     return liste
   }, [capitales, vue])
   const pointsSommets = useMemo(
-    () => (sommets ? SOMMETS.map((s) => ({ ...s, p: vue.place(...s.lieu) })).filter((s) => s.p) : []),
+    () => SOMMETS.filter((s) => sommets.includes(s.id)).map((s) => ({ ...s, p: vue.place(...s.lieu) })).filter((s) => s.p),
     [sommets, vue]
   )
 
