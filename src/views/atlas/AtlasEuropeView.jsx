@@ -220,7 +220,7 @@ export default function AtlasEuropeView() {
                 <Ligne carre actif={nomsHors} desactive={!nomsPays} titre="Noms des pays voisins" aide="Maroc, Algérie, Iran… (hors Europe, en italique)" onClick={() => setNomsHors((x) => !x)} />
                 <Ligne carre actif={couleurs === 'pays'} titre="Pays en couleur" aide="Une couleur pastel par pays, deux voisins jamais pareils" onClick={() => choisirCouleurs('pays')} />
                 <Ligne carre actif={belgique} titre="Belgique en couleur" aide="Comme le bouton « Belgique » sur la carte" pastille="#e11d48" onClick={() => setBelgique((x) => !x)} />
-                <Explication texte="Pincer ou tourner la molette pour zoomer ; les micro-États (Monaco, Saint-Marin, Vatican, Liechtenstein, Andorre, Malte) sont agrandis à leur vraie forme, cerclée d’un anneau, jusqu’à ce que le zoom les rende visibles." />
+                <Explication texte="Pincer ou tourner la molette pour zoomer ; les micro-États (Monaco, Saint-Marin, Vatican, Liechtenstein, Andorre, Malte) sont agrandis à leur vraie forme jusqu’à ce que le zoom les rende visibles." />
               </Section>
 
               {/* ---------- Capitales ---------- */}

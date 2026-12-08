@@ -406,23 +406,19 @@ export default function CarteEurope({
           {dChoisi && <path d={dChoisi.d} fill="rgba(15,23,42,0.18)" stroke="#0f172a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" pointerEvents="none" />}
           {belgique && dBelgique && <path d={dBelgique} fill={COULEUR_BELGIQUE} stroke="#881337" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" pointerEvents="none" />}
 
-          {/* Micro-États : leur vraie forme, agrandie tant qu'elle est trop petite pour être vue, + un anneau-repère (cliquables dans tous les cas) */}
+          {/* Micro-États : leur vraie forme, agrandie tant qu'elle est trop petite pour être vue, (cliquables dans tous les cas) */}
           <g strokeWidth="1.2" stroke="#334155" vectorEffect="non-scaling-stroke" strokeLinejoin="round">
             {MICRO_ETATS.map((id) => {
               const q = centreMicro[id]
               if (!q) return null
               const f = remplir[id]
               const fond = typeof f === 'string' ? f : '#e6e2d3'
-              const opacite = opaciteRepere(id)
               const k = agrandissement(id)
               return (
                 <g key={id}>
                   <circle cx={q[0]} cy={q[1]} r={px(11)} fill="transparent" stroke="none" data-id={id} />
                   {frontieres && micro === 'repere' && k > 1.05 && (
                     <path d={dMicro[id]} transform={`translate(${q[0]} ${q[1]}) scale(${k}) translate(${-q[0]} ${-q[1]})`} fill={fond} data-id={id} vectorEffect="non-scaling-stroke" />
-                  )}
-                  {frontieres && micro === 'repere' && opacite > 0 && (
-                    <circle cx={q[0]} cy={q[1]} r={px(9)} fill="none" strokeDasharray="3 2.5" opacity={opacite} data-id={id} pointerEvents="none" vectorEffect="non-scaling-stroke" />
                   )}
                   {frontieres && micro === 'ronds' && <circle cx={q[0]} cy={q[1]} r={px(4.2)} fill={fond} data-id={id} vectorEffect="non-scaling-stroke" />}
                 </g>
