@@ -36,7 +36,8 @@ export const TYPE_VILLE_VERS_OPTION = { capitale: 'bruxelles', 'chef-lieu': 'che
 // Activité humaine (menu « Activité humaine ») : réseaux de communication qui relient les espaces habités
 export const RESEAUX = [
   { id: 'rail', nom: 'Chemins de fer', aide: 'réseau ferroviaire' },
-  { id: 'autoroutes', nom: 'Autoroutes', aide: 'E40, E19, E411…' },
+  { id: 'autoroutes', nom: 'Autoroutes', aide: 'E40, E19, E411… et les rings de Bruxelles, Anvers, Gand, Charleroi' },
+  { id: 'rings', nom: 'Rings', aide: 'tous les ringroads : R0, R1, R2…' },
   { id: 'navigables', nom: 'Voies navigables', aide: 'canaux et rivières navigables' },
 ]
 

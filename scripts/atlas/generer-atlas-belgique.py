@@ -535,6 +535,18 @@ for r in json.load(open(_src_autoroutes))['routes']:
         continue
     par_ref[r['ref']].append(projeter_tab([(la, lo) for lo, la in r['l']]))
 autoroutes = []
+rings = []  # tous les ringroads (R…), avec la ville concernée
+VILLES_AUTOROUTES = {'Bruxelles', 'Anvers', 'Gand', 'Charleroi'}  # rings gardés avec les autoroutes
+
+
+def ville_du_ring(morceaux):
+    """Commune dont le centre est le plus proche du centre du ring (Bruxelles-Capitale → « Bruxelles »)."""
+    pts = np.concatenate([np.array(m, float) for m in morceaux])
+    cx, cy = pts.mean(0)
+    c = min(communes, key=lambda c: math.hypot(c['centre'][0] - cx, c['centre'][1] - cy))
+    return 'Bruxelles' if c['reg'] == 'Région de Bruxelles-Capitale' else c['fr']
+
+
 for ref, lignes in sorted(par_ref.items()):
     d_, morceaux = chemin_reseau(lignes, 1.2)
     if not morceaux:
@@ -551,7 +563,14 @@ for ref, lignes in sorted(par_ref.items()):
                 badge = [int(round(arr[i][0] + t * (arr[i + 1][0] - arr[i][0]))), int(round(arr[i][1] + t * (arr[i + 1][1] - arr[i][1])))]
                 break
             acc += seg
+    if re.fullmatch(r'R\d+', ref or ''):
+        ville = ville_du_ring(morceaux)
+        rings.append({'ref': ref, 'ville': ville, 'd': d_, 'badge': badge})
+        if ville not in VILLES_AUTOROUTES:
+            continue  # les autres rings n'apparaissent que dans la couche « Rings »
     autoroutes.append({'ref': ref, 'd': d_, 'badge': badge})
+rings.sort(key=lambda r: int(r['ref'][1:]))
+print('rings :', ', '.join(f"{r['ref']} {r['ville']}" for r in rings))
 print('autoroutes :', ', '.join(a['ref'] or '?' for a in autoroutes))
 
 # canaux
@@ -822,7 +841,7 @@ sortie = {
     'communesDG': sorted(COMMUNES_DG),
     'frontieres': {k: chemin([[(int(x), int(y)) for x, y in l] for l in v]) for k, v in frontieres_calculees.items()},
     'rivieres': rivieres_out,
-    'reseaux': {'rail': rail_d, 'autoroutes': autoroutes, 'canaux': canaux, 'navigables': NAVIGABLES},
+    'reseaux': {'rail': rail_d, 'autoroutes': autoroutes, 'rings': rings, 'canaux': canaux, 'navigables': NAVIGABLES},
     'cadre': cadre,
     'terre': chemin(terre) + 'Z',
     'paysVoisins': pays_voisins,

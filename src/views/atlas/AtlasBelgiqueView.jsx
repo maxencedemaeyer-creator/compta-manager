@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Building2, Car, Layers, Ship, TrainFront, Waves } from 'lucide-react'
 import Chargement from '../../components/Chargement.jsx'
 import CarteAtlas from '../../components/atlas/CarteAtlas.jsx'
@@ -25,6 +25,9 @@ const LOGOS_RESEAUX = {
   autoroutes: { Icone: Car, couleur: '#ea580c', trait: (
     <svg width="34" height="10" viewBox="0 0 34 10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="#ea580c" strokeWidth="4" strokeLinecap="round" /></svg>
   ) },
+  rings: { Icone: Car, couleur: '#1d4ed8', trait: (
+    <svg width="34" height="10" viewBox="0 0 34 10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="#1d4ed8" strokeWidth="4" strokeLinecap="round" /></svg>
+  ) },
   navigables: { Icone: Ship, couleur: '#0e8fa0', trait: (
     <svg width="34" height="10" viewBox="0 0 34 10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" stroke="#0e8fa0" strokeWidth="5" strokeLinecap="round" /><line x1="1" y1="5" x2="33" y2="5" stroke="#fff" strokeWidth="1.5" /></svg>
   ) },
@@ -39,7 +42,7 @@ export default function AtlasBelgiqueView() {
   const [nomsVilles, setNomsVilles] = useState(true)
   const [eau, setEau] = useState('aucune')
   const [mer, setMer] = useState(false)
-  const [reseaux, setReseaux] = useState({ rail: false, autoroutes: false, navigables: false })
+  const [reseaux, setReseaux] = useState({ rail: false, autoroutes: false, rings: false, navigables: false })
   const [selection, setSelection] = useState(null)
 
   if (erreur) {
@@ -109,7 +112,19 @@ export default function AtlasBelgiqueView() {
       contenu: (
         <>
           {RESEAUX.map((r) => (
-            <Ligne key={r.id} carre logo={LOGOS_RESEAUX[r.id]} actif={reseaux[r.id]} titre={r.nom} aide={r.aide} onClick={() => setReseaux((x) => ({ ...x, [r.id]: !x[r.id] }))} />
+            <Fragment key={r.id}>
+              <Ligne carre logo={LOGOS_RESEAUX[r.id]} actif={reseaux[r.id]} titre={r.nom} aide={r.aide} onClick={() => setReseaux((x) => ({ ...x, [r.id]: !x[r.id] }))} />
+              {r.id === 'rings' && reseaux.rings && (
+                <ul className="ml-9 mb-1 mt-0.5 space-y-0.5" aria-label="Légende des rings">
+                  {(atlas.reseaux.rings || []).map((g) => (
+                    <li key={g.ref} className="flex items-center gap-2 text-[12px] leading-tight text-slate-700">
+                      <span className="shrink-0 w-9 rounded bg-blue-700 px-1 py-px text-center text-[11px] font-extrabold text-white">{g.ref}</span>
+                      <span className="truncate">{g.ville}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Fragment>
           ))}
         </>
       ),

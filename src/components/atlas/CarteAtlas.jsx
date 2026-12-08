@@ -19,6 +19,7 @@ const COULEUR_EAU = '#2a62a8'
 const COULEUR_MER = '#d3e8f7'
 const COULEUR_RAIL = '#4b5563'
 const COULEUR_AUTOROUTE = '#ea580c'
+const COULEUR_RING = '#1d4ed8'
 const COULEUR_CANAL = '#0e8fa0'
 const COULEUR_NOM_CANAL = '#0b6f7d'
 const COULEUR_NOM_EAU = '#1d4ed8'
@@ -122,14 +123,14 @@ const Rail = memo(function Rail({ d }) {
 })
 
 // Autoroutes : trait orange cerné de blanc
-const Autoroutes = memo(function Autoroutes({ routes }) {
+const Autoroutes = memo(function Autoroutes({ routes, couleur = COULEUR_AUTOROUTE }) {
   return (
     <g pointerEvents="none" fill="none" strokeLinejoin="round" strokeLinecap="round">
       {routes.map((a) => (
         <path key={'c' + a.ref} d={a.d} stroke="#ffffff" strokeWidth="5.6" vectorEffect="non-scaling-stroke" />
       ))}
       {routes.map((a) => (
-        <path key={a.ref} d={a.d} stroke={COULEUR_AUTOROUTE} strokeWidth="3.2" vectorEffect="non-scaling-stroke" />
+        <path key={a.ref} d={a.d} stroke={couleur} strokeWidth="3.2" vectorEffect="non-scaling-stroke" />
       ))}
     </g>
   )
@@ -397,6 +398,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
           <Hydro rivieres={rivieres} />
           {reseaux.rail && <Rail d={atlas.reseaux.rail} />}
           {reseaux.navigables && <Navigables voies={voiesToutes} />}
+          {reseaux.rings && <Autoroutes routes={atlas.reseaux.rings || []} couleur={COULEUR_RING} />}
           {reseaux.autoroutes && <Autoroutes routes={atlas.reseaux.autoroutes} />}
 
           {/* Mer et pays voisins */}
@@ -472,11 +474,11 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
             </g>
           )}
 
-          {/* Écussons des autoroutes : E (vert), A et R0 (bleu) */}
-          {noms && reseaux.autoroutes && (
+          {/* Écussons des autoroutes et des rings : E (vert), A et R (bleu) */}
+          {noms && (reseaux.autoroutes || reseaux.rings) && (
             <g pointerEvents="none" textAnchor="middle" fontWeight="800">
-              {atlas.reseaux.autoroutes
-                .filter((a) => a.badge)
+              {[...(reseaux.autoroutes ? atlas.reseaux.autoroutes : []), ...(reseaux.rings ? atlas.reseaux.rings || [] : [])]
+                .filter((a, i, tous) => a.badge && tous.findIndex((b) => b.ref === a.ref) === i)
                 .map((a) => {
                   const fs = px(11)
                   const w = (a.ref.length * 0.62 + 0.9) * fs

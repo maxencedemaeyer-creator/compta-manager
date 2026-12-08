@@ -82,6 +82,15 @@ describe('ATLAS · Belgique', () => {
     expect(r.rail.length).toBeGreaterThan(5000)
     expect(r.autoroutes.map((a) => a.ref)).toEqual(expect.arrayContaining(['E40', 'E19', 'E411', 'E42']))
     expect(r.autoroutes.some((a) => a.ref.startsWith('N'))).toBe(false) // pas de routes nationales
+    // rings : tous dans la couche « Rings », triés par numéro, avec leur ville ; seuls ceux de 4 villes restent avec les autoroutes
+    const nums = r.rings.map((g) => Number(g.ref.slice(1)))
+    expect(nums).toEqual([...nums].sort((a, b) => a - b))
+    expect(r.rings.every((g) => g.ville)).toBe(true)
+    expect(r.rings.find((g) => g.ref === 'R0').ville).toBe('Bruxelles')
+    expect(r.rings.find((g) => g.ref === 'R3').ville).toBe('Charleroi')
+    for (const a of r.autoroutes.filter((x) => /^R\d+$/.test(x.ref))) {
+      expect(['Bruxelles', 'Anvers', 'Gand', 'Charleroi']).toContain(r.rings.find((g) => g.ref === a.ref).ville)
+    }
     expect(r.canaux.map((c) => c.id)).toEqual(expect.arrayContaining(['albert', 'gand-terneuzen', 'bruxelles-charleroi', 'centre', 'willebroek']))
     for (const id of r.navigables) expect(atlas.rivieres.some((x) => x.id === id)).toBe(true)
     expect(voiesNavigables(atlas, false).canaux).toHaveLength(0)
