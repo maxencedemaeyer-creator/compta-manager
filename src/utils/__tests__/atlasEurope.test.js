@@ -10,7 +10,10 @@ import {
   MEMBRES_UE,
   MONTAGNES,
   PAYS,
+  MERS,
   SOMMETS,
+  SOMMET_DU_PAYS,
+  TOUS_LES_SOMMETS,
   VOISINS,
   ZONE_EURO,
   ANNEES_EURO,
@@ -25,6 +28,7 @@ import {
   paysGeo,
   placerEtiquettes,
   remplissage,
+  sommetsAffiches,
 } from '../atlasEurope.js'
 
 const RAYON_TERRE_KM = 6371
@@ -253,6 +257,55 @@ describe('ATLAS · Europe · montagnes', () => {
     const proche = (trace, [lon, lat]) => Math.min(...trace.map(([x, y]) => Math.hypot(x - lon, y - lat)))
     expect(proche(MONTAGNES.find((m) => m.id === 'alpes').trace, SOMMETS[0].lieu)).toBeLessThan(0.1)
     expect(proche(MONTAGNES.find((m) => m.id === 'caucase').trace, SOMMETS[1].lieu)).toBeLessThan(0.1)
+  })
+})
+
+describe('ATLAS · Europe · points culminants', () => {
+  const vue = construireVueEurope()
+  const attendus = PAYS.filter((p) => p.zone !== 'hors' && !p.territoire && p.id !== 'kz')
+
+  it('chaque pays d’Europe a son point culminant', () => {
+    for (const p of attendus) expect(SOMMET_DU_PAYS[p.id], p.nom).toBeTruthy()
+    expect(attendus).toHaveLength(50)
+  })
+
+  it('les sommets partagés n’existent qu’une fois : Mont Blanc (France, Italie), Elbrouz (Russie), Golem Korab (Albanie, Macédoine)', () => {
+    expect(SOMMET_DU_PAYS.fr).toBe(SOMMET_DU_PAYS.it)
+    expect(SOMMET_DU_PAYS.fr.id).toBe('mont-blanc')
+    expect(SOMMET_DU_PAYS.ru.id).toBe('elbrouz')
+    expect(SOMMET_DU_PAYS.al).toBe(SOMMET_DU_PAYS.mk)
+    const ids = TOUS_LES_SOMMETS.map((s) => s.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids).toHaveLength(50) // 4 sommets propres + 46 sommets de pays
+  })
+
+  it('« tous » + les cases individuelles : jamais deux fois le même sommet, et les quatre sommets propres y sont', () => {
+    const tous = sommetsAffiches(['aneto', 'mont-blanc', 'elbrouz', 'narodnaia'], true)
+    expect(tous).toHaveLength(TOUS_LES_SOMMETS.length)
+    const ids = tous.map((s) => s.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const id of ['aneto', 'mont-blanc', 'elbrouz', 'narodnaia']) expect(ids).toContain(id)
+    // « tous » seul affiche aussi les quatre ; les cases seules n'affichent que les cochés
+    expect(sommetsAffiches([], true).map((s) => s.id)).toContain('aneto')
+    expect(sommetsAffiches(['aneto'], false).map((s) => s.id)).toEqual(['aneto'])
+    expect(sommetsAffiches([], false)).toEqual([])
+  })
+
+  it('altitudes connues et positions dans le cadre de la carte', () => {
+    const alt = (id) => TOUS_LES_SOMMETS.find((s) => s.id === id).alt
+    expect(alt('narodnaia')).toBe(1895)
+    expect(alt('zugspitze')).toBe(2962)
+    expect(alt('galdhopiggen')).toBe(2469)
+    expect(alt('ben-nevis')).toBe(1345)
+    for (const s of TOUS_LES_SOMMETS) expect(vue.place(...s.lieu), s.nom).toBeTruthy()
+  })
+})
+
+describe('ATLAS · Europe · mers', () => {
+  it('chaque mer a un identifiant unique', () => {
+    const ids = MERS.map((m) => m.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids.length).toBeGreaterThanOrEqual(11)
   })
 })
 

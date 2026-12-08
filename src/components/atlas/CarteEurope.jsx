@@ -6,7 +6,8 @@ import {
   MERS,
   MONTAGNES,
   PAYS,
-  SOMMETS,
+  IDS_SOMMETS_PROPRES,
+  SOMMET_PAR_ID,
   formaterAlt,
   nomCourt,
   paysDe,
@@ -75,9 +76,10 @@ export default function CarteEurope({
   nomsHors = true,
   capitales,
   capitalesAvant = false,
-  mers,
+  mers = [], // identifiants des mers dont on écrit le nom
+  mersAvant = false, // volet « Mers » : les mers cochées passent avant les noms de pays (elles s'écrivent toujours)
   montagnes = [],
-  sommets = [],
+  sommets = [], // identifiants des sommets à dessiner (déjà sans doublon)
   limiteTrace,
   limiteNoms,
   // Micro-États : 'repere' = vraie frontière + petit rond tant que la forme est trop petite, nom à côté (autres modes : 'ronds', 'reel')
@@ -231,7 +233,7 @@ export default function CarteEurope({
     return liste
   }, [capitales, vue])
   const pointsSommets = useMemo(
-    () => SOMMETS.filter((s) => sommets.includes(s.id)).map((s) => ({ ...s, p: vue.place(...s.lieu) })).filter((s) => s.p),
+    () => sommets.map((id) => SOMMET_PAR_ID[id]).filter(Boolean).map((s) => ({ ...s, principal: IDS_SOMMETS_PROPRES.includes(s.id), p: vue.place(...s.lieu) })).filter((s) => s.p),
     [sommets, vue]
   )
 
@@ -259,7 +261,7 @@ export default function CarteEurope({
         if (q && repereVisible(id)) obstacles.push(boxe(q[0], q[1], px(5)))
       }
     }
-    for (const s of pointsSommets) obstacles.push(boxe(s.p[0], s.p[1], px(8)))
+    for (const s of pointsSommets) obstacles.push(boxe(s.p[0], s.p[1], px(s.principal ? 8 : 5.5)))
 
     // Quatre emplacements possibles autour d'un point : à droite, à gauche, au-dessus, en dessous
     const autour = (x, y, w, h, ecart) => [
@@ -269,13 +271,13 @@ export default function CarteEurope({
       { x, y: y + ecart + h / 2 + px(1), w, h },
     ]
 
-    // Sommets : toujours lisibles
+    // Les quatre sommets « propres » sont toujours lisibles ; ceux des pays passent après les noms de pays (ils apparaissent en zoomant)
     for (const s of pointsSommets) {
       const texte = `${s.nom} · ${formaterAlt(s.alt)}`
-      const fs = 13
+      const fs = s.principal ? 13 : 11.5
       const w = px(largeurTexte(texte, fs, 0.6))
       const h = px(fs * 1.2)
-      items.push({ cle: `som-${s.id}`, type: 'sommet', texte, fs, ordre: -3, candidats: autour(s.p[0], s.p[1], w, h, px(10)) })
+      items.push({ cle: `som-${s.id}`, type: s.principal ? 'sommet' : 'sommet-pays', texte, fs, ordre: s.principal ? -3 : 9, candidats: autour(s.p[0], s.p[1], w, h, px(s.principal ? 10 : 7)) })
     }
     // Noms de montagnes
     for (const m of dMontagnes) {
@@ -339,18 +341,18 @@ export default function CarteEurope({
       }
     }
     // Mers et océans
-    if (mers) {
-      MERS.forEach((m, i) => {
+    if (mers.length) {
+      MERS.filter((m) => mers.includes(m.id)).forEach((m, i) => {
         const q = vue.place(...m.lieu)
         if (!q) return
         const fs = m.petit ? 12 : 14
         const texte = m.nom
-        items.push({ cle: `mer-${i}`, type: 'mer', texte, fs, ordre: 20, candidats: [{ x: q[0], y: q[1], w: px(largeurTexte(texte, fs, 0.55)), h: px(fs * 1.2) }] })
+        items.push({ cle: `mer-${m.id}`, type: 'mer', texte, fs, ordre: mersAvant ? -2 : 20, candidats: [{ x: q[0], y: q[1], w: px(largeurTexte(texte, fs, 0.55)), h: px(fs * 1.2) }] })
       })
     }
     return placerEtiquettes(items, obstacles, px(2))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [u, noms, nomsHors, capitales, capitalesAvant, mers, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro, frontieres])
+  }, [u, noms, nomsHors, capitales, capitalesAvant, mers, mersAvant, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro, frontieres])
 
   const boutons =
     'w-12 h-12 rounded-xl bg-white/90 backdrop-blur border border-slate-300 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-white shadow-sm transition'
@@ -414,8 +416,8 @@ export default function CarteEurope({
           {/* Sommets */}
           <g pointerEvents="none">
             {pointsSommets.map((s) => {
-              const t = px(8)
-              return <path key={s.id} d={`M${s.p[0]} ${s.p[1] - t} L${s.p[0] + t} ${s.p[1] + t * 0.8} L${s.p[0] - t} ${s.p[1] + t * 0.8} Z`} fill="#7c2d12" stroke="#fff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+              const t = px(s.principal ? 8 : 5.5)
+              return <path key={s.id} d={`M${s.p[0]} ${s.p[1] - t} L${s.p[0] + t} ${s.p[1] + t * 0.8} L${s.p[0] - t} ${s.p[1] + t * 0.8} Z`} fill={s.principal ? '#7c2d12' : '#b45309'} stroke="#fff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
             })}
           </g>
 
@@ -453,6 +455,12 @@ export default function CarteEurope({
                 case 'montagne':
                   return (
                     <text key={t.cle} {...props} fontWeight="800" letterSpacing={fs * 0.14} fill="#5c3210" {...halo(fs, 'rgba(255,255,255,0.85)')}>
+                      {t.texte}
+                    </text>
+                  )
+                case 'sommet-pays':
+                  return (
+                    <text key={t.cle} {...props} fontWeight="700" fill="#92400e" {...halo(fs, 'rgba(255,255,255,0.92)')}>
                       {t.texte}
                     </text>
                   )

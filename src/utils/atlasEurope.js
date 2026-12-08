@@ -260,17 +260,17 @@ export const ELEMENTS_LIMITE = [
 
 // ---------- Mers et océans ----------
 export const MERS = [
-  { nom: 'Océan Atlantique', lieu: [-17, 47], a: 18 },
-  { nom: 'Mer du Nord', lieu: [3.3, 56.2] },
-  { nom: 'Mer Baltique', lieu: [19.5, 57.4] },
-  { nom: 'Mer de Norvège', lieu: [1, 66.6] },
-  { nom: 'Mer de Barents', lieu: [37, 72.2] },
-  { nom: 'Mer Méditerranée', lieu: [17.5, 34.6] },
-  { nom: 'Mer Adriatique', lieu: [15.4, 43.1], petit: true },
-  { nom: 'Mer Égée', lieu: [25.2, 38.8], petit: true },
-  { nom: 'Mer Noire', lieu: [34.0, 43.2] },
-  { nom: 'Mer Caspienne', lieu: [51.2, 42.2], petit: true },
-  { nom: 'Manche', lieu: [-2.2, 49.9], petit: true },
+  { id: 'atlantique', nom: 'Océan Atlantique', lieu: [-17, 47], a: 18 },
+  { id: 'nord', nom: 'Mer du Nord', lieu: [3.3, 56.2] },
+  { id: 'baltique', nom: 'Mer Baltique', lieu: [19.5, 57.4] },
+  { id: 'norvege', nom: 'Mer de Norvège', lieu: [1, 66.6] },
+  { id: 'barents', nom: 'Mer de Barents', lieu: [37, 72.2] },
+  { id: 'mediterranee', nom: 'Mer Méditerranée', lieu: [17.5, 34.6] },
+  { id: 'adriatique', nom: 'Mer Adriatique', lieu: [15.4, 43.1], petit: true },
+  { id: 'egee', nom: 'Mer Égée', lieu: [25.2, 38.8], petit: true },
+  { id: 'noire', nom: 'Mer Noire', lieu: [34.0, 43.2] },
+  { id: 'caspienne', nom: 'Mer Caspienne', lieu: [51.2, 42.2], petit: true },
+  { id: 'manche', nom: 'Manche', lieu: [-2.2, 49.9], petit: true },
 ]
 
 // ---------- Montagnes ----------
@@ -315,8 +315,87 @@ export const MONTAGNES = MONTAGNES_BASE.map((m) => ({ ...m, zone: ZONES_MASSIFS[
 export const SOMMETS = [
   { id: 'mont-blanc', nom: 'Mont Blanc', alt: 4807, lieu: [6.865, 45.833], massif: 'Alpes', aide: 'Plus haut sommet des Alpes, en France et en Italie. Mesure de 2026 : 4 807,47 m (la hauteur varie avec la neige et la glace).', cote: 'bas' },
   { id: 'elbrouz', nom: 'Elbrouz', alt: 5642, lieu: [42.445, 43.35], massif: 'Caucase', aide: 'Plus haut sommet du Caucase, et d’Europe si l’on place la limite sur la crête du Caucase. Volcan éteint, en Russie.', cote: 'haut' },
+  { id: 'narodnaia', nom: 'Narodnaïa', alt: 1895, lieu: [60.12, 65.03], massif: 'Oural', aide: 'Plus haut sommet de l’Oural, en Russie.', cote: 'haut' },
   { id: 'aneto', nom: 'Aneto', alt: 3404, lieu: [0.656, 42.631], massif: 'Pyrénées', aide: 'Plus haut sommet des Pyrénées, en Espagne (massif de la Maladeta, en Aragon), à quelques kilomètres de la frontière française.', cote: 'bas' },
 ]
+// ---------- Point culminant de chaque pays ----------
+// Un pays dont le sommet est déjà l'un des quatre ci-dessus (France et Italie : Mont Blanc ; Russie : Elbrouz) renvoie vers lui : un sommet n'existe qu'une fois.
+// Sources : altitudes officielles usuelles ; positions à quelques kilomètres près (largement sous le pixel à l'échelle de la carte).
+// [pays, id, nom, altitude (m), [lon, lat], remarque]
+const CULMINANTS_BRUTS = [
+  ['be', 'botrange', 'Signal de Botrange', 694, [6.093, 50.501]],
+  ['fr', 'mont-blanc'],
+  ['de', 'zugspitze', 'Zugspitze', 2962, [10.986, 47.421]],
+  ['it', 'mont-blanc'],
+  ['lu', 'kneiff', 'Kneiff', 560, [6.031, 50.134]],
+  ['nl', 'vaalserberg', 'Vaalserberg', 322, [6.019, 50.755], 'Aux Pays-Bas européens ; les Caraïbes néerlandaises ont un sommet plus haut (Saba, 887 m).'],
+  ['dk', 'mollehoj', 'Møllehøj', 171, [9.857, 55.974], 'Danemark sans les territoires : le Groenland culmine bien plus haut.'],
+  ['ie', 'carrauntoohil', 'Carrauntoohil', 1038, [-9.743, 52.0]],
+  ['gr', 'olympe', 'Mont Olympe', 2917, [22.358, 40.086]],
+  ['es', 'mulhacen', 'Mulhacén', 3479, [-3.311, 37.054], 'Point culminant de l’Espagne continentale ; le Teide (3 715 m), aux Canaries, est plus haut mais hors de la carte.'],
+  ['pt', 'torre', 'Serra da Estrela', 1993, [-7.613, 40.321], 'Point culminant du Portugal continental ; le Pico (2 351 m), aux Açores, est plus haut mais hors de la carte.'],
+  ['at', 'grossglockner', 'Grossglockner', 3798, [12.694, 47.074]],
+  ['fi', 'halti', 'Halti', 1324, [21.27, 69.31]],
+  ['se', 'kebnekaise', 'Kebnekaise', 2095, [18.514, 67.903]],
+  ['cy', 'chionistra', 'Chionistra (Troodos)', 1952, [32.864, 34.937]],
+  ['cz', 'snezka', 'Sněžka', 1603, [15.74, 50.736]],
+  ['ee', 'suur-munamagi', 'Suur Munamägi', 318, [27.082, 57.716]],
+  ['hu', 'kekes', 'Kékes', 1014, [20.009, 47.872]],
+  ['lv', 'gaizinkalns', 'Gaiziņkalns', 312, [25.959, 56.868]],
+  ['lt', 'aukstojas', 'Aukštojas', 294, [25.47, 54.53]],
+  ['mt', 'dmejrek', 'Ta’ Dmejrek', 253, [14.337, 35.852]],
+  ['pl', 'rysy', 'Rysy', 2501, [20.088, 49.179]],
+  ['sk', 'gerlach', 'Gerlachovský štít', 2655, [20.132, 49.165]],
+  ['si', 'triglav', 'Triglav', 2864, [13.837, 46.379]],
+  ['bg', 'moussala', 'Moussala', 2925, [23.585, 42.179]],
+  ['ro', 'moldoveanu', 'Moldoveanu', 2544, [24.736, 45.6]],
+  ['hr', 'dinara', 'Dinara', 1831, [16.383, 43.817]],
+  ['al', 'korab', 'Golem Korab', 2764, [20.533, 41.792], 'Sur la frontière : c’est aussi le point culminant de la Macédoine du Nord.'],
+  ['ba', 'maglic', 'Maglić', 2386, [18.738, 43.279]],
+  ['ge', 'chkhara', 'Chkhara', 5193, [43.1, 43.01]],
+  ['md', 'balanesti', 'Dealul Bălănești', 430, [28.0, 47.1]],
+  ['me', 'zla-kolata', 'Zla Kolata', 2534, [19.83, 42.47]],
+  ['mk', 'korab'],
+  ['rs', 'midzor', 'Midžor', 2169, [22.667, 43.386], 'Serbie sans le Kosovo (dont le sommet, Gjeravica, culmine à 2 656 m).'],
+  ['tr', 'ararat', 'Mont Ararat', 5137, [44.298, 39.702]],
+  ['ua', 'hoverla', 'Hoverla', 2061, [24.5, 48.16]],
+  ['xk', 'gjeravica', 'Gjeravica', 2656, [20.16, 42.5]],
+  ['no', 'galdhopiggen', 'Galdhøpiggen', 2469, [8.312, 61.636]],
+  ['is', 'hvannadalshnukur', 'Hvannadalshnúkur', 2110, [-16.675, 64.016]],
+  ['ch', 'dufour', 'Pointe Dufour', 4634, [7.867, 45.937]],
+  ['li', 'grauspitz', 'Grauspitz', 2599, [9.569, 47.056]],
+  ['gb', 'ben-nevis', 'Ben Nevis', 1345, [-5.004, 56.797]],
+  ['by', 'dzyarzhynskaya', 'Dzyarzhynskaya', 345, [27.1, 53.8]],
+  ['ru', 'elbrouz'],
+  ['ad', 'coma-pedrosa', 'Coma Pedrosa', 2942, [1.444, 42.598]],
+  ['mc', 'revoires', 'Chemin des Révoires', 161, [7.422, 43.752]],
+  ['sm', 'titano', 'Monte Titano', 749, [12.449, 43.931]],
+  ['va', 'vatican', 'Colline du Vatican', 75, [12.453, 41.903]],
+  ['az', 'bazarduzu', 'Bazardüzü', 4466, [47.858, 41.217]],
+  ['am', 'aragats', 'Mont Aragats', 4090, [44.2, 40.533]],
+]
+// Les sommets « propres » (cases individuelles) d'abord, puis ceux des pays : sans doublon (même id = même sommet)
+export const POINTS_CULMINANTS = (() => {
+  const par = new Map(SOMMETS.map((s) => [s.id, { ...s, pays: [] }]))
+  const ordre = []
+  for (const [pays, id, nom, alt, lieu, aide] of CULMINANTS_BRUTS) {
+    if (!par.has(id)) par.set(id, { id, nom, alt, lieu, aide, pays: [] })
+    par.get(id).pays.push(pays)
+    ordre.push(id)
+  }
+  return { par, ordre }
+})()
+// Tous les sommets de la carte (les 4 « propres » puis ceux des pays), chacun une seule fois
+export const TOUS_LES_SOMMETS = [...POINTS_CULMINANTS.par.values()]
+export const SOMMET_PAR_ID = Object.fromEntries(TOUS_LES_SOMMETS.map((s) => [s.id, s]))
+export const IDS_SOMMETS_PROPRES = SOMMETS.map((s) => s.id)
+export const SOMMET_DU_PAYS = Object.fromEntries(TOUS_LES_SOMMETS.flatMap((s) => s.pays.map((p) => [p, s])))
+// Ce qu'on dessine : les sommets cochés un par un + (si « tous les points culminants ») tous ; jamais deux fois le même
+export function sommetsAffiches(choisis, tous) {
+  const ids = new Set(choisis)
+  if (tous) for (const s of TOUS_LES_SOMMETS) ids.add(s.id)
+  return TOUS_LES_SOMMETS.filter((s) => ids.has(s.id))
+}
 export const SOMMETS_PAR_LONGITUDE = [...SOMMETS].sort((a, b) => a.lieu[0] - b.lieu[0])
 export const formaterAlt = (m) => `${m.toLocaleString('fr-BE').replace(/ /g, ' ')} m`
 
@@ -391,6 +470,11 @@ export const LISTES = {
   euro: () => listeNoms(ZONE_EURO),
   schengen: () => listeNoms(ESPACE_SCHENGEN),
   usage: () => listeNoms(PAYS.filter((p) => p.euroUsage)),
+  culminants: () =>
+    PAYS.filter((p) => SOMMET_DU_PAYS[p.id])
+      .sort((a, b) => nomCourt(a).localeCompare(nomCourt(b), 'fr'))
+      .map((p) => `${nomCourt(p)} : ${SOMMET_DU_PAYS[p.id].nom} (${formaterAlt(SOMMET_DU_PAYS[p.id].alt)})`)
+      .join(' · '),
 }
 
 // Couleur d'un pays selon le volet. Un pays coupé par la limite de l'Europe renvoie { europe, asie }.

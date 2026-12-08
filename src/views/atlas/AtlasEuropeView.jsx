@@ -15,9 +15,11 @@ import {
   LEGENDE_UE,
   LISTES,
   MEMBRES_UE,
+  MERS,
   MONTAGNES,
-  SOMMETS,
   SOMMETS_PAR_LONGITUDE,
+  TOUS_LES_SOMMETS,
+  sommetsAffiches,
   ZONE_EURO,
   ANNEES_EURO,
   COULEUR_PAR_ANNEE_EURO,
@@ -43,6 +45,7 @@ const VOLETS = [
   { id: 'euro', nom: 'Zone euro', aide: 'Euro ou pas euro' },
   { id: 'schengen', nom: 'Espace Schengen', aide: 'Circuler sans contrôle aux frontières' },
   { id: 'montagnes', nom: 'Montagnes', aide: 'Pyrénées, Alpes, Caucase, Oural' },
+  { id: 'mers', nom: 'Mers et océans', aide: 'Choisir les mers à nommer, une par une' },
   { id: 'limites', nom: 'Limites de l’Europe', aide: 'Géographique et politique' },
 ]
 
@@ -57,20 +60,23 @@ export default function AtlasEuropeView() {
   // Un bouton « Belgique » par carte : chaque volet garde le sien
   const [belgiques, setBelgiques] = useState({})
 
-  // « Noms des pays » : un seul bouton, tout en haut, valable pour toutes les cartes
+  // « Noms des pays » et « Noms des mers » : deux boutons, tout en haut, valables pour toutes les cartes
   const [nomsPays, setNomsPays] = useState(true)
+  const [nomsMers, setNomsMers] = useState(false)
+  // Volet « Mers » : celles dont on écrit le nom (toutes au départ ; le bouton du haut les affiche d'office)
+  const [mersChoisies, setMersChoisies] = useState(MERS.map((m) => m.id))
   // Années mises en évidence dans la légende (UE et zone euro) ; vide = vue par défaut
   const [annees, setAnnees] = useState([])
   // Carte vierge : frontières visibles ou non
   const [frontieres, setFrontieres] = useState(true)
   // Pays
   const [paysCouleurs, setPaysCouleurs] = useState(true)
-  const [paysMers, setPaysMers] = useState(false)
   // Capitales
   const [capNoms, setCapNoms] = useState(true)
   // Montagnes
   const [montagnes, setMontagnes] = useState(['pyrenees', 'alpes', 'caucase'])
-  const [sommets, setSommets] = useState(SOMMETS.map((s) => s.id)) // sommets affichés, un par un
+  const [sommets, setSommets] = useState(['aneto', 'mont-blanc', 'elbrouz']) // sommets cochés un par un
+  const [tousSommets, setTousSommets] = useState(false) // « tous les points culminants »
   // Limites
   const [vueLimites, setVueLimites] = useState('geo')
   const [traceLimite, setTraceLimite] = useState(true)
@@ -100,18 +106,21 @@ export default function AtlasEuropeView() {
   // Ce que la carte affiche, selon le volet
   const affichage = useMemo(() => {
     switch (volet) {
-      case 'pays':
-        return { mers: paysMers }
       case 'capitales':
         return { capitales: capNoms, capitalesAvant: true }
       case 'montagnes':
-        return { nomsHors: false, montagnes, sommets }
+        return { nomsHors: false, montagnes }
       case 'limites':
         return { limiteTrace: traceLimite, limiteNoms: nomsLimite }
       default:
         return {}
     }
-  }, [volet, paysMers, capNoms, montagnes, sommets, traceLimite, nomsLimite])
+  }, [volet, capNoms, montagnes, traceLimite, nomsLimite])
+
+  // Les mers nommées : toutes si le bouton du haut est coché ; sinon, dans le volet « Mers », celles qu'on a cochées
+  const mersAffichees = useMemo(() => (nomsMers ? MERS.map((m) => m.id) : volet === 'mers' ? mersChoisies : AUCUN), [nomsMers, volet, mersChoisies])
+  // Les sommets dessinés : cochés un par un + (si « tous les points culminants ») tous, sans doublon
+  const sommetsDessines = useMemo(() => (volet === 'montagnes' ? sommetsAffiches(sommets, tousSommets).map((s) => s.id) : AUCUN), [volet, sommets, tousSommets])
 
   // Légende de l'UE et de la zone euro : une couleur par année d'entrée dans l'UE (en haut à droite de la carte)
   const legendeEuro = useMemo(() => ANNEES_EURO.map((a) => ({ texte: String(a), couleur: COULEUR_PAR_ANNEE_EURO[a] })), [])
@@ -143,6 +152,7 @@ export default function AtlasEuropeView() {
 
         <div className="shrink-0 px-2 py-1.5 border-b border-slate-200">
           <Ligne carre actif={nomsPays} titre="Noms des pays" aide="Pour toutes les cartes · les petits pays apparaissent en zoomant" onClick={() => setNomsPays((x) => !x)} />
+          <Ligne carre actif={nomsMers} titre="Noms des mers" aide="Pour toutes les cartes · une par une dans le volet « Mers et océans »" onClick={() => setNomsMers((x) => !x)} />
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
@@ -174,7 +184,6 @@ export default function AtlasEuropeView() {
             <>
               <Titre>Affichage</Titre>
               <Ligne carre actif={paysCouleurs} titre="Pays en couleur" onClick={() => setPaysCouleurs((x) => !x)} />
-              <Ligne carre actif={paysMers} titre="Noms des mers et océans" onClick={() => setPaysMers((x) => !x)} />
             </>
           )}
 
@@ -243,9 +252,55 @@ export default function AtlasEuropeView() {
               ))}
               <Titre>Sommets</Titre>
               {SOMMETS_PAR_LONGITUDE.map((s) => (
-                <Ligne key={s.id} carre actif={sommets.includes(s.id)} titre={s.nom} aide={`${s.massif} · ${formaterAlt(s.alt)}`} pastille="#7c2d12" onClick={() => basculer(sommets, setSommets, s.id)} />
+                <Ligne
+                  key={s.id}
+                  carre
+                  actif={tousSommets || sommets.includes(s.id)}
+                  desactive={tousSommets}
+                  titre={s.nom}
+                  aide={`${s.massif} · ${formaterAlt(s.alt)}${tousSommets ? ' · inclus dans « tous »' : ''}`}
+                  pastille="#7c2d12"
+                  onClick={() => basculer(sommets, setSommets, s.id)}
+                />
               ))}
+              <Ligne
+                carre
+                actif={tousSommets}
+                titre="Tous les points culminants"
+                aide={`Le plus haut sommet de chaque pays d’Europe · ${TOUS_LES_SOMMETS.length} sommets, chacun une seule fois`}
+                pastille="#b45309"
+                onClick={() => setTousSommets((x) => !x)}
+              />
+              {tousSommets && <Liste titre="Voir la liste des pays" texte={LISTES.culminants()} />}
               <Explication titre="À retenir" texte="Les Pyrénées séparent la France de l’Espagne : leur sommet, l’Aneto (3 404 m), est côté espagnol. Les Alpes ont le Mont Blanc (4 807 m, mesure de 2026). L’Elbrouz (5 642 m), dans le Caucase, est le plus haut sommet d’Europe si l’on place la limite sur la crête du Caucase. L’Oural marque la limite avec l’Asie." />
+            </>
+          )}
+
+          {volet === 'mers' && (
+            <>
+              <Titre>Mers et océans</Titre>
+              {MERS.map((m) => (
+                <Ligne
+                  key={m.id}
+                  carre
+                  actif={nomsMers || mersChoisies.includes(m.id)}
+                  desactive={nomsMers}
+                  titre={m.nom}
+                  aide={nomsMers ? 'Affichée par « Noms des mers »' : undefined}
+                  onClick={() => basculer(mersChoisies, setMersChoisies, m.id)}
+                />
+              ))}
+              {!nomsMers && (
+                <div className="flex gap-2 px-2 pt-2">
+                  <button type="button" onClick={() => setMersChoisies(MERS.map((m) => m.id))} className="rounded-lg border border-slate-300 px-3 py-1 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 active:scale-95">
+                    Tout cocher
+                  </button>
+                  <button type="button" onClick={() => setMersChoisies([])} className="rounded-lg border border-slate-300 px-3 py-1 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 active:scale-95">
+                    Tout décocher
+                  </button>
+                </div>
+              )}
+              <Explication texte="Chaque mer se coche une par une. Le bouton « Noms des mers », tout en haut, les affiche toutes, sur n’importe quelle carte." />
             </>
           )}
 
@@ -288,9 +343,10 @@ export default function AtlasEuropeView() {
           nomsHors={affichage.nomsHors !== false}
           capitales={!!affichage.capitales}
           capitalesAvant={!!affichage.capitalesAvant}
-          mers={!!affichage.mers}
+          mers={mersAffichees}
+          mersAvant={volet === 'mers'}
           montagnes={affichage.montagnes || AUCUN}
-          sommets={affichage.sommets || AUCUN}
+          sommets={sommetsDessines}
           limiteTrace={!!affichage.limiteTrace}
           limiteNoms={!!affichage.limiteNoms}
           frontieres={volet !== 'vierge' || frontieres}

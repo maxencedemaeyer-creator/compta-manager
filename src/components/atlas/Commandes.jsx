@@ -9,14 +9,16 @@ export function Titre({ children }) {
   return <h2 className="px-2 pt-3 pb-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">{children}</h2>
 }
 
-export function Ligne({ actif, onClick, titre, aide, carre = false, pastille }) {
+// desactive : la ligne est cochée « d'office » par un autre choix (on ne peut pas la décocher ici)
+export function Ligne({ actif, onClick, titre, aide, carre = false, pastille, desactive = false }) {
   return (
     <button
       type="button"
       role={carre ? 'checkbox' : 'radio'}
       aria-checked={actif}
-      onClick={onClick}
-      className={`w-full flex items-center gap-2.5 rounded-lg px-2 py-1 text-left transition ${actif ? 'bg-sky-50' : 'hover:bg-slate-50'}`}
+      aria-disabled={desactive || undefined}
+      onClick={desactive ? undefined : onClick}
+      className={`w-full flex items-center gap-2.5 rounded-lg px-2 py-1 text-left transition ${actif ? 'bg-sky-50' : 'hover:bg-slate-50'} ${desactive ? 'opacity-60 cursor-default' : ''}`}
     >
       <span
         className={`w-[18px] h-[18px] shrink-0 flex items-center justify-center border-2 ${carre ? 'rounded' : 'rounded-full'} ${
