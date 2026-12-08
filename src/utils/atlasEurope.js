@@ -383,7 +383,9 @@ export function remplissage(volet, id, opts = {}) {
     case 'pays':
       return p && p.zone !== 'hors' ? couleurDuPays(id) : COULEUR_HORS
     case 'ue':
-      return !p || p.zone === 'hors' ? COULEUR_CONTEXTE : STATUTS_UE[p.ue].fond
+      if (!p || p.zone === 'hors') return COULEUR_CONTEXTE
+      // Membres : un bleu par année d'adhésion (comme la zone euro) ; candidats et non-membres gardent leur couleur
+      return p.ue === 'membre' ? couleurEuro(id) : STATUTS_UE[p.ue].fond
     case 'euro':
       if (!p || p.zone === 'hors') return COULEUR_CONTEXTE
       return etatEuro(p) === 'euro' ? couleurEuro(id) : COULEURS_EURO[etatEuro(p)]
@@ -421,7 +423,11 @@ export function fichePays(volet, id) {
       break
     case 'ue': {
       const s = STATUTS_UE[p.ue]
-      fiche.badge = { texte: p.ue === 'membre' ? 'Membre' : p.ue === 'attente' ? 'En attente' : 'Non membre', fond: s.fond, couleurTexte: s.texte }
+      fiche.badge = {
+        texte: p.ue === 'membre' ? 'Membre' : p.ue === 'attente' ? 'En attente' : 'Non membre',
+        fond: p.ue === 'membre' ? couleurEuro(id) : s.fond,
+        couleurTexte: p.ue === 'membre' && ADHESION[id] >= 2004 ? '#1e293b' : s.texte,
+      }
       if (ADHESION[id]) fiche.lignes.push(`Membre depuis ${ADHESION[id]}`)
       if (DETAIL_UE[id]) fiche.lignes.push(DETAIL_UE[id])
       else if (p.ue === 'non' && p.zone !== 'hors') fiche.lignes.push('Pas membre de l’UE.')

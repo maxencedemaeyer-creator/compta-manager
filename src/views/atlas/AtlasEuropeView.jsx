@@ -108,7 +108,7 @@ export default function AtlasEuropeView() {
     }
   }, [volet, paysMers, capNoms, montagnes, sommets, traceLimite, nomsLimite])
 
-  // Légende de la zone euro : une couleur par année d'entrée dans l'UE (en haut à droite de la carte)
+  // Légende de l'UE et de la zone euro : une couleur par année d'entrée dans l'UE (en haut à droite de la carte)
   const legendeEuro = useMemo(() => ANNEES_EURO.map((a) => ({ texte: String(a), couleur: COULEUR_PAR_ANNEE_EURO[a] })), [])
 
   const fiche = useMemo(() => (selection ? fichePays(volet, selection) : null), [selection, volet])
@@ -183,12 +183,12 @@ export default function AtlasEuropeView() {
           {volet === 'ue' && (
             <>
               <Titre>Statut</Titre>
-              <Legende couleur={LEGENDE_UE[0].couleur} titre="Membres" aide={LEGENDE_UE[0].aide} nombre={MEMBRES_UE.length} />
+              <Legende couleur={`linear-gradient(90deg, ${COULEUR_PAR_ANNEE_EURO[ANNEES_EURO[0]]}, ${COULEUR_PAR_ANNEE_EURO[ANNEES_EURO[ANNEES_EURO.length - 1]]})`} titre="Membres" aide="Du plus ancien (foncé) au plus récent (clair), selon l’année d’adhésion" nombre={MEMBRES_UE.length} />
               <Liste titre="Voir la liste" texte={LISTES.membre()} />
               <Legende couleur={LEGENDE_UE[1].couleur} titre="En attente" aide="Candidats (9) et Kosovo (demande déposée)" nombre={CANDIDATS_UE.length} />
               <Liste titre="Voir la liste" texte={LISTES.attente()} />
               <Legende couleur={LEGENDE_UE[2].couleur} titre="Non membres" aide="Dont le Royaume-Uni (parti en 2020)" />
-              <Explication texte="Toucher un pays pour son statut, son année d’adhésion ou l’état de sa candidature." />
+              <Explication texte="Les membres sont en bleu : plus il est foncé, plus le pays a rejoint l’UE tôt (années en haut à droite de la carte). Toucher un pays pour son statut, son année d’adhésion ou l’état de sa candidature." />
               <p className="px-3 pt-2 text-[11px] text-slate-400">Situation au {DATE_STATUTS}.</p>
             </>
           )}
@@ -286,7 +286,7 @@ export default function AtlasEuropeView() {
           limiteTrace={!!affichage.limiteTrace}
           limiteNoms={!!affichage.limiteNoms}
           frontieres={volet !== 'vierge' || frontieres}
-          legende={volet === 'euro' ? legendeEuro : null}
+          legende={volet === 'euro' || volet === 'ue' ? legendeEuro : null}
           belgique={!!belgiques[volet]}
           onBelgique={() => setBelgiques((b) => ({ ...b, [volet]: !b[volet] }))}
           selection={selection}

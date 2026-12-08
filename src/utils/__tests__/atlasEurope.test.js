@@ -109,6 +109,8 @@ describe('ATLAS · Europe · fiches et couleurs', () => {
   it('la carte vierge a une seule couleur ; la Belgique est bleue dans l’UE et dans l’euro', () => {
     expect(new Set(pays.map((c) => remplissage('vierge', c.id))).size).toBe(1)
     expect(remplissage('ue', 'be')).toBe(remplissage('ue', 'fr'))
+    expect(remplissage('ue', 'be')).not.toBe(remplissage('ue', 'pl'))
+    expect(remplissage('ue', 'pl')).toBe(COULEUR_PAR_ANNEE_EURO[2004])
     expect(remplissage('euro', 'be')).not.toBe(remplissage('euro', 'dk'))
   })
 
