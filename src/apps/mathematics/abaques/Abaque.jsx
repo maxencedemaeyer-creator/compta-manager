@@ -127,9 +127,9 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
                   return (
                     <td
                       key={`${c.id}-${s}`}
-                      className={`ab-corps ${dernier ? '' : 'ab-sous'} ${aVirgule ? 'ab-virgule' : ''} ${etat || lunette ? 'ab-clic' : ''}`}
+                      className={`ab-corps ${dernier ? '' : 'ab-sous'} ${aVirgule ? 'ab-virgule' : ''} ${etat || (lunette && abaque.id !== 'nombres') ? 'ab-clic' : ''}`}
                       style={fondCorps(couleurColonne(abaque, c, mode))}
-                      onClick={() => (etat || lunette) && onColonne?.(c)}
+                      onClick={() => (etat || lunette) && !(lunette && abaque.id === 'nombres') && onColonne?.(c)}
                     >
                       {chiffre !== null && chiffre !== undefined && (
                         <span key={`${etat.version}-${chiffre}`} className="ab-chiffre">
@@ -154,6 +154,7 @@ export default function Abaque({ abaque, reglages, revele, onRevele, etat, onCol
           onMove={onLunette}
           onAncrer={onAncrer}
           onVue={setVueLunette}
+          fixe={abaque.id === 'nombres'}
         />
       )}
     </div>

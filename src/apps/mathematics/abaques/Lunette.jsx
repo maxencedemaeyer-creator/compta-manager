@@ -11,11 +11,12 @@ import { useEffect, useRef, useState } from 'react'
 //  - pos      : index de la colonne où se trouve la virgule (à sa droite)
 //  - depart   : index de la colonne de départ (le nombre y est écrit « tel quel »)
 //  - onVue    : (index) => void, appelé à chaque saut (la colonne cadrée suit la lunette)
+//  - fixe     : lunette affichée mais non déplaçable (abaque des nombres)
 //  - onMove   : (index) => void · onAncrer : () => void (toucher la loupe = nouveau départ)
 // =============================================================
 const PAS_MS = 320 // durée d'un saut d'une colonne (voir aussi abaques.css : --ab-pas)
 
-export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, onVue }) {
+export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, onVue, fixe = false }) {
   const [glisse, setGlisse] = useState(false)
   const origine = useRef(null)
   const conteneur = useRef(null)
@@ -101,11 +102,13 @@ export default function Lunette({ colonnes, sub, pos, depart, onMove, onAncrer, 
           aria-valuemax={colonnes.length - 1}
           aria-valuenow={pos}
           aria-valuetext={`virgule après ${colonnes[pos].nom}`}
-          onPointerDown={debut}
-          onPointerMove={deplace}
-          onPointerUp={fin}
-          onPointerCancel={fin}
-          onKeyDown={clavier}
+          disabled={fixe}
+          style={fixe ? { cursor: 'default', pointerEvents: 'none' } : undefined}
+          onPointerDown={fixe ? undefined : debut}
+          onPointerMove={fixe ? undefined : deplace}
+          onPointerUp={fixe ? undefined : fin}
+          onPointerCancel={fixe ? undefined : fin}
+          onKeyDown={fixe ? undefined : clavier}
         >
           <span className="ab-verre-virgule">,</span>
         </button>
