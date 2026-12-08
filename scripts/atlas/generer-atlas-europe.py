@@ -36,8 +36,9 @@ RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 SOURCE = os.path.join(RACINE, 'scripts', 'atlas', 'sources', 'ne_10m_pays_europe_extrait.json')
 SORTIE = os.path.join(RACINE, 'src', 'data', 'atlas-europe.json')
 
-# Zone de données : un peu plus large que le cadre affiché (écrans larges)
-CADRE = box(-45, 20, 90, 83)
+# Zone de données : bien plus large que le cadre de départ, car les écrans larges (à l'est) et hauts (au sud, téléphone
+# en portrait) montrent davantage de carte : sans cela, des « trous » apparaissent au sud (Sahara, Arabie) et à l'est
+CADRE = box(-45, -12, 125, 84)
 
 # Territoires regroupés avec un État (nom Natural Earth -> identifiant de l'État)
 REGROUPE = {
@@ -45,8 +46,8 @@ REGROUPE = {
     'Gibraltar': 'gb', 'Guernsey': 'gb', 'Jersey': 'gb', 'Isle of Man': 'gb',
     'Åland': 'fi', 'Baikonur': 'kz',
 }
-# Pays écartés : trop loin du cadre pour jamais apparaître, même sur un écran très large
-ECARTE = {'W. Sahara', 'Mauritania', 'India', 'Pakistan', 'Oman', 'United Arab Emirates', 'Qatar', 'Bahrain', 'Mongolia', 'China', 'Nepal', 'Bhutan', 'Bangladesh', 'Siachen Glacier', 'Eritrea', 'Sudan', 'Chad', 'Niger', 'Mali', 'Yemen', 'Somaliland', 'Ethiopia', 'Bir Tawil'}
+# Pays écartés : minuscules territoires disputés, sans intérêt ici
+ECARTE = {'Siachen Glacier', 'Bir Tawil'}
 
 # ---------- Limite géographique de l'Europe (longitude, latitude) ----------
 # Oural : de la mer de Kara à Orsk, selon la ligne de partage des eaux
@@ -80,7 +81,7 @@ def extraire(chemin):
         if g.is_empty:
             continue
         iso = p['ISO_A2_EH'] if p['ISO_A2_EH'] not in ('-99', '') else None
-        sortie.append({'nom': p['NAME'], 'iso': iso, 'geo': mapping(set_precision(g, 1e-4))})
+        sortie.append({'nom': p['NAME'], 'iso': iso, 'geo': mapping(set_precision(g, 1e-3))})
     with open(SOURCE, 'w') as fh:
         json.dump(sortie, fh, separators=(',', ':'))
     print(f'{SOURCE} : {len(sortie)} pays, {os.path.getsize(SOURCE) / 1024:.0f} Ko')

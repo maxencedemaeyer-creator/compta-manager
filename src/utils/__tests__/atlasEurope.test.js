@@ -174,6 +174,20 @@ describe('ATLAS · Europe · contours', () => {
   })
 })
 
+describe('ATLAS · Europe · pas de trou autour de l’Europe', () => {
+  it('le Sahara, l’Arabie, le Golfe et l’Asie centrale sont dans les données (écrans hauts et larges)', () => {
+    for (const id of ['ma', 'dz', 'ly', 'eg', 'mr', 'ml', 'ne', 'td', 'sd', 'sa', 'om', 'ae', 'qa', 'ye', 'ir', 'tm', 'uz', 'af', 'pk', 'cn', 'mn']) {
+      expect(geo(id), id).toBeTruthy()
+    }
+  })
+  it('l’Algérie et l’Arabie saoudite descendent bien sous 20° de latitude', () => {
+    const basse = (g) => Math.min(...g.geo.coordinates.flat(2).map((c) => c[1]))
+    expect(basse(geo('dz'))).toBeLessThan(20)
+    expect(basse(geo('sa'))).toBeLessThan(17)
+    expect(basse(geo('ml'))).toBeLessThan(11)
+  })
+})
+
 describe('ATLAS · Europe · projection', () => {
   const vue = construireVueEurope()
 

@@ -22,7 +22,7 @@ import {
 //  au zoom. Les noms ne se recouvrent jamais : les petits pays apparaissent
 //  en zoomant.
 // =============================================================
-const ZOOM_MAX_DEFAUT = 14
+const ZOOM_MAX_DEFAUT = 40 // les micro-États (Monaco, Saint-Marin…) ne montrent leur vraie forme qu'à fort zoom
 const COULEUR_TRAIT = '#64748b'
 const COULEUR_BELGIQUE = '#e11d48'
 const MICRO_ETATS = ['ad', 'mc', 'sm', 'va', 'li', 'mt']
@@ -80,7 +80,8 @@ export default function CarteEurope({
   sommets,
   limiteTrace,
   limiteNoms,
-  micro = 'ronds', // aperçu : 'ronds' (actuel) | 'reel' (vraies frontières seules) | 'repere' (vraie frontière + petit rond qui s'efface au zoom, nom à côté)
+  // Micro-États : 'repere' = vraie frontière + petit rond tant que la forme est trop petite, nom à côté (autres modes : 'ronds', 'reel')
+  micro = 'repere',
   zoomMax: ZOOM_MAX = ZOOM_MAX_DEFAUT,
   frontieres = true,
   legende,
@@ -251,7 +252,7 @@ export default function CarteEurope({
     const rond = px(8) // écart entre un point et son nom, en unités du SVG
     for (const q of points) obstacles.push(boxe(q.x, q.y, px(q.id === 'be' ? 6 : q.hors ? 3.5 : 4.5)))
     // Mode « repère » : le nom d'un micro-État se place à côté de son rond, pas dessus
-    const repereVisible = (id) => micro !== 'ronds' && micro !== 'reel' && opaciteRepere(id) > 0.2
+    const repereVisible = (id) => frontieres && micro === 'repere' && opaciteRepere(id) > 0.2
     if (micro === 'repere') {
       for (const id of MICRO_ETATS) {
         const q = vue.place(...paysDe(id).lab)
@@ -349,7 +350,7 @@ export default function CarteEurope({
     }
     return placerEtiquettes(items, obstacles, px(2))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [u, noms, nomsHors, capitales, capitalesAvant, mers, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro])
+  }, [u, noms, nomsHors, capitales, capitalesAvant, mers, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro, frontieres])
 
   const boutons =
     'w-12 h-12 rounded-xl bg-white/90 backdrop-blur border border-slate-300 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-white shadow-sm transition'

@@ -95,6 +95,11 @@ export const PAYS = [
   { id: 'il', nom: 'Israël', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [34.9, 31.4], rang: 5 },
   { id: 'iq', nom: 'Irak', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [43.5, 33.5], rang: 3 },
   { id: 'ir', nom: 'Iran', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [53.0, 33.5], rang: 3 },
+  { id: 'eg', nom: 'Égypte', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [29.5, 27.0], rang: 3 },
+  { id: 'sa', nom: 'Arabie saoudite', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [42.5, 26.5], rang: 3 },
+  { id: 'jo', nom: 'Jordanie', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [36.8, 30.9], rang: 6 },
+  { id: 'tm', nom: 'Turkménistan', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [58.5, 39.2], rang: 4 },
+  { id: 'uz', nom: 'Ouzbékistan', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [63.5, 41.8], rang: 4 },
   { id: 'gl', nom: 'Groenland (Danemark)', court: 'Groenland', zone: 'hors', ue: 'non', euro: false, schengen: false, lab: [-26.5, 70.2], rang: 3, territoire: true },
 ]
 const PAR_ID = Object.fromEntries(PAYS.map((p) => [p.id, p]))
