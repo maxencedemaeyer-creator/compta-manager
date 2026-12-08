@@ -192,8 +192,8 @@ export const FORMES = {
   'demi-disque': { nom: 'demi-disque', dim: '2d', art: (c) => <DemiDisque c={c} /> },
   // solides
   cube: { nom: 'cube', dim: '3d', art: (c) => <Pave c={c} x0={-34} y0={-14} l={48} h={48} dx={24} dy={24} /> },
-  pave: { nom: 'pavé droit', dim: '3d', art: (c) => <Pave c={c} x0={-44} y0={-8} l={64} h={42} dx={26} dy={24} /> },
-  'pave-haut': { nom: 'pavé droit', dim: '3d', art: (c) => <Pave c={c} x0={-30} y0={-22} l={36} h={64} dx={22} dy={20} /> },
+  pave: { nom: 'parallélépipède rectangle', dim: '3d', art: (c) => <Pave c={c} x0={-44} y0={-8} l={64} h={42} dx={26} dy={24} /> },
+  'pave-haut': { nom: 'parallélépipède rectangle', dim: '3d', art: (c) => <Pave c={c} x0={-30} y0={-22} l={36} h={64} dx={22} dy={20} /> },
   'prisme-tri': { nom: 'prisme à base triangulaire', dim: '3d', art: (c) => <PrismeTri c={c} /> },
   'pyramide-carree': { nom: 'pyramide à base carrée', dim: '3d', art: (c) => <PyramideCarree c={c} /> },
   'pyramide-tri': { nom: 'pyramide à base triangulaire', dim: '3d', art: (c) => <PyramideTri c={c} /> },

@@ -31,7 +31,7 @@ const formes = {
     { id: 'polyedres', sing: 'un polyèdre', nom: 'Polyèdres', couleur: '#0d9488', x: 50, y: 146, w: 390, h: 506, parents: ['solides'], taille: 25, zoom: 'polyedres' },
     { id: 'prismes', sing: 'un prisme', nom: 'Prismes', couleur: '#2563eb', x: 66, y: 198, w: 358, h: 226, parents: ['polyedres'], taille: 22 },
     { id: 'pyramides', sing: 'une pyramide', nom: 'Pyramides', couleur: '#ca8a04', x: 66, y: 446, w: 358, h: 192, parents: ['polyedres'], taille: 22 },
-    { id: 'corps-ronds', sing: 'un corps rond', nom: 'Corps ronds', couleur: '#c026d3', x: 454, y: 146, w: 162, h: 506, parents: ['solides'], taille: 21 },
+    { id: 'corps-ronds', sing: 'un non-polyèdre', nom: 'Non-polyèdres', couleur: '#c026d3', x: 454, y: 146, w: 162, h: 506, parents: ['solides'], taille: 18 },
     { id: 'polygones', sing: 'un polygone', nom: 'Polygones', couleur: '#16a34a', x: 666, y: 146, w: 396, h: 506, parents: ['figures'], taille: 25 },
     { id: 'triangles', sing: 'un triangle', nom: 'Triangles', couleur: '#7c3aed', x: 682, y: 198, w: 364, h: 168, parents: ['polygones'], taille: 22, zoom: 'triangles' },
     { id: 'quadrilateres', sing: 'un quadrilatère', nom: 'Quadrilatères', couleur: '#334155', x: 682, y: 384, w: 364, h: 196, parents: ['polygones'], taille: 22, zoom: 'quadrilateres' },
@@ -40,7 +40,7 @@ const formes = {
   etapes: [
     { titre: 'Les formes', ensembles: ['formes'], definition: 'Forme : l’allure d’un objet ou d’un dessin. Toutes les formes se rangent en deux grandes familles.' },
     { titre: 'Solides et figures', ensembles: ['solides', 'figures'], definition: 'Solide : une forme en 3 dimensions, on peut la tenir dans la main. Figure géométrique : une forme plate, en 2 dimensions, qu’on dessine sur une feuille.' },
-    { titre: 'Polyèdres et corps ronds', ensembles: ['polyedres', 'corps-ronds'], definition: 'Polyèdre : solide dont toutes les faces sont planes (ce sont des polygones). Corps rond : solide qui a au moins une surface courbe.' },
+    { titre: 'Polyèdres et non-polyèdres', ensembles: ['polyedres', 'corps-ronds'], definition: 'Polyèdre : solide dont toutes les faces sont planes (ce sont des polygones). Non-polyèdre : solide qui a au moins une surface courbe (cylindre, cône, sphère).' },
     { titre: 'Prismes et pyramides', ensembles: ['prismes', 'pyramides'], definition: 'Prisme : polyèdre qui a 2 bases identiques et parallèles, reliées par des faces rectangulaires. Pyramide : polyèdre qui a une base et des faces triangulaires qui se rejoignent en un sommet.' },
     { titre: 'Polygones et non-polygones', ensembles: ['polygones', 'non-polygones'], definition: 'Polygone : figure fermée dont tous les côtés sont des segments de droite. Non-polygone : figure dont le bord est, au moins en partie, courbe.' },
     { titre: 'Triangles et quadrilatères', ensembles: ['triangles', 'quadrilateres'], definition: 'Triangle : polygone qui a 3 côtés. Quadrilatère : polygone qui a 4 côtés. Touche la loupe pour les explorer en détail !' },
@@ -52,7 +52,7 @@ const formes = {
     { id: 'prisme', forme: 'prisme-tri', x: 362, y: 322, s: 0.85, maison: 'prismes' },
     { id: 'pyr1', forme: 'pyramide-carree', x: 150, y: 548, s: 0.9, maison: 'pyramides' },
     { id: 'pyr2', forme: 'pyramide-tri', x: 340, y: 548, s: 0.9, maison: 'pyramides' },
-    // corps ronds
+    // non-polyèdres
     { id: 'cyl', forme: 'cylindre', x: 535, y: 262, s: 0.95, maison: 'corps-ronds' },
     { id: 'cone', forme: 'cone', x: 535, y: 400, s: 0.95, maison: 'corps-ronds' },
     { id: 'sph', forme: 'sphere', x: 535, y: 540, s: 0.95, maison: 'corps-ronds' },
@@ -210,15 +210,15 @@ const polyedres = {
   ensembles: [
     { id: 'polyedres', sing: 'un polyèdre', nom: 'polyèdres', couleur: '#0d9488', x: 14, y: 14, w: 1252, h: 672, taille: 38 },
     { id: 'prismes', sing: 'un prisme', nom: 'prismes', couleur: '#2563eb', x: 46, y: 96, w: 780, h: 556, parents: ['polyedres'], taille: 28 },
-    { id: 'paves', sing: 'un pavé droit', nom: 'pavés droits', couleur: '#0891b2', x: 76, y: 140, w: 470, h: 484, parents: ['prismes'], taille: 25 },
+    { id: 'paves', sing: 'un parallélépipède rectangle', nom: 'parallélépipèdes rectangles', couleur: '#0891b2', x: 76, y: 140, w: 470, h: 484, parents: ['prismes'], taille: 25 },
     { id: 'cubes', sing: 'un cube', nom: 'cubes', couleur: '#ef4444', x: 340, y: 230, w: 190, h: 350, parents: ['paves'], taille: 22 },
     { id: 'pyramides', sing: 'une pyramide', nom: 'pyramides', couleur: '#ca8a04', x: 860, y: 96, w: 360, h: 556, parents: ['polyedres'], taille: 28 },
   ],
   etapes: [
     { titre: 'Polyèdres', ensembles: ['polyedres'], definition: 'Polyèdre : solide dont toutes les faces sont planes (ce sont des polygones).' },
     { titre: 'Prismes', ensembles: ['prismes'], definition: 'Prisme : polyèdre qui a 2 bases identiques et parallèles, reliées par des faces rectangulaires.' },
-    { titre: 'Pavés droits', ensembles: ['paves'], definition: 'Pavé droit : prisme dont les 6 faces sont des rectangles.' },
-    { titre: 'Cubes', ensembles: ['cubes'], definition: 'Cube : pavé droit dont les 6 faces sont des carrés identiques.' },
+    { titre: 'Parallélépipèdes rectangles', ensembles: ['paves'], definition: 'Parallélépipède rectangle : prisme dont les 6 faces sont des rectangles.' },
+    { titre: 'Cubes', ensembles: ['cubes'], definition: 'Cube : parallélépipède rectangle dont les 6 faces sont des carrés identiques.' },
     { titre: 'Pyramides', ensembles: ['pyramides'], definition: 'Pyramide : polyèdre qui a une base et des faces triangulaires qui se rejoignent en un sommet.' },
   ],
   formes: [
