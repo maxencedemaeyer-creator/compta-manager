@@ -163,15 +163,26 @@ export function etatSchengen(p) {
 }
 // Zone euro : un bleu par année d'entrée dans l'UE, du plus foncé (les plus anciens) au plus clair (les plus récents)
 export const ANNEES_EURO = [...new Set(ZONE_EURO.map((p) => ADHESION[p.id]))].sort((a, b) => a - b)
-const BLEU_ANCIEN = [23, 37, 84] // #172554
-const BLEU_RECENT = [96, 165, 250] // #60a5fa
-const versHex = (v) => `#${v.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`
+// Huit bleus bien espacés en clarté (de 14 % à 74 %), avec un léger glissement de teinte vers le cyan : 1957 et 1973 se distinguent nettement
+function hslVersHex(h, s, l) {
+  const a = s * Math.min(l, 1 - l)
+  const f = (n) => {
+    const k = (n + h / 30) % 12
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))))
+  }
+  return `#${[f(0), f(8), f(4)].map((x) => x.toString(16).padStart(2, '0')).join('')}`
+}
+const CLARTES = [0.09, 0.22, 0.34, 0.45, 0.55, 0.64, 0.72, 0.8]
 export const COULEUR_PAR_ANNEE_EURO = Object.fromEntries(
   ANNEES_EURO.map((a, i) => {
     const t = ANNEES_EURO.length > 1 ? i / (ANNEES_EURO.length - 1) : 0
-    return [a, versHex(BLEU_ANCIEN.map((c, k) => c + (BLEU_RECENT[k] - c) * t))]
+    // Clarté : les premiers pas sont plus grands, pour bien séparer 1957 (presque noir) de 1973 (bleu marine franc)
+    const clarte = i < CLARTES.length ? CLARTES[i] : 0.1 + 0.7 * t
+    return [a, hslVersHex(228 - 22 * t, 0.9 - 0.1 * t, clarte)]
   })
 )
+// Pays « estompé » quand on met en évidence certaines années
+export const COULEUR_ESTOMPE = '#e5e7eb'
 export const couleurEuro = (id) => COULEUR_PAR_ANNEE_EURO[ADHESION[id]] || '#1d4ed8'
 export const COULEURS_EURO = {
   euro: '#1d4ed8',
@@ -384,10 +395,13 @@ export function remplissage(volet, id, opts = {}) {
       return p && p.zone !== 'hors' ? couleurDuPays(id) : COULEUR_HORS
     case 'ue':
       if (!p || p.zone === 'hors') return COULEUR_CONTEXTE
+      // Années mises en évidence : seuls les membres entrés ces années-là gardent leur bleu
+      if (opts.annees?.length && !(p.ue === 'membre' && opts.annees.includes(ADHESION[id]))) return COULEUR_ESTOMPE
       // Membres : un bleu par année d'adhésion (comme la zone euro) ; candidats et non-membres gardent leur couleur
       return p.ue === 'membre' ? couleurEuro(id) : STATUTS_UE[p.ue].fond
     case 'euro':
       if (!p || p.zone === 'hors') return COULEUR_CONTEXTE
+      if (opts.annees?.length && !(p.euro && opts.annees.includes(ADHESION[id]))) return COULEUR_ESTOMPE
       return etatEuro(p) === 'euro' ? couleurEuro(id) : COULEURS_EURO[etatEuro(p)]
     case 'schengen':
       return !p || p.zone === 'hors' ? COULEUR_CONTEXTE : COULEURS_SCHENGEN[etatSchengen(p)]

@@ -82,6 +82,8 @@ export default function CarteEurope({
   limiteNoms,
   frontieres = true,
   legende,
+  anneesChoisies = [],
+  onLegende,
   belgique,
   onBelgique,
   selection,
@@ -464,13 +466,23 @@ export default function CarteEurope({
 
       {/* Légende (années et couleurs), en haut à droite sous les boutons de zoom */}
       {legende && (
-        <div className="absolute top-[68px] right-3 rounded-xl bg-white/90 backdrop-blur border border-slate-300 px-2.5 py-2 shadow-sm pointer-events-none" aria-label="Légende : année d’entrée dans l’UE">
-          {legende.map((l) => (
-            <div key={l.texte} className="flex items-center gap-2 py-px">
-              <span className="w-5 h-4 shrink-0 rounded-sm border border-black/15" style={{ background: l.couleur }} />
-              <span className="text-[13px] font-bold tabular-nums text-slate-800">{l.texte}</span>
-            </div>
-          ))}
+        <div className="absolute top-[68px] right-3 rounded-xl bg-white/90 backdrop-blur border border-slate-300 p-1 shadow-sm" role="group" aria-label="Légende : année d’entrée dans l’UE (toucher pour mettre en évidence)">
+          {legende.map((l) => {
+            const choisi = anneesChoisies.includes(Number(l.texte))
+            const estompe = anneesChoisies.length > 0 && !choisi
+            return (
+              <button
+                key={l.texte}
+                type="button"
+                aria-pressed={choisi}
+                onClick={() => onLegende?.(Number(l.texte))}
+                className={`w-full flex items-center gap-2 rounded-lg px-1.5 py-0.5 transition ${choisi ? 'bg-sky-100 ring-2 ring-sky-600' : 'hover:bg-slate-100'} ${estompe ? 'opacity-40' : ''}`}
+              >
+                <span className="w-6 h-4 shrink-0 rounded-sm border border-black/20" style={{ background: l.couleur }} />
+                <span className="text-[14px] font-bold tabular-nums text-slate-800">{l.texte}</span>
+              </button>
+            )
+          })}
         </div>
       )}
 

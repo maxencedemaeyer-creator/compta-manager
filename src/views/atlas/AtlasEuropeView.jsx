@@ -56,6 +56,8 @@ export default function AtlasEuropeView() {
 
   // « Noms des pays » : un seul bouton, tout en haut, valable pour toutes les cartes
   const [nomsPays, setNomsPays] = useState(true)
+  // Années mises en évidence dans la légende (UE et zone euro) ; vide = vue par défaut
+  const [annees, setAnnees] = useState([])
   // Carte vierge : frontières visibles ou non
   const [frontieres, setFrontieres] = useState(true)
   // Pays
@@ -87,10 +89,10 @@ export default function AtlasEuropeView() {
   // Couleur de chaque pays, selon le volet
   const remplir = useMemo(() => {
     if (!donnees) return {}
-    const opts = { limites: vueLimites }
+    const opts = { limites: vueLimites, annees }
     const v = volet === 'pays' && !paysCouleurs ? 'vierge' : volet
     return Object.fromEntries(donnees.pays.map((c) => [c.id, remplissage(v, c.id, opts)]))
-  }, [donnees, volet, paysCouleurs, vueLimites])
+  }, [donnees, volet, paysCouleurs, vueLimites, annees])
 
   // Ce que la carte affiche, selon le volet
   const affichage = useMemo(() => {
@@ -151,6 +153,7 @@ export default function AtlasEuropeView() {
               onClick={() => {
                 setVolet(v.id)
                 setSelection(null)
+                setAnnees([])
               }}
             />
           ))}
@@ -188,7 +191,7 @@ export default function AtlasEuropeView() {
               <Legende couleur={LEGENDE_UE[1].couleur} titre="En attente" aide="Candidats (9) et Kosovo (demande déposée)" nombre={CANDIDATS_UE.length} />
               <Liste titre="Voir la liste" texte={LISTES.attente()} />
               <Legende couleur={LEGENDE_UE[2].couleur} titre="Non membres" aide="Dont le Royaume-Uni (parti en 2020)" />
-              <Explication texte="Les membres sont en bleu : plus il est foncé, plus le pays a rejoint l’UE tôt (années en haut à droite de la carte). Toucher un pays pour son statut, son année d’adhésion ou l’état de sa candidature." />
+              <Explication texte="Les membres sont en bleu : plus il est foncé, plus le pays a rejoint l’UE tôt. Toucher une année, en haut à droite de la carte, met en évidence les pays de cette année (plusieurs possibles) ; toucher ailleurs rétablit la vue par défaut. Toucher un pays pour son statut, son année d’adhésion ou l’état de sa candidature." />
               <p className="px-3 pt-2 text-[11px] text-slate-400">Situation au {DATE_STATUTS}.</p>
             </>
           )}
@@ -202,7 +205,7 @@ export default function AtlasEuropeView() {
               <Legende couleur={LEGENDE_EURO[2].couleur} titre="Euro hors zone euro" aide="Utilisé par accord ou de leur propre chef" />
               <Liste titre="Voir la liste" texte={LISTES.usage()} />
               <Legende couleur={LEGENDE_EURO[3].couleur} titre="Pas l’euro" aide="Pays hors de l’UE" />
-              <Explication texte="Les pays de la zone euro sont en bleu : plus il est foncé, plus le pays est entré tôt dans l’UE (années en haut à droite de la carte). Les autres membres de l’UE sont en bleu très pâle. La Bulgarie a rejoint la zone euro le 1er janvier 2026." />
+              <Explication texte="Les pays de la zone euro sont en bleu : plus il est foncé, plus le pays est entré tôt dans l’UE (toucher une année, en haut à droite de la carte, met en évidence ses pays ; toucher ailleurs rétablit la vue). Les autres membres de l’UE sont en bleu très pâle. La Bulgarie a rejoint la zone euro le 1er janvier 2026." />
               <p className="px-3 pt-2 text-[11px] text-slate-400">Situation au {DATE_STATUTS}.</p>
             </>
           )}
@@ -290,7 +293,12 @@ export default function AtlasEuropeView() {
           belgique={!!belgiques[volet]}
           onBelgique={() => setBelgiques((b) => ({ ...b, [volet]: !b[volet] }))}
           selection={selection}
-          onSelection={setSelection}
+          onSelection={(id) => {
+            setSelection(id)
+            setAnnees([]) // un clic ailleurs sur la carte : retour à la vue par défaut
+          }}
+          anneesChoisies={annees}
+          onLegende={(a) => setAnnees((l) => (l.includes(a) ? l.filter((x) => x !== a) : [...l, a]))}
           fiche={fiche}
         />
       </main>
