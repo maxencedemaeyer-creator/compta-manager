@@ -28,12 +28,12 @@ const POINTS_CADRE = [
 // ---------- Les pays ----------
 // ue : 'membre' | 'attente' | 'non'   euro / schengen : true | false
 // zone : 'europe' (en entier en Europe) | 'transcont' (à cheval ou selon la convention) | 'asie-pol' (en Asie, mais lié à l'Europe politique) | 'hors'
-// lab : où écrire le nom [lon, lat] · cap : capitale [nom, lon, lat] · rang : priorité des noms (1 = d'abord)
+// lab : où écrire le nom [lon, lat] (labAlt : emplacements de repli si le premier est pris, ex. Allemagne à côté de la Belgique) · cap : capitale [nom, lon, lat] · rang : priorité des noms (1 = d'abord)
 export const PAYS = [
   // --- Union européenne : 27 membres ---
   { id: 'be', nom: 'Belgique', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Bruxelles', 4.35, 50.85], lab: [4.7, 50.55], rang: 0 },
   { id: 'fr', nom: 'France', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Paris', 2.35, 48.86], lab: [2.4, 46.6], rang: 1 },
-  { id: 'de', nom: 'Allemagne', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Berlin', 13.4, 52.52], lab: [10.2, 51.0], rang: 1 },
+  { id: 'de', nom: 'Allemagne', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Berlin', 13.4, 52.52], lab: [10.2, 51.0], labAlt: [[11.7, 51.0], [11.0, 49.0], [12.2, 52.6]], rang: 1 },
   { id: 'it', nom: 'Italie', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Rome', 12.5, 41.9], lab: [12.8, 43.2], rang: 1 },
   { id: 'lu', nom: 'Luxembourg', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Luxembourg', 6.13, 49.61], lab: [6.1, 49.8], rang: 4 },
   { id: 'nl', nom: 'Pays-Bas', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Amsterdam', 4.9, 52.37], lab: [5.5, 52.25], rang: 2 },
@@ -420,10 +420,13 @@ export function construireVueEurope() {
 }
 
 // Les pays, prêts pour d3-geo : un seul objet MultiPolygon par pays (et, pour les pays à cheval, sa partie européenne)
+// Le Vatican, à ~0,44 km², est réduit à un seul point dans les données simplifiées : on lui rend son contour (simplifié, sens horaire)
+const CONTOUR_VATICAN = [[[[12.449, 41.9072], [12.4583, 41.904], [12.456, 41.9005], [12.447, 41.9008], [12.445, 41.905], [12.449, 41.9072]]]]
+const estPoint = (mp) => mp.every((poly) => poly.every((anneau) => anneau.every((c) => c[0] === anneau[0][0] && c[1] === anneau[0][1])))
 export function paysGeo(donnees) {
   const multi = (coordinates) => ({ type: 'MultiPolygon', coordinates })
   return donnees.pays.map((e) => {
-    const tout = e.p || [...(e.ee || []), ...(e.ea || [])]
+    const tout = e.id === 'va' && e.p && estPoint(e.p) ? CONTOUR_VATICAN : e.p || [...(e.ee || []), ...(e.ea || [])]
     return { id: e.id, geo: multi(tout), europe: e.ee ? multi(e.ee) : null, asie: e.ea ? multi(e.ea) : null }
   })
 }

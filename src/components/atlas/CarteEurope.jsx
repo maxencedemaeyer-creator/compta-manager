@@ -74,7 +74,8 @@ export default function CarteEurope({
   remplir,
   noms,
   nomsHors = true,
-  capitales,
+  capitales, // les points des capitales
+  capitalesNoms = true, // et leurs noms
   capitalesAvant = false,
   mers = [], // identifiants des mers dont on écrit le nom
   mersAvant = false, // volet « Mers » : les mers cochées passent avant les noms de pays (elles s'écrivent toujours)
@@ -82,7 +83,8 @@ export default function CarteEurope({
   sommets = [], // identifiants des sommets à dessiner (déjà sans doublon)
   limiteTrace,
   limiteNoms,
-  // Micro-États : 'repere' = vraie frontière + petit rond tant que la forme est trop petite, nom à côté (autres modes : 'ronds', 'reel')
+  // Micro-États : 'repere' = leur vraie forme, agrandie tant qu'elle est trop petite pour être vue (jusqu'à ~10 px), cerclée d'un anneau-repère ;
+  // au zoom, la forme retrouve sa vraie taille et l'anneau s'efface (autres modes : 'ronds' = disque fixe, 'reel' = vraie taille seulement)
   micro = 'repere',
   zoomMax: ZOOM_MAX = ZOOM_MAX_DEFAUT,
   frontieres = true,
@@ -122,17 +124,21 @@ export default function CarteEurope({
     () => pays.map((c) => ({ id: c.id, d: vue.path(c.geo), dEurope: c.europe ? vue.path(c.europe) : null, dAsie: c.asie ? vue.path(c.asie) : null })),
     [pays, vue]
   )
-  // Taille réelle (en unités du SVG) de chaque micro-État : sert à décider quand le rond-repère s'efface
-  const tailleMicro = useMemo(() => {
+  // Taille réelle (en unités du SVG) et centre de chaque micro-État : servent à l'agrandir (et à décider quand l'anneau-repère s'efface)
+  const { tailleMicro, centreMicro } = useMemo(() => {
     const t = {}
+    const c0 = {}
     for (const id of MICRO_ETATS) {
       const c = pays.find((x) => x.id === id)
       if (!c) continue
       const [[x0, y0], [x1, y1]] = vue.path.bounds(c.geo)
+      if (![x0, y0, x1, y1].every(Number.isFinite)) continue // contour vide : pas d'agrandissement possible
       t[id] = Math.max(x1 - x0, y1 - y0)
+      c0[id] = [(x0 + x1) / 2, (y0 + y1) / 2]
     }
-    return t
+    return { tailleMicro: t, centreMicro: c0 }
   }, [pays, vue])
+  const dMicro = useMemo(() => Object.fromEntries(dPays.filter((c) => MICRO_ETATS.includes(c.id)).map((c) => [c.id, c.d])), [dPays])
   const dBelgique = dPays.find((c) => c.id === 'be')?.d
   const dChoisi = selection ? dPays.find((c) => c.id === selection) : null
   const dLimite = useMemo(() => vue.path(limite), [limite, vue])
@@ -237,13 +243,18 @@ export default function CarteEurope({
     [sommets, vue]
   )
 
-  // Rond-repère d'un micro-État : 'ronds' = toujours ; 'reel' = jamais ; 'repere' = tant que la vraie forme est trop petite pour être vue
-  // (elle fait moins de 8 px : rond plein ; entre 8 et 14 px : il s'efface ; au-delà : on ne voit plus que la vraie frontière)
+  // Micro-État : sa vraie forme, agrandie autour de son centre pour mesurer au moins ~10 px à l'écran (Monaco ×20 au départ, ×1 en zoomant)
+  const TAILLE_VUE_PX = 10
+  const agrandissement = (id) => {
+    if (micro !== 'repere') return 1
+    const taillePx = (tailleMicro[id] || 0) * zoom.k * echelle
+    return taillePx > 0 ? Math.min(80, Math.max(1, TAILLE_VUE_PX / taillePx)) : 1
+  }
+  // Anneau-repère : visible tant que la forme est agrandie, s'efface quand elle a presque sa vraie taille
   const opaciteRepere = (id) => {
     if (micro === 'ronds') return 1
     if (micro === 'reel') return 0
-    const taillePx = (tailleMicro[id] || 0) * zoom.k * echelle
-    return Math.max(0, Math.min(1, (14 - taillePx) / 6))
+    return Math.max(0, Math.min(1, (agrandissement(id) - 1.1) / 0.9))
   }
 
   // ---------- noms (placés sans recouvrement, selon le zoom) ----------
@@ -257,8 +268,8 @@ export default function CarteEurope({
     const repereVisible = (id) => frontieres && micro === 'repere' && opaciteRepere(id) > 0.2
     if (micro === 'repere') {
       for (const id of MICRO_ETATS) {
-        const q = vue.place(...paysDe(id).lab)
-        if (q && repereVisible(id)) obstacles.push(boxe(q[0], q[1], px(5)))
+        const q = centreMicro[id]
+        if (q && repereVisible(id)) obstacles.push(boxe(q[0], q[1], px(8)))
       }
     }
     for (const s of pointsSommets) obstacles.push(boxe(s.p[0], s.p[1], px(s.principal ? 8 : 5.5)))
@@ -316,20 +327,25 @@ export default function CarteEurope({
       for (const p of PAYS) {
         if (!p.lab) continue
         if (p.zone === 'hors' && !nomsHors) continue
-        const q = vue.place(...p.lab)
+        const micro1 = micro === 'repere' && MICRO_ETATS.includes(p.id) && centreMicro[p.id]
+        const q = micro1 ? centreMicro[p.id] : vue.place(...p.lab)
         if (!q) continue
         const texte = nomCourt(p)
         const fs = p.zone === 'hors' ? 12.5 : p.rang <= 1 ? 15 : p.rang <= 3 ? 13.5 : 12
-        const ordre = p.id === 'be' ? -1 : p.rang + (capitales && capitalesAvant ? 0.7 : 0)
+        const ordre = p.id === 'be' ? -1 : p.rang + (capitales && capitalesNoms && capitalesAvant ? 0.7 : 0)
         const w = px(largeurTexte(texte, fs, 0.6))
         const h = px(fs * 1.2)
-        // Micro-État avec son rond : le nom à côté (à droite d'abord), jamais sur le rond
-        const candidats = micro === 'repere' && MICRO_ETATS.includes(p.id) && repereVisible(p.id) ? autour(q[0], q[1], w, h, px(8)) : [{ x: q[0], y: q[1], w, h }]
+        // Micro-État avec son anneau : le nom à côté (à droite d'abord), jamais sur la forme
+        // Autres pays : l'emplacement habituel, puis ceux de repli (ex. Allemagne, quand « Belgique » prend sa place au dézoom)
+        const candidats =
+          micro1 && repereVisible(p.id)
+            ? autour(q[0], q[1], w, h, px(11))
+            : [q, ...(p.labAlt || []).map((l) => vue.place(...l)).filter(Boolean)].map((c) => ({ x: c[0], y: c[1], w, h }))
         items.push({ cle: `pays-${p.id}`, type: 'pays', hors: p.zone === 'hors', texte, fs, ordre, candidats })
       }
     }
     // Noms des capitales
-    if (capitales) {
+    if (capitales && capitalesNoms) {
       for (const q of points) {
         const p = paysDe(q.id)
         const texte = p.cap[0]
@@ -352,7 +368,7 @@ export default function CarteEurope({
     }
     return placerEtiquettes(items, obstacles, px(2))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [u, noms, nomsHors, capitales, capitalesAvant, mers, mersAvant, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro, frontieres])
+  }, [u, noms, nomsHors, capitales, capitalesNoms, capitalesAvant, mers, mersAvant, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro, centreMicro, frontieres])
 
   const boutons =
     'w-12 h-12 rounded-xl bg-white/90 backdrop-blur border border-slate-300 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-white shadow-sm transition'
@@ -382,20 +398,25 @@ export default function CarteEurope({
           {dChoisi && <path d={dChoisi.d} fill="rgba(15,23,42,0.18)" stroke="#0f172a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" pointerEvents="none" />}
           {belgique && dBelgique && <path d={dBelgique} fill={COULEUR_BELGIQUE} stroke="#881337" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" pointerEvents="none" />}
 
-          {/* Micro-États : un rond repère (selon le mode), car leur surface réelle est trop petite pour être vue ou touchée */}
-          <g strokeWidth="1.2" stroke="#334155" vectorEffect="non-scaling-stroke">
+          {/* Micro-États : leur vraie forme, agrandie tant qu'elle est trop petite pour être vue, + un anneau-repère (cliquables dans tous les cas) */}
+          <g strokeWidth="1.2" stroke="#334155" vectorEffect="non-scaling-stroke" strokeLinejoin="round">
             {MICRO_ETATS.map((id) => {
-              const p = paysDe(id)
-              const q = vue.place(...p.lab)
+              const q = centreMicro[id]
               if (!q) return null
               const f = remplir[id]
+              const fond = typeof f === 'string' ? f : '#e6e2d3'
               const opacite = opaciteRepere(id)
+              const k = agrandissement(id)
               return (
                 <g key={id}>
-                  <circle cx={q[0]} cy={q[1]} r={px(9)} fill="transparent" stroke="none" data-id={id} />
-                  {frontieres && opacite > 0 && (
-                    <circle cx={q[0]} cy={q[1]} r={px(micro === 'repere' ? 3.4 : 4.2)} fill={typeof f === 'string' ? f : '#e6e2d3'} opacity={opacite} data-id={id} vectorEffect="non-scaling-stroke" />
+                  <circle cx={q[0]} cy={q[1]} r={px(11)} fill="transparent" stroke="none" data-id={id} />
+                  {frontieres && micro === 'repere' && k > 1.05 && (
+                    <path d={dMicro[id]} transform={`translate(${q[0]} ${q[1]}) scale(${k}) translate(${-q[0]} ${-q[1]})`} fill={fond} data-id={id} vectorEffect="non-scaling-stroke" />
                   )}
+                  {frontieres && micro === 'repere' && opacite > 0 && (
+                    <circle cx={q[0]} cy={q[1]} r={px(9)} fill="none" strokeDasharray="3 2.5" opacity={opacite} data-id={id} pointerEvents="none" vectorEffect="non-scaling-stroke" />
+                  )}
+                  {frontieres && micro === 'ronds' && <circle cx={q[0]} cy={q[1]} r={px(4.2)} fill={fond} data-id={id} vectorEffect="non-scaling-stroke" />}
                 </g>
               )
             })}

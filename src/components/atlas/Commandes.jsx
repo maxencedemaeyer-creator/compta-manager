@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 
 // =============================================================
 //  Éléments de la colonne de choix de l'ATLAS (série Europe)
@@ -67,5 +67,25 @@ export function Liste({ titre, texte }) {
       <summary className="cursor-pointer select-none text-[12px] font-semibold text-sky-700 hover:text-sky-900">{titre}</summary>
       <p className="mt-1 text-[12px] leading-snug text-slate-600">{texte}</p>
     </details>
+  )
+}
+
+// Petit menu replié par défaut : une icône, un titre, le nombre de choix actifs, et ses lignes quand il est ouvert
+export function Section({ titre, icone: Icone, ouvert, onBasculer, compte = 0, children }) {
+  return (
+    <section className="border-b border-slate-100 last:border-b-0">
+      <button
+        type="button"
+        aria-expanded={ouvert}
+        onClick={onBasculer}
+        className="w-full flex items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-slate-50 active:bg-slate-100 transition"
+      >
+        {Icone && <Icone size={19} className="shrink-0 text-slate-500" />}
+        <span className="flex-1 min-w-0 text-[15px] font-bold text-slate-900">{titre}</span>
+        {compte > 0 && <span className="shrink-0 rounded-full bg-sky-600 px-2 py-0.5 text-[11px] font-black leading-none text-white">{compte}</span>}
+        <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${ouvert ? 'rotate-180' : ''}`} />
+      </button>
+      {ouvert && <div className="pb-2 pl-1">{children}</div>}
+    </section>
   )
 }
