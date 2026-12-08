@@ -45,7 +45,6 @@ const VOLETS = [
   { id: 'euro', nom: 'Zone euro', aide: 'Euro ou pas euro' },
   { id: 'schengen', nom: 'Espace Schengen', aide: 'Circuler sans contrôle aux frontières' },
   { id: 'montagnes', nom: 'Montagnes', aide: 'Pyrénées, Alpes, Caucase, Oural' },
-  { id: 'mers', nom: 'Mers et océans', aide: 'Choisir les mers à nommer, une par une' },
   { id: 'limites', nom: 'Limites de l’Europe', aide: 'Géographique et politique' },
 ]
 
@@ -63,8 +62,8 @@ export default function AtlasEuropeView() {
   // « Noms des pays » et « Noms des mers » : deux boutons, tout en haut, valables pour toutes les cartes
   const [nomsPays, setNomsPays] = useState(true)
   const [nomsMers, setNomsMers] = useState(false)
-  // Volet « Mers » : celles dont on écrit le nom (toutes au départ ; le bouton du haut les affiche d'office)
-  const [mersChoisies, setMersChoisies] = useState(MERS.map((m) => m.id))
+  // Mers cochées une par une (liste en bas de la colonne, sur toutes les vues) ; le bouton « Noms des mers » du haut les affiche toutes
+  const [mersChoisies, setMersChoisies] = useState([])
   // Années mises en évidence dans la légende (UE et zone euro) ; vide = vue par défaut
   const [annees, setAnnees] = useState([])
   // Carte vierge : frontières visibles ou non
@@ -117,8 +116,8 @@ export default function AtlasEuropeView() {
     }
   }, [volet, capNoms, montagnes, traceLimite, nomsLimite])
 
-  // Les mers nommées : toutes si le bouton du haut est coché ; sinon, dans le volet « Mers », celles qu'on a cochées
-  const mersAffichees = useMemo(() => (nomsMers ? MERS.map((m) => m.id) : volet === 'mers' ? mersChoisies : AUCUN), [nomsMers, volet, mersChoisies])
+  // Les mers nommées, sur toutes les vues : toutes si le bouton du haut est coché ; sinon celles cochées en bas de la colonne
+  const mersAffichees = useMemo(() => (nomsMers ? MERS.map((m) => m.id) : mersChoisies), [nomsMers, mersChoisies])
   // Les sommets dessinés : cochés un par un + (si « tous les points culminants ») tous, sans doublon
   const sommetsDessines = useMemo(() => (volet === 'montagnes' ? sommetsAffiches(sommets, tousSommets).map((s) => s.id) : AUCUN), [volet, sommets, tousSommets])
 
@@ -152,7 +151,7 @@ export default function AtlasEuropeView() {
 
         <div className="shrink-0 px-2 py-1.5 border-b border-slate-200">
           <Ligne carre actif={nomsPays} titre="Noms des pays" aide="Pour toutes les cartes · les petits pays apparaissent en zoomant" onClick={() => setNomsPays((x) => !x)} />
-          <Ligne carre actif={nomsMers} titre="Noms des mers" aide="Pour toutes les cartes · une par une dans le volet « Mers et océans »" onClick={() => setNomsMers((x) => !x)} />
+          <Ligne carre actif={nomsMers} titre="Noms des mers" aide="Pour toutes les cartes · une par une, en bas de la colonne" onClick={() => setNomsMers((x) => !x)} />
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
@@ -276,34 +275,6 @@ export default function AtlasEuropeView() {
             </>
           )}
 
-          {volet === 'mers' && (
-            <>
-              <Titre>Mers et océans</Titre>
-              {MERS.map((m) => (
-                <Ligne
-                  key={m.id}
-                  carre
-                  actif={nomsMers || mersChoisies.includes(m.id)}
-                  desactive={nomsMers}
-                  titre={m.nom}
-                  aide={nomsMers ? 'Affichée par « Noms des mers »' : undefined}
-                  onClick={() => basculer(mersChoisies, setMersChoisies, m.id)}
-                />
-              ))}
-              {!nomsMers && (
-                <div className="flex gap-2 px-2 pt-2">
-                  <button type="button" onClick={() => setMersChoisies(MERS.map((m) => m.id))} className="rounded-lg border border-slate-300 px-3 py-1 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 active:scale-95">
-                    Tout cocher
-                  </button>
-                  <button type="button" onClick={() => setMersChoisies([])} className="rounded-lg border border-slate-300 px-3 py-1 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 active:scale-95">
-                    Tout décocher
-                  </button>
-                </div>
-              )}
-              <Explication texte="Chaque mer se coche une par une. Le bouton « Noms des mers », tout en haut, les affiche toutes, sur n’importe quelle carte." />
-            </>
-          )}
-
           {volet === 'limites' && (
             <>
               <Titre>Vue</Titre>
@@ -329,6 +300,37 @@ export default function AtlasEuropeView() {
           )}
         </div>
 
+        {/* Mers : tout en bas, sur toutes les vues, une case par mer */}
+        <details className="shrink-0 border-t border-slate-200 group" open>
+          <summary className="cursor-pointer select-none px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 hover:text-slate-700 flex items-center justify-between">
+            <span>Mers et océans</span>
+            <span className="normal-case tracking-normal text-[12px] font-semibold text-slate-500">{nomsMers ? 'toutes' : `${mersChoisies.length} / ${MERS.length}`}</span>
+          </summary>
+          <div className="max-h-[34vh] overflow-y-auto px-2 pb-1">
+            {MERS.map((m) => (
+              <Ligne
+                key={m.id}
+                carre
+                actif={nomsMers || mersChoisies.includes(m.id)}
+                desactive={nomsMers}
+                titre={m.nom}
+                aide={nomsMers ? 'Affichée par « Noms des mers »' : undefined}
+                onClick={() => basculer(mersChoisies, setMersChoisies, m.id)}
+              />
+            ))}
+            {!nomsMers && (
+              <div className="flex gap-2 px-2 py-1.5">
+                <button type="button" onClick={() => setMersChoisies(MERS.map((m) => m.id))} className="rounded-lg border border-slate-300 px-3 py-1 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 active:scale-95">
+                  Tout cocher
+                </button>
+                <button type="button" onClick={() => setMersChoisies([])} className="rounded-lg border border-slate-300 px-3 py-1 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 active:scale-95">
+                  Tout décocher
+                </button>
+              </div>
+            )}
+          </div>
+        </details>
+
         <p className="shrink-0 border-t border-slate-200 px-3 py-2 text-[10px] leading-snug text-slate-400">Contours : Natural Earth (domaine public) · Projection : Lambert azimutale équivalente (d3-geo)</p>
       </aside>
 
@@ -344,7 +346,7 @@ export default function AtlasEuropeView() {
           capitales={!!affichage.capitales}
           capitalesAvant={!!affichage.capitalesAvant}
           mers={mersAffichees}
-          mersAvant={volet === 'mers'}
+          mersAvant={!nomsMers}
           montagnes={affichage.montagnes || AUCUN}
           sommets={sommetsDessines}
           limiteTrace={!!affichage.limiteTrace}
