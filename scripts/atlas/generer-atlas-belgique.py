@@ -481,7 +481,7 @@ for rid, nom, genre, frac in RIVIERES:
     print(f'rivière {rid:8s} {len(solides)} morceau(x) plein(s), {len(pointilles)} pointillé(s), {longueur(pts) * UNITE:.0f} km')
 
 # ---------------------------------------------------------------- activité humaine : réseaux de communication
-# - chemins de fer et autoroutes : Natural Earth 10 m (domaine public, précision ~1 km) ;
+# - chemins de fer : Natural Earth 10 m (domaine public, précision ~1 km) ; autoroutes : OpenStreetMap (ODbL) ;
 # - voies navigables : rivières navigables (OpenStreetMap, plus haut), Albertkanaal et canal Gand-Terneuzen (Rijkswaterstaat),
 #   et quelques canaux dont le tracé exact n'a pas pu être récupéré (Overpass injoignable) : tracés APPROCHÉS, marqués `approx`.
 TOL_RESEAU = 2.0 * KM  # on garde ce qui est à moins de 2 km du pays (tracés qui le longent)
@@ -525,7 +525,11 @@ print(f'chemins de fer : {len(rail_d) // 1024} Ko')
 
 # autoroutes : un tracé par route européenne (E40…), avec la position de son écusson
 par_ref = defaultdict(list)
-for r in json.load(open(os.path.join(SOURCES, 'ne_10m_autoroutes_extrait.json')))['routes']:
+# OpenStreetMap (telecharger-autoroutes-osm.py) si présent, sinon Natural Earth (très généralisé)
+_src_autoroutes = os.path.join(SOURCES, 'osm_autoroutes.json')
+if not os.path.exists(_src_autoroutes):
+    _src_autoroutes = os.path.join(SOURCES, 'ne_10m_autoroutes_extrait.json')
+for r in json.load(open(_src_autoroutes))['routes']:
     # on ne garde que les autoroutes (E, A, ring R0) ; pas les routes nationales (N…) ni les libellés doubles
     if r['ref'] and not re.fullmatch(r'E\d+|A\d+|R0', r['ref']):
         continue
