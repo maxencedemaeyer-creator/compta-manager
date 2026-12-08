@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { geoArea, geoPath } from 'd3-geo'
+import { geoArea, geoContains, geoPath } from 'd3-geo'
 import donnees from '../../data/atlas-europe.json'
 import {
   ADHESION,
@@ -13,7 +13,10 @@ import {
   SOMMETS,
   VOISINS,
   ZONE_EURO,
+  ANNEES_EURO,
+  COULEUR_PAR_ANNEE_EURO,
   construireVueEurope,
+  zoneGeo,
   couleurDuPays,
   etatEuro,
   etatSchengen,
@@ -109,6 +112,18 @@ describe('ATLAS · Europe · fiches et couleurs', () => {
     expect(remplissage('euro', 'be')).not.toBe(remplissage('euro', 'dk'))
   })
 
+  it('zone euro : un bleu par année d’entrée dans l’UE, du plus foncé (1957) au plus clair (2013)', () => {
+    expect(ANNEES_EURO).toEqual([1957, 1973, 1981, 1986, 1995, 2004, 2007, 2013])
+    expect(new Set(Object.values(COULEUR_PAR_ANNEE_EURO)).size).toBe(ANNEES_EURO.length)
+    // Même année d'entrée = même bleu ; années différentes = bleus différents
+    expect(remplissage('euro', 'be')).toBe(remplissage('euro', 'fr'))
+    expect(remplissage('euro', 'be')).not.toBe(remplissage('euro', 'ie'))
+    expect(remplissage('euro', 'hr')).toBe(COULEUR_PAR_ANNEE_EURO[2013])
+    const clair = (h) => parseInt(h.slice(1, 3), 16) + parseInt(h.slice(3, 5), 16) + parseInt(h.slice(5, 7), 16)
+    const bleus = ANNEES_EURO.map((a) => clair(COULEUR_PAR_ANNEE_EURO[a]))
+    expect(bleus).toEqual([...bleus].sort((a, b) => a - b))
+  })
+
   it('vue géographique : seule la partie européenne de la Russie est en Europe', () => {
     const f = remplissage('limites', 'ru', { limites: 'geo' })
     expect(f.europe).not.toBe(f.asie)
@@ -199,6 +214,21 @@ describe('ATLAS · Europe · montagnes', () => {
   it('les 3 chaînes demandées et l’Oural sont tracés', () => {
     expect(MONTAGNES.map((m) => m.id)).toEqual(['pyrenees', 'alpes', 'caucase', 'oural'])
     expect(MONTAGNES.find((m) => m.id === 'oural').secondaire).toBe(true)
+  })
+
+  it('chaque massif est une tache (un contour fermé) qui couvre sa crête et ses sommets', () => {
+    for (const m of MONTAGNES) {
+      expect(m.zone.length, m.id).toBeGreaterThan(8)
+      const g = zoneGeo(m.zone)
+      // Bien orienté : la tache ne dépasse pas quelques millions de km²
+      expect(km2(g), m.id).toBeLessThan(1.5e6)
+      expect(km2(g), m.id).toBeGreaterThan(2e4)
+      // La tache est centrée sur la chaîne : son centre est à moins de 4° de la crête (l'Oural, long et étroit, est dans la tache)
+      const [lon, lat] = m.lab
+      expect(Math.min(...m.trace.map(([x, y]) => Math.hypot(x - lon, y - lat))), `${m.id} : le nom est près de la crête`).toBeLessThan(4)
+    }
+    expect(geoContains(zoneGeo(MONTAGNES[1].zone), SOMMETS[0].lieu)).toBe(true)
+    expect(geoContains(zoneGeo(MONTAGNES[2].zone), SOMMETS[1].lieu)).toBe(true)
   })
 
   it('le Mont Blanc est sur la crête des Alpes, l’Elbrouz sur celle du Caucase', () => {

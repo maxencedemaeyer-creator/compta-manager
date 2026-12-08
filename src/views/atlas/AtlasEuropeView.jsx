@@ -18,6 +18,8 @@ import {
   MONTAGNES,
   SOMMETS,
   ZONE_EURO,
+  ANNEES_EURO,
+  COULEUR_PAR_ANNEE_EURO,
   construireVueEurope,
   fichePays,
   formaterAlt,
@@ -52,26 +54,22 @@ export default function AtlasEuropeView() {
   // Un bouton « Belgique » par carte : chaque volet garde le sien
   const [belgiques, setBelgiques] = useState({})
 
+  // « Noms des pays » : un seul bouton, tout en haut, valable pour toutes les cartes
+  const [nomsPays, setNomsPays] = useState(true)
+  // Carte vierge : frontières visibles ou non
+  const [frontieres, setFrontieres] = useState(true)
   // Pays
   const [paysCouleurs, setPaysCouleurs] = useState(true)
-  const [paysNoms, setPaysNoms] = useState(true)
   const [paysMers, setPaysMers] = useState(false)
   // Capitales
   const [capNoms, setCapNoms] = useState(true)
-  const [capPays, setCapPays] = useState(false)
-  // UE, euro, Schengen : noms des pays
-  const [nomsUe, setNomsUe] = useState(true)
-  const [nomsEuro, setNomsEuro] = useState(true)
-  const [nomsSchengen, setNomsSchengen] = useState(true)
   // Montagnes
   const [montagnes, setMontagnes] = useState(['pyrenees', 'alpes', 'caucase'])
   const [sommets, setSommets] = useState(true)
-  const [nomsMontagnes, setNomsMontagnes] = useState(true)
   // Limites
   const [vueLimites, setVueLimites] = useState('geo')
   const [traceLimite, setTraceLimite] = useState(true)
   const [nomsLimite, setNomsLimite] = useState(true)
-  const [paysLimites, setPaysLimites] = useState(true)
 
   useEffect(() => {
     const maj = () => setPleinEcran(!!document.fullscreenElement)
@@ -98,23 +96,20 @@ export default function AtlasEuropeView() {
   const affichage = useMemo(() => {
     switch (volet) {
       case 'pays':
-        return { noms: paysNoms, mers: paysMers }
+        return { mers: paysMers }
       case 'capitales':
-        return { noms: capPays, capitales: capNoms, capitalesAvant: true }
-      case 'ue':
-        return { noms: nomsUe }
-      case 'euro':
-        return { noms: nomsEuro }
-      case 'schengen':
-        return { noms: nomsSchengen }
+        return { capitales: capNoms, capitalesAvant: true }
       case 'montagnes':
-        return { noms: nomsMontagnes, nomsHors: false, montagnes, sommets }
+        return { nomsHors: false, montagnes, sommets }
       case 'limites':
-        return { noms: paysLimites, limiteTrace: traceLimite, limiteNoms: nomsLimite }
+        return { limiteTrace: traceLimite, limiteNoms: nomsLimite }
       default:
         return {}
     }
-  }, [volet, paysNoms, paysMers, capPays, capNoms, nomsUe, nomsEuro, nomsSchengen, nomsMontagnes, montagnes, sommets, traceLimite, nomsLimite, paysLimites])
+  }, [volet, paysMers, capNoms, montagnes, sommets, traceLimite, nomsLimite])
+
+  // Légende de la zone euro : une couleur par année d'entrée dans l'UE (en haut à droite de la carte)
+  const legendeEuro = useMemo(() => ANNEES_EURO.map((a) => ({ texte: String(a), couleur: COULEUR_PAR_ANNEE_EURO[a] })), [])
 
   const fiche = useMemo(() => (selection ? fichePays(volet, selection) : null), [selection, volet])
 
@@ -141,6 +136,10 @@ export default function AtlasEuropeView() {
           </button>
         </div>
 
+        <div className="shrink-0 px-2 py-1.5 border-b border-slate-200">
+          <Ligne carre actif={nomsPays} titre="Noms des pays" aide="Pour toutes les cartes · les petits pays apparaissent en zoomant" onClick={() => setNomsPays((x) => !x)} />
+        </div>
+
         <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
           <Titre>Volets</Titre>
           {VOLETS.map((v) => (
@@ -157,14 +156,18 @@ export default function AtlasEuropeView() {
           ))}
 
           {volet === 'vierge' && (
-            <Explication titre="Carte vierge" texte="Les pays sans aucun nom. Toucher un pays pour voir son nom ; pincer ou tourner la molette pour zoomer. Le bouton « Belgique », sur la carte, colorie la Belgique." />
+            <>
+              <Titre>Frontières</Titre>
+              <Ligne actif={frontieres} titre="Avec les frontières" aide="Le contour de chaque pays est tracé" onClick={() => setFrontieres(true)} />
+              <Ligne actif={!frontieres} titre="Sans les frontières" aide="Seules les côtes se voient : à toi de deviner où passent les frontières" onClick={() => setFrontieres(false)} />
+              <Explication titre="Carte vierge" texte="Aucune couleur par pays. Toucher un pays pour voir son nom ; pincer ou tourner la molette pour zoomer. Le bouton « Noms des pays », tout en haut, écrit ou efface les noms. Le bouton « Belgique », sur la carte, colorie la Belgique." />
+            </>
           )}
 
           {volet === 'pays' && (
             <>
               <Titre>Affichage</Titre>
               <Ligne carre actif={paysCouleurs} titre="Pays en couleur" onClick={() => setPaysCouleurs((x) => !x)} />
-              <Ligne carre actif={paysNoms} titre="Noms des pays" aide="Les petits pays apparaissent en zoomant" onClick={() => setPaysNoms((x) => !x)} />
               <Ligne carre actif={paysMers} titre="Noms des mers et océans" onClick={() => setPaysMers((x) => !x)} />
             </>
           )}
@@ -173,7 +176,6 @@ export default function AtlasEuropeView() {
             <>
               <Titre>Affichage</Titre>
               <Ligne carre actif={capNoms} titre="Noms des capitales" onClick={() => setCapNoms((x) => !x)} />
-              <Ligne carre actif={capPays} titre="Noms des pays" onClick={() => setCapPays((x) => !x)} />
               <Explication texte="Chaque capitale est un point. Toucher un pays pour voir sa capitale. Les noms qui se gênent apparaissent en zoomant." />
             </>
           )}
@@ -186,8 +188,6 @@ export default function AtlasEuropeView() {
               <Legende couleur={LEGENDE_UE[1].couleur} titre="En attente" aide="Candidats (9) et Kosovo (demande déposée)" nombre={CANDIDATS_UE.length} />
               <Liste titre="Voir la liste" texte={LISTES.attente()} />
               <Legende couleur={LEGENDE_UE[2].couleur} titre="Non membres" aide="Dont le Royaume-Uni (parti en 2020)" />
-              <Titre>Affichage</Titre>
-              <Ligne carre actif={nomsUe} titre="Noms des pays" onClick={() => setNomsUe((x) => !x)} />
               <Explication texte="Toucher un pays pour son statut, son année d’adhésion ou l’état de sa candidature." />
               <p className="px-3 pt-2 text-[11px] text-slate-400">Situation au {DATE_STATUTS}.</p>
             </>
@@ -196,15 +196,13 @@ export default function AtlasEuropeView() {
           {volet === 'euro' && (
             <>
               <Titre>Monnaie</Titre>
-              <Legende couleur={LEGENDE_EURO[0].couleur} titre="Euro" aide="Zone euro : 21 pays dans l’UE" nombre={ZONE_EURO.length} />
+              <Legende couleur={`linear-gradient(90deg, ${COULEUR_PAR_ANNEE_EURO[ANNEES_EURO[0]]}, ${COULEUR_PAR_ANNEE_EURO[ANNEES_EURO[ANNEES_EURO.length - 1]]})`} titre="Euro" aide="Zone euro : 21 pays dans l’UE, du plus ancien (foncé) au plus récent (clair)" nombre={ZONE_EURO.length} />
               <Liste titre="Voir la liste" texte={LISTES.euro()} />
               <Legende couleur={LEGENDE_EURO[1].couleur} titre="Pas l’euro" aide="Membres de l’UE qui gardent leur monnaie" />
               <Legende couleur={LEGENDE_EURO[2].couleur} titre="Euro hors zone euro" aide="Utilisé par accord ou de leur propre chef" />
               <Liste titre="Voir la liste" texte={LISTES.usage()} />
               <Legende couleur={LEGENDE_EURO[3].couleur} titre="Pas l’euro" aide="Pays hors de l’UE" />
-              <Titre>Affichage</Titre>
-              <Ligne carre actif={nomsEuro} titre="Noms des pays" onClick={() => setNomsEuro((x) => !x)} />
-              <Explication texte="Le bleu foncé est la zone euro, posée sur les pays de l’UE (bleu clair). La Bulgarie l’a rejointe le 1er janvier 2026." />
+              <Explication texte="Les pays de la zone euro sont en bleu : plus il est foncé, plus le pays est entré tôt dans l’UE (années en haut à droite de la carte). Les autres membres de l’UE sont en bleu très pâle. La Bulgarie a rejoint la zone euro le 1er janvier 2026." />
               <p className="px-3 pt-2 text-[11px] text-slate-400">Situation au {DATE_STATUTS}.</p>
             </>
           )}
@@ -218,8 +216,6 @@ export default function AtlasEuropeView() {
               <Legende couleur={LEGENDE_SCHENGEN[2].couleur} titre="UE, en attente" aide={LEGENDE_SCHENGEN[2].aide} />
               <Legende couleur={LEGENDE_SCHENGEN[3].couleur} titre="UE, a choisi de rester dehors" aide={LEGENDE_SCHENGEN[3].aide} />
               <Legende couleur={LEGENDE_SCHENGEN[4].couleur} titre="Hors Schengen" />
-              <Titre>Affichage</Titre>
-              <Ligne carre actif={nomsSchengen} titre="Noms des pays" onClick={() => setNomsSchengen((x) => !x)} />
               <Explication texte="Dans l’espace Schengen, on passe d’un pays à l’autre sans contrôle aux frontières. Il compte 29 pays : 25 de l’UE et 4 qui n’en font pas partie. La Bulgarie et la Roumanie l’ont rejoint en entier le 1er janvier 2025." />
               <p className="px-3 pt-2 text-[11px] text-slate-400">Situation au {DATE_STATUTS}.</p>
             </>
@@ -241,8 +237,6 @@ export default function AtlasEuropeView() {
               ))}
               <Titre>Sommets</Titre>
               <Ligne carre actif={sommets} titre="Mont Blanc et Elbrouz" aide={SOMMETS.map((s) => `${s.nom} ${formaterAlt(s.alt)}`).join(' · ')} onClick={() => setSommets((x) => !x)} />
-              <Titre>Affichage</Titre>
-              <Ligne carre actif={nomsMontagnes} titre="Noms des pays" onClick={() => setNomsMontagnes((x) => !x)} />
               <Explication titre="À retenir" texte="Les Pyrénées séparent la France de l’Espagne. Les Alpes ont le Mont Blanc (4 807 m, mesure de 2026). L’Elbrouz (5 642 m), dans le Caucase, est le plus haut sommet d’Europe si l’on place la limite sur la crête du Caucase. L’Oural marque la limite avec l’Asie." />
             </>
           )}
@@ -264,7 +258,6 @@ export default function AtlasEuropeView() {
               <Titre>Affichage</Titre>
               <Ligne carre actif={traceLimite} titre="Limite géographique" pastille="#dc2626" onClick={() => setTraceLimite((x) => !x)} />
               <Ligne carre actif={nomsLimite} titre="Noms de la limite" onClick={() => setNomsLimite((x) => !x)} />
-              <Ligne carre actif={paysLimites} titre="Noms des pays" onClick={() => setPaysLimites((x) => !x)} />
               <Explication
                 titre="La limite de l’Europe"
                 texte="Ce n’est pas une mer : l’Europe et l’Asie forment un seul bloc. La limite habituelle suit les monts Oural, le fleuve Oural, la mer Caspienne, la crête du Caucase, la mer Noire, le Bosphore et les Dardanelles. Politiquement, la Russie, la Turquie, la Géorgie, l’Azerbaïdjan et le Kazakhstan sont à cheval ; Chypre et l’Arménie sont en Asie mais liées à l’Europe."
@@ -283,7 +276,7 @@ export default function AtlasEuropeView() {
           pays={donnees.pays}
           limite={donnees.limite}
           remplir={remplir}
-          noms={!!affichage.noms}
+          noms={nomsPays}
           nomsHors={affichage.nomsHors !== false}
           capitales={!!affichage.capitales}
           capitalesAvant={!!affichage.capitalesAvant}
@@ -292,6 +285,8 @@ export default function AtlasEuropeView() {
           sommets={!!affichage.sommets}
           limiteTrace={!!affichage.limiteTrace}
           limiteNoms={!!affichage.limiteNoms}
+          frontieres={volet !== 'vierge' || frontieres}
+          legende={volet === 'euro' ? legendeEuro : null}
           belgique={!!belgiques[volet]}
           onBelgique={() => setBelgiques((b) => ({ ...b, [volet]: !b[volet] }))}
           selection={selection}

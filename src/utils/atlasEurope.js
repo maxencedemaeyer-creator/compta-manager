@@ -1,4 +1,5 @@
-import { geoAzimuthalEqualArea, geoPath } from 'd3-geo'
+import { geoArea, geoAzimuthalEqualArea, geoPath } from 'd3-geo'
+import { ZONES_MASSIFS } from './atlasEuropeMassifs.js'
 
 // =============================================================
 //  ATLAS · Europe : pays, capitales, UE, zone euro, Schengen, montagnes, limites.
@@ -160,10 +161,22 @@ export function etatSchengen(p) {
   if (p.ue === 'membre') return p.schengenAttente ? 'attente' : 'derogation'
   return 'hors'
 }
+// Zone euro : un bleu par année d'entrée dans l'UE, du plus foncé (les plus anciens) au plus clair (les plus récents)
+export const ANNEES_EURO = [...new Set(ZONE_EURO.map((p) => ADHESION[p.id]))].sort((a, b) => a - b)
+const BLEU_ANCIEN = [23, 37, 84] // #172554
+const BLEU_RECENT = [96, 165, 250] // #60a5fa
+const versHex = (v) => `#${v.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`
+export const COULEUR_PAR_ANNEE_EURO = Object.fromEntries(
+  ANNEES_EURO.map((a, i) => {
+    const t = ANNEES_EURO.length > 1 ? i / (ANNEES_EURO.length - 1) : 0
+    return [a, versHex(BLEU_ANCIEN.map((c, k) => c + (BLEU_RECENT[k] - c) * t))]
+  })
+)
+export const couleurEuro = (id) => COULEUR_PAR_ANNEE_EURO[ADHESION[id]] || '#1d4ed8'
 export const COULEURS_EURO = {
   euro: '#1d4ed8',
-  'ue-sans-euro': '#bfdbfe',
-  usage: '#818cf8',
+  'ue-sans-euro': '#e0e7ff',
+  usage: '#c4b5fd',
   hors: '#e2e8f0',
 }
 export const COULEURS_SCHENGEN = {
@@ -246,7 +259,8 @@ export const MERS = [
 
 // ---------- Montagnes ----------
 // trace : crête, de bout en bout, en [lon, lat] (tracé schématique à l'échelle d'un atlas)
-export const MONTAGNES = [
+// zone : contour du massif (une tache, pas une ligne), ajouté plus bas depuis atlasEuropeMassifs.js
+const MONTAGNES_BASE = [
   {
     id: 'pyrenees',
     nom: 'Pyrénées',
@@ -281,6 +295,7 @@ export const MONTAGNES = [
     secondaire: true,
   },
 ]
+export const MONTAGNES = MONTAGNES_BASE.map((m) => ({ ...m, zone: ZONES_MASSIFS[m.id] }))
 export const SOMMETS = [
   { id: 'mont-blanc', nom: 'Mont Blanc', alt: 4807, lieu: [6.865, 45.833], aide: 'Plus haut sommet des Alpes, en France et en Italie. Mesure de 2026 : 4 807,47 m (la hauteur varie avec la neige et la glace).', cote: 'bas' },
   { id: 'elbrouz', nom: 'Elbrouz', alt: 5642, lieu: [42.445, 43.35], aide: 'Plus haut sommet du Caucase, et d’Europe si l’on place la limite sur la crête du Caucase. Volcan éteint, en Russie.', cote: 'haut' },
@@ -317,6 +332,12 @@ export function paysGeo(donnees) {
 }
 export const limiteGeo = (donnees) => ({ type: 'LineString', coordinates: donnees.limite })
 export const traceGeo = (trace) => ({ type: 'LineString', coordinates: trace })
+// Contour d'un massif (une tache) : d3-geo veut l'anneau dans le bon sens, sinon il remplit « tout le reste du globe »
+export function zoneGeo(zone) {
+  const anneau = [...zone, zone[0]]
+  const poly = { type: 'Polygon', coordinates: [anneau] }
+  return geoArea(poly) > 2 * Math.PI ? { type: 'Polygon', coordinates: [[...anneau].reverse()] } : poly
+}
 
 // =============================================================
 //  Volets de la carte : couleurs de chaque pays et fiche d'un pays touché
@@ -331,7 +352,7 @@ export const LEGENDE_UE = [
   { cle: 'non', couleur: STATUTS_UE.non.fond, nom: 'Non membres' },
 ]
 export const LEGENDE_EURO = [
-  { cle: 'euro', couleur: COULEURS_EURO.euro, nom: 'Euro', aide: 'Zone euro' },
+  { cle: 'euro', couleur: COULEUR_PAR_ANNEE_EURO[ANNEES_EURO[0]], nom: 'Euro', aide: 'Zone euro, du plus ancien au plus récent membre de l’UE' },
   { cle: 'ue-sans-euro', couleur: COULEURS_EURO['ue-sans-euro'], nom: 'Pas l’euro', aide: 'Membres de l’UE qui gardent leur monnaie' },
   { cle: 'usage', couleur: COULEURS_EURO.usage, nom: 'Euro hors zone euro', aide: 'Utilisé par accord ou de leur propre chef' },
   { cle: 'hors', couleur: COULEURS_EURO.hors, nom: 'Pas l’euro' },
@@ -364,7 +385,8 @@ export function remplissage(volet, id, opts = {}) {
     case 'ue':
       return !p || p.zone === 'hors' ? COULEUR_CONTEXTE : STATUTS_UE[p.ue].fond
     case 'euro':
-      return !p || p.zone === 'hors' ? COULEUR_CONTEXTE : COULEURS_EURO[etatEuro(p)]
+      if (!p || p.zone === 'hors') return COULEUR_CONTEXTE
+      return etatEuro(p) === 'euro' ? couleurEuro(id) : COULEURS_EURO[etatEuro(p)]
     case 'schengen':
       return !p || p.zone === 'hors' ? COULEUR_CONTEXTE : COULEURS_SCHENGEN[etatSchengen(p)]
     case 'limites': {
@@ -409,8 +431,11 @@ export function fichePays(volet, id) {
     case 'euro': {
       const e = etatEuro(p)
       const texte = e === 'euro' ? 'Euro' : e === 'usage' ? 'Euro hors zone euro' : 'Pas l’euro'
-      fiche.badge = { texte, fond: COULEURS_EURO[e], couleurTexte: e === 'euro' ? '#ffffff' : '#1e293b' }
-      if (e === 'euro') fiche.lignes.push(`Dans la zone euro${depuis(ADHESION_EURO[id])}`)
+      fiche.badge = { texte, fond: e === 'euro' ? couleurEuro(id) : COULEURS_EURO[e], couleurTexte: e === 'euro' && ADHESION[id] < 2004 ? '#ffffff' : '#1e293b' }
+      if (e === 'euro') {
+        fiche.lignes.push(`Dans la zone euro${depuis(ADHESION_EURO[id])}`)
+        fiche.lignes.push(`Dans l’UE${depuis(ADHESION[id])}`)
+      }
       else if (e === 'usage') fiche.lignes.push(id === 'me' || id === 'xk' ? 'Utilise l’euro de son propre chef, sans faire partie de la zone euro.' : 'Utilise l’euro grâce à un accord avec l’UE, sans faire partie de la zone euro.')
       else if (p.ue === 'membre') fiche.lignes.push(id === 'dk' ? 'Membre de l’UE : garde la couronne (dérogation).' : 'Membre de l’UE, mais n’a pas (encore) adopté l’euro.')
       break

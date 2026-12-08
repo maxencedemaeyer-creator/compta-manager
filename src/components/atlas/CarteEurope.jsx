@@ -11,7 +11,7 @@ import {
   nomCourt,
   paysDe,
   placerEtiquettes,
-  traceGeo,
+  zoneGeo,
 } from '../../utils/atlasEurope.js'
 
 // =============================================================
@@ -30,9 +30,9 @@ const MICRO_ETATS = ['ad', 'mc', 'sm', 'va', 'li', 'mt']
 const halo = (fs, couleur = '#ffffff') => ({ stroke: couleur, strokeWidth: fs * 0.3, paintOrder: 'stroke', strokeLinejoin: 'round' })
 
 // Les terres : ne se redessinent que si les couleurs changent
-const Terres = memo(function Terres({ pays, remplir }) {
+const Terres = memo(function Terres({ pays, remplir, frontieres }) {
   return (
-    <g stroke={COULEUR_TRAIT} strokeWidth="0.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round">
+    <g stroke={frontieres ? COULEUR_TRAIT : 'none'} strokeWidth="0.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round">
       {pays.map((c) => {
         const f = remplir[c.id]
         if (f && typeof f === 'object' && !c.dEurope) {
@@ -70,6 +70,8 @@ export default function CarteEurope({
   sommets,
   limiteTrace,
   limiteNoms,
+  frontieres = true,
+  legende,
   belgique,
   onBelgique,
   selection,
@@ -106,7 +108,7 @@ export default function CarteEurope({
   const dBelgique = dPays.find((c) => c.id === 'be')?.d
   const dChoisi = selection ? dPays.find((c) => c.id === selection) : null
   const dLimite = useMemo(() => vue.path(limite), [limite, vue])
-  const dMontagnes = useMemo(() => MONTAGNES.map((m) => ({ ...m, d: vue.path(traceGeo(m.trace)) })), [vue])
+  const dMontagnes = useMemo(() => MONTAGNES.map((m) => ({ ...m, d: vue.path(zoneGeo(m.zone)) })), [vue])
 
   // ---------- déplacement et zoom (comme la carte du monde) ----------
   const limiter = useCallback(
@@ -326,7 +328,7 @@ export default function CarteEurope({
           {/* Mers et océans (déborde du cadre : les grands écrans montrent un peu plus de carte) */}
           <rect x={-4000} y={-4000} width={W + 8000} height={H + 8000} fill={COULEUR_MER} data-id="" />
 
-          <Terres pays={dPays} remplir={remplir} />
+          <Terres pays={dPays} remplir={remplir} frontieres={frontieres} />
 
           {dChoisi && <path d={dChoisi.d} fill="rgba(15,23,42,0.18)" stroke="#0f172a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" pointerEvents="none" />}
           {belgique && dBelgique && <path d={dBelgique} fill={COULEUR_BELGIQUE} stroke="#881337" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" pointerEvents="none" />}
@@ -341,21 +343,18 @@ export default function CarteEurope({
               return (
                 <g key={id}>
                   <circle cx={q[0]} cy={q[1]} r={px(9)} fill="transparent" stroke="none" data-id={id} />
-                  <circle cx={q[0]} cy={q[1]} r={px(4.2)} fill={typeof f === 'string' ? f : '#e6e2d3'} data-id={id} vectorEffect="non-scaling-stroke" />
+                  {frontieres && <circle cx={q[0]} cy={q[1]} r={px(4.2)} fill={typeof f === 'string' ? f : '#e6e2d3'} data-id={id} vectorEffect="non-scaling-stroke" />}
                 </g>
               )
             })}
           </g>
 
-          {/* Chaînes de montagnes */}
-          <g pointerEvents="none" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {/* Massifs : une tache qui couvre toute la zone, pas une simple ligne */}
+          <g pointerEvents="none" strokeLinejoin="round">
             {dMontagnes
               .filter((m) => montagnes.includes(m.id))
               .map((m) => (
-                <g key={m.id}>
-                  <path d={m.d} stroke="rgba(120,72,30,0.5)" strokeWidth={px(m.secondaire ? 8 : 11)} />
-                  <path d={m.d} stroke="rgba(92,50,16,0.85)" strokeWidth={px(2.2)} strokeDasharray={`${px(1)} ${px(5)}`} />
-                </g>
+                <path key={m.id} d={m.d} fill="rgba(146,84,28,0.5)" stroke="rgba(92,50,16,0.75)" strokeWidth="1.3" vectorEffect="non-scaling-stroke" />
               ))}
           </g>
 
@@ -452,6 +451,18 @@ export default function CarteEurope({
           </button>
         )}
       </div>
+
+      {/* Légende (années et couleurs), en haut à droite sous les boutons de zoom */}
+      {legende && (
+        <div className="absolute top-[68px] right-3 rounded-xl bg-white/90 backdrop-blur border border-slate-300 px-2.5 py-2 shadow-sm pointer-events-none" aria-label="Légende : année d’entrée dans l’UE">
+          {legende.map((l) => (
+            <div key={l.texte} className="flex items-center gap-2 py-px">
+              <span className="w-5 h-4 shrink-0 rounded-sm border border-black/15" style={{ background: l.couleur }} />
+              <span className="text-[13px] font-bold tabular-nums text-slate-800">{l.texte}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Pays touché */}
       {fiche && (
