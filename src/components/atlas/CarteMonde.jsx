@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Minus, Plus, Maximize2, MapPin } from 'lucide-react'
 import { fichePaysMonde } from '../../utils/atlasMondePays.js'
+import { placerEtiquettes } from '../../utils/atlasEtiquettes.js'
+import { geoFuseau, heureLocale, marqueJour, nomDecalage } from '../../utils/atlasFuseaux.js'
 import {
   FUSEAUX,
   HEMISPHERES,
@@ -61,7 +63,7 @@ const Terres = memo(function Terres({ continents, mode, zones }) {
   )
 })
 
-export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, heure, climat, nomsZones = true, avecGrille, tissot, centre, selection, onSelection }) {
+export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, fuseauxLegaux = null, heure, climat, nomsZones = true, avecGrille, tissot, centre, selection, onSelection }) {
   const W = vue.largeur
   const H = vue.hauteur
   const boite = useRef(null)
@@ -101,6 +103,8 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
   const marquesPoles = useMemo(() => (poles ? POLES.map((o) => ({ ...o, p: vue.place(0, o.lat) })).filter((o) => o.p) : []), [poles, vue])
   const zonesClimat = useMemo(() => ZONES_CLIMAT.map((z) => ({ ...z, d: vue.path(bandeGeo({ lat: z.lat })) })), [vue])
   const bandesFuseaux = useMemo(() => FUSEAUX.map((f) => ({ ...f, d: vue.path(bandeGeo({ lon: [f.de, f.a] })) })), [vue])
+  // Fuseaux légaux (frontières réelles) : [{ z, d, couleur, lab }]
+  const dFuseauxLegaux = useMemo(() => (fuseauxLegaux ? fuseauxLegaux.zones.map((f) => ({ ...f, couleur: fuseauxLegaux.couleur[f.z], d: vue.path(geoFuseau(f.p)) })) : []), [fuseauxLegaux, vue])
   const dLignes = useMemo(() => LIGNES.filter((l) => lignes.includes(l.id)).map((l) => ({ ...l, d: vue.path(ligneGeo(l)) })), [vue, lignes])
   const dGrille = useMemo(() => (avecGrille ? vue.path(grille()) : null), [vue, avecGrille])
   const dTissot = useMemo(() => (tissot ? vue.path(cerclesTissot()) : null), [vue, tissot])
@@ -219,6 +223,28 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
       .filter(Boolean)
   }, [nomsLignes, dLignes, vue, centre, fuseaux])
 
+  // Noms des fuseaux légaux : décalage et heure locale, sans recouvrir les noms de continents et d'océans (les petits fuseaux apparaissent en zoomant)
+  const nomsFuseaux = useMemo(() => {
+    if (!dFuseauxLegaux.length) return []
+    const fs = 12
+    const obstacles = [...nomsC.map((c) => [c.p, c.nom, 18]), ...nomsO.map((o) => [o.p, o.nom, 17])].map(([p, nom, taille]) => ({
+      x0: p[0] - px(nom.length * taille * 0.36),
+      x1: p[0] + px(nom.length * taille * 0.36),
+      y0: p[1] - px(taille * 0.7),
+      y1: p[1] + px(taille * 0.7),
+    }))
+    const items = dFuseauxLegaux.map((f, i) => {
+      const { texte, jour } = heureLocale(heure, f.z)
+      const nom = nomDecalage(f.z)
+      const hl = `${texte}${marqueJour(jour) ? ` ${marqueJour(jour)}` : ''}`
+      const w = px(Math.max(nom.length, hl.length) * fs * 0.62)
+      const h = px(fs * 2.5)
+      return { cle: `fz${f.z}`, ordre: i, nom, hl, candidats: f.lab.map((l) => vue.place(...l)).filter(Boolean).map((c) => ({ x: c[0], y: c[1], w, h })) }
+    })
+    return placerEtiquettes(items, obstacles, px(3))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dFuseauxLegaux, heure, nomsC, nomsO, vue, zoom.k, echelle])
+
   const nomsZonesClimat = useMemo(
     () => (climat && nomsZones ? zonesClimat.flatMap((z) => z.label.map((l, i) => ({ cle: `${z.id}${i}`, nom: z.nom, p: vue.place(...l) }))).filter((z) => z.p) : []),
     [climat, nomsZones, zonesClimat, vue]
@@ -230,7 +256,7 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
   const boutons =
     'w-12 h-12 rounded-xl bg-white/90 backdrop-blur border border-slate-300 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-white shadow-sm transition'
   const modeCouleur = climat ? 'climat' : couleurs ? 'continents' : 'neutre'
-  const belgique = fuseaux ? vue.place(4.4, 50.85) : null
+  const belgique = fuseaux || fuseauxLegaux ? vue.place(4.4, 50.85) : null
 
   return (
     <div ref={boite} className="relative w-full h-full">
@@ -303,6 +329,15 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
             <g pointerEvents="none">
               {bandesFuseaux.map((f) => (
                 <path key={f.n} d={f.d} fill={f.n % 2 === 0 ? 'rgba(30,64,175,0.0)' : 'rgba(30,64,175,0.13)'} stroke="rgba(30,64,175,0.55)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              ))}
+            </g>
+          )}
+
+          {/* Fuseaux légaux : un fuseau par décalage (UTC+1, UTC+5:30…), frontières réelles */}
+          {dFuseauxLegaux.length > 0 && (
+            <g pointerEvents="none" strokeLinejoin="round">
+              {dFuseauxLegaux.map((f) => (
+                <path key={f.z} d={f.d} fill={f.couleur} fillOpacity="0.42" stroke="rgba(30,64,175,0.7)" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
               ))}
             </g>
           )}
@@ -398,6 +433,25 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
                   <text key={c.cle} x={caler(c.p[0], c.nom, fs, W)} y={c.p[1] + fs * 0.35} fontSize={fs} letterSpacing={fs * 0.06} {...halo(fs, 'rgba(255,255,255,0.8)')}>
                     {c.nom.toUpperCase()}
                   </text>
+                )
+              })}
+            </g>
+          )}
+
+          {/* Fuseaux légaux : décalage et heure locale */}
+          {nomsFuseaux.length > 0 && (
+            <g pointerEvents="none" textAnchor="middle" fontWeight="800">
+              {nomsFuseaux.map((f) => {
+                const fs = px(12)
+                return (
+                  <g key={f.cle}>
+                    <text x={f.x} y={f.y - fs * 0.25} fontSize={fs} fill="#1e3a8a" {...halo(fs, 'rgba(255,255,255,0.9)')}>
+                      {f.nom}
+                    </text>
+                    <text x={f.x} y={f.y + fs * 1.0} fontSize={fs} fill="#9a3412" {...halo(fs, 'rgba(255,255,255,0.9)')}>
+                      {f.hl}
+                    </text>
+                  </g>
                 )
               })}
             </g>

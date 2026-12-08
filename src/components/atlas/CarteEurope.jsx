@@ -15,6 +15,7 @@ import {
   placerEtiquettes,
   zoneGeo,
 } from '../../utils/atlasEurope.js'
+import { geoFuseau, heureLocale, marqueJour, nomDecalage } from '../../utils/atlasFuseaux.js'
 
 // =============================================================
 //  Carte de l'Europe de l'ATLAS (SVG, projection Lambert azimutale équivalente)
@@ -84,6 +85,9 @@ export default function CarteEurope({
   sommets = [], // identifiants des sommets à dessiner (déjà sans doublon)
   limiteTrace,
   limiteNoms,
+  fuseaux = null, // fuseaux horaires légaux : { zones: [{ z, p, lab }], couleur: { z: couleur } } (ou null)
+  fuseauxHeure = 12, // l'heure à Greenwich, pour écrire l'heure locale de chaque fuseau
+  fuseauxNoms = true,
   // Micro-États : 'repere' = leur vraie forme, agrandie tant qu'elle est trop petite pour être vue (jusqu'à ~10 px), cerclée d'un anneau-repère ;
   // au zoom, la forme retrouve sa vraie taille et l'anneau s'efface (autres modes : 'ronds' = disque fixe, 'reel' = vraie taille seulement)
   micro = 'repere',
@@ -142,6 +146,7 @@ export default function CarteEurope({
   const dMicro = useMemo(() => Object.fromEntries(dPays.filter((c) => MICRO_ETATS.includes(c.id)).map((c) => [c.id, c.d])), [dPays])
   const dBelgique = dPays.find((c) => c.id === 'be')?.d
   const dChoisi = selection ? dPays.find((c) => c.id === selection) : null
+  const dFuseaux = useMemo(() => (fuseaux ? fuseaux.zones.map((f) => ({ ...f, couleur: fuseaux.couleur[f.z], d: vue.path(geoFuseau(f.p)) })) : []), [fuseaux, vue])
   const dLimite = useMemo(() => vue.path(limite), [limite, vue])
   const dMontagnes = useMemo(() => MONTAGNES.map((m) => ({ ...m, d: vue.path(zoneGeo(m.zone)) })), [vue])
 
@@ -357,6 +362,19 @@ export default function CarteEurope({
         items.push({ cle: q.cle, type: 'capitale', hors: q.hors, texte, fs, ordre, candidats: autour(q.x, q.y, w, h, rond) })
       }
     }
+    // Fuseaux horaires : décalage et heure locale (les noms qui se gênent apparaissent en zoomant)
+    if (fuseauxNoms) {
+      for (const f of dFuseaux) {
+        const { texte, jour } = heureLocale(fuseauxHeure, f.z)
+        const nom = nomDecalage(f.z)
+        const hl = `${texte}${marqueJour(jour) ? ` ${marqueJour(jour)}` : ''}`
+        const fs = 13
+        const w = px(Math.max(nom.length, hl.length) * fs * 0.62)
+        const h = px(fs * 2.5)
+        const candidats = f.lab.map((l) => vue.place(...l)).filter(Boolean).map((c) => ({ x: c[0], y: c[1], w, h }))
+        if (candidats.length) items.push({ cle: `fz-${f.z}`, type: 'fuseau', texte: nom, texte2: hl, fs, ordre: 0.5, candidats })
+      }
+    }
     // Mers et océans
     if (mers.length) {
       MERS.filter((m) => mers.includes(m.id)).forEach((m, i) => {
@@ -369,7 +387,7 @@ export default function CarteEurope({
     }
     return placerEtiquettes(items, obstacles, px(2))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [u, noms, nomsHors, capitales, capitalesNoms, capitalesAvant, mers, mersAvant, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro, centreMicro, frontieres])
+  }, [dFuseaux, fuseauxHeure, fuseauxNoms, u, noms, nomsHors, capitales, capitalesNoms, capitalesAvant, mers, mersAvant, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro, centreMicro, frontieres])
 
   const boutons =
     'w-12 h-12 rounded-xl bg-white/90 backdrop-blur border border-slate-300 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-white shadow-sm transition'
@@ -402,6 +420,15 @@ export default function CarteEurope({
           <rect x={-4000} y={-4000} width={W + 8000} height={H + 8000} fill={COULEUR_MER} data-id="" />
 
           <Terres pays={dPays} remplir={remplir} frontieres={frontieres} />
+
+          {/* Fuseaux horaires légaux : une couleur par décalage, frontières réelles */}
+          {dFuseaux.length > 0 && (
+            <g pointerEvents="none" strokeLinejoin="round">
+              {dFuseaux.map((f) => (
+                <path key={f.z} d={f.d} fill={f.couleur} fillOpacity="0.45" stroke="rgba(30,64,175,0.75)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              ))}
+            </g>
+          )}
 
           {dChoisi && <path d={dChoisi.d} fill="rgba(15,23,42,0.18)" stroke="#0f172a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" pointerEvents="none" />}
           {belgique && dBelgique && <path d={dBelgique} fill={COULEUR_BELGIQUE} stroke="#881337" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" pointerEvents="none" />}
@@ -476,6 +503,17 @@ export default function CarteEurope({
                     <text key={t.cle} {...props} fontStyle="italic" fontWeight="600" letterSpacing={fs * 0.08} fill="#1d4ed8" {...halo(fs, 'rgba(211,232,247,0.85)')}>
                       {t.texte}
                     </text>
+                  )
+                case 'fuseau':
+                  return (
+                    <g key={t.cle} fontWeight="800">
+                      <text x={t.x} y={t.y - fs * 0.3} fontSize={fs} fill="#1e3a8a" {...halo(fs, 'rgba(255,255,255,0.9)')}>
+                        {t.texte}
+                      </text>
+                      <text x={t.x} y={t.y + fs * 0.95} fontSize={fs} fill="#9a3412" {...halo(fs, 'rgba(255,255,255,0.9)')}>
+                        {t.texte2}
+                      </text>
+                    </g>
                   )
                 case 'montagne':
                   return (
