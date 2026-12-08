@@ -543,7 +543,13 @@ def ville_du_ring(morceaux):
     """Commune dont le centre est le plus proche du centre du ring (Bruxelles-Capitale → « Bruxelles »)."""
     pts = np.concatenate([np.array(m, float) for m in morceaux])
     cx, cy = pts.mean(0)
-    c = min(communes, key=lambda c: math.hypot(c['centre'][0] - cx, c['centre'][1] - cy))
+    def km(c):
+        return math.hypot(c['centre'][0] - cx, c['centre'][1] - cy) * UNITE
+    # un ring tout près d'une des 4 grandes villes (banlieue : Mortsel pour Anvers…) est le ring de cette ville
+    for nom in VILLES_AUTOROUTES:
+        if km(par_nom[nom]) < 7:
+            return nom
+    c = min(communes, key=km)
     return 'Bruxelles' if c['reg'] == 'Région de Bruxelles-Capitale' else c['fr']
 
 
