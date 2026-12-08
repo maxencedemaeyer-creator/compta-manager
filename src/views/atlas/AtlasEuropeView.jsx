@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Euro, Globe, Landmark, Map as IconeCarte, Mountain, Waves } from 'lucide-react'
+import { Clock, Euro, Globe, Landmark, Map as IconeCarte, Mountain, Waves } from 'lucide-react'
 import Chargement from '../../components/Chargement.jsx'
 import CarteEurope from '../../components/atlas/CarteEurope.jsx'
 import { ColonneAtlas, Explication, Legende, Liste, Ligne, Titre } from '../../components/atlas/Commandes.jsx'
+import { useAtlasFuseaux } from '../../hooks/useAtlasFuseaux.js'
 import { usePleinEcran } from '../../hooks/usePleinEcran.js'
 import { useAtlasEurope } from '../../hooks/useAtlasEurope.js'
+import { nomDecalage } from '../../utils/atlasFuseaux.js'
 import {
   CATEGORIES_LIMITES,
   CANDIDATS_UE,
@@ -71,6 +73,12 @@ export default function AtlasEuropeView() {
   const [montagnes, setMontagnes] = useState([])
   const [sommets, setSommets] = useState([]) // sommets cochés un par un
   const [tousSommets, setTousSommets] = useState(false) // « tous les points culminants »
+  // Fuseaux horaires légaux (chargés à la première demande)
+  const [fuseaux, setFuseaux] = useState(false)
+  const [heure, setHeure] = useState(12)
+  const [nomsFuseaux, setNomsFuseaux] = useState(true)
+  const donneesFuseaux = useAtlasFuseaux(fuseaux)
+  const fuseauxCarte = useMemo(() => (fuseaux && donneesFuseaux ? { zones: donneesFuseaux.europe, couleur: donneesFuseaux.couleur } : null), [fuseaux, donneesFuseaux])
   // Limites
   const [traceLimite, setTraceLimite] = useState(false)
   const [nomsLimite, setNomsLimite] = useState(false)
@@ -125,6 +133,7 @@ export default function AtlasEuropeView() {
     ue: ['ue', 'euro', 'schengen'].includes(couleurs) ? 1 : 0,
     mers: nomsMers ? MERS.length : mersChoisies.length,
     montagnes: montagnes.length + sommets.length + (tousSommets ? 1 : 0),
+    fuseaux: fuseaux ? 1 : 0,
     limites: (couleurs === 'geo' || couleurs === 'pol' ? 1 : 0) + (traceLimite ? 1 : 0) + (nomsLimite ? 1 : 0),
   }
   const sections = [
@@ -206,6 +215,37 @@ export default function AtlasEuropeView() {
           </div>
         )}
         {!['ue', 'euro', 'schengen'].includes(couleurs) && <p className="px-3 pt-1.5 text-[11px] leading-snug text-slate-400">Un seul de ces trois choix à la fois : leurs couleurs se superposeraient sur les mêmes pays. Recliquer sur le choix actif le retire.</p>}
+        </>
+      ),
+    },
+    {
+      id: 'fuseaux',
+      nom: 'Fuseaux horaires',
+      icone: Clock,
+      compte: comptes.fuseaux,
+      contenu: (
+        <>
+          <Ligne carre actif={fuseaux} titre="Fuseaux horaires" aide="Heures légales, frontières réelles : un fuseau par décalage" onClick={() => setFuseaux((x) => !x)} />
+          {fuseaux && (
+            <>
+              <Ligne carre actif={nomsFuseaux} titre="Noms et heures des fuseaux" aide="Décalage avec Greenwich et heure locale" onClick={() => setNomsFuseaux((x) => !x)} />
+              <div className="px-2 py-1">
+                <label className="block text-[15px] font-semibold text-slate-800" htmlFor="heure-greenwich-europe">
+                  À Greenwich : <span className="font-black text-sky-700">{heure} h</span>
+                </label>
+                <input id="heure-greenwich-europe" type="range" min="0" max="23" step="1" value={heure} onChange={(e) => setHeure(Number(e.target.value))} className="mt-1 w-full accent-sky-600" />
+              </div>
+              {!donneesFuseaux && <p className="px-3 py-1 text-[12px] text-slate-500">Chargement des fuseaux…</p>}
+              {donneesFuseaux && (
+                <div className="mt-1">
+                  {donneesFuseaux.europe.map((f) => (
+                    <Legende key={f.z} couleur={donneesFuseaux.couleur[f.z]} titre={nomDecalage(f.z)} />
+                  ))}
+                </div>
+              )}
+              <Explication texte="Chaque couleur est un fuseau horaire légal : le décalage avec Greenwich (UTC+1 = une heure de plus), puis l’heure qu’il y est quand il est l’heure choisie à Greenwich. Les frontières suivent celles des pays et de leurs régions (la Russie en compte plusieurs, l’Espagne continentale est en UTC+1 et les Canaries en UTC±0). Heure d’hiver : l’heure d’été (de fin mars à fin octobre en Europe) n’est pas incluse. Toucher un pays pour son nom ; zoomer pour voir les noms qui se gênent." />
+            </>
+          )}
         </>
       ),
     },
@@ -330,7 +370,7 @@ export default function AtlasEuropeView() {
         pleinEcran={pleinEcran}
         onPleinEcran={basculerPleinEcran}
         introduction="Carte vierge, frontières seules. Ouvre un menu et coche ce que tu veux voir : tout peut s’afficher en même temps."
-        pied="Contours : Natural Earth (domaine public) · Projection : Lambert azimutale équivalente (d3-geo)"
+        pied="Contours : Natural Earth (domaine public) · Projection : Lambert azimutale équivalente (d3-geo) · Fuseaux : timezone-boundary-builder © contributeurs d’OpenStreetMap (ODbL)"
       />
 
       <main className="flex-1 min-w-0 p-2">
@@ -349,6 +389,9 @@ export default function AtlasEuropeView() {
           mersAvant={!nomsMers}
           montagnes={montagnes.length ? montagnes : AUCUN}
           sommets={sommetsDessines}
+          fuseaux={fuseauxCarte}
+          fuseauxHeure={heure}
+          fuseauxNoms={nomsFuseaux}
           limiteTrace={traceLimite}
           limiteNoms={nomsLimite}
           frontieres={frontieres}

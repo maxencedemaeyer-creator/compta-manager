@@ -4,6 +4,7 @@ import Chargement from '../../components/Chargement.jsx'
 import CarteMonde from '../../components/atlas/CarteMonde.jsx'
 import { ColonneAtlas, Explication, Ligne, Titre } from '../../components/atlas/Commandes.jsx'
 import { useAtlasMonde } from '../../hooks/useAtlasMonde.js'
+import { useAtlasFuseaux } from '../../hooks/useAtlasFuseaux.js'
 import { usePleinEcran } from '../../hooks/usePleinEcran.js'
 import { LIGNES, PLANISPHERES, PROJECTIONS, PROJECTION_BASE, PROPRIETES, ZONES_CLIMAT, construireVue, continentsAffiches } from '../../utils/atlasMonde.js'
 
@@ -45,6 +46,7 @@ export default function AtlasMondeView() {
   // Fuseaux
   const [fuseaux, setFuseaux] = useState(false)
   const [heure, setHeure] = useState(12)
+  const [fuseauxMode, setFuseauxMode] = useState('precis') // 'precis' : frontières légales réelles · 'theorique' : 24 tranches de 15°
   // Zones climatiques
   const [nomsClimat, setNomsClimat] = useState(true)
   // Projection : 'defaut' (Robinson) | 'p:<projection>' | 'pl:<planisphère>'
@@ -55,6 +57,10 @@ export default function AtlasMondeView() {
 
   const basculer = (liste, setListe, id) => setListe(liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id])
   const choisirFond = (mode) => setFond((f) => (f === mode ? 'aucune' : mode))
+
+  // Les fuseaux légaux ne se chargent qu'à la première demande
+  const donneesFuseaux = useAtlasFuseaux(fuseaux && fuseauxMode === 'precis')
+  const fuseauxLegaux = useMemo(() => (fuseaux && fuseauxMode === 'precis' && donneesFuseaux ? { zones: donneesFuseaux.monde, couleur: donneesFuseaux.couleur } : null), [fuseaux, fuseauxMode, donneesFuseaux])
 
   const listeContinents = useMemo(() => continentsAffiches(scinde), [scinde])
   const projectionId = cadre.startsWith('p:') ? cadre.slice(2) : null
@@ -131,9 +137,12 @@ export default function AtlasMondeView() {
       compte: comptes.fuseaux,
       contenu: (
         <>
-          <Ligne carre actif={fuseaux} titre="Fuseaux horaires" aide="24 tranches de 15° de longitude" onClick={() => setFuseaux((x) => !x)} />
+          <Ligne carre actif={fuseaux} titre="Fuseaux horaires" aide="Heures légales ou tranches théoriques" onClick={() => setFuseaux((x) => !x)} />
           {fuseaux && (
             <>
+              <Ligne actif={fuseauxMode === 'precis'} titre="Précis : fuseaux légaux" aide="Frontières réelles, demi-heures comprises (Inde +5:30…)" onClick={() => setFuseauxMode('precis')} />
+              <Ligne actif={fuseauxMode === 'theorique'} titre="Théorique : tranches de 15°" aide="24 tranches de 15° de longitude" onClick={() => setFuseauxMode('theorique')} />
+              {fuseauxMode === 'precis' && !donneesFuseaux && <p className="px-3 py-1 text-[12px] text-slate-500">Chargement des fuseaux…</p>}
               <div className="px-2 py-1">
                 <label className="block text-[15px] font-semibold text-slate-800" htmlFor="heure-greenwich">
                   À Greenwich : <span className="font-black text-sky-700">{heure} h</span>
@@ -142,7 +151,11 @@ export default function AtlasMondeView() {
               </div>
               <Explication
                 titre="Comment lire la carte ?"
-                texte="Rangée du haut : le décalage de chaque fuseau avec Greenwich (+1 = une heure de plus). Rangée du dessous : l’heure qu’il y est quand il est l’heure choisie à Greenwich. « +1j » : déjà le lendemain ; « −1j » : encore la veille. La Belgique est dans le fuseau +1 (+2 en été, à l’heure d’été)."
+                texte={
+                  fuseauxMode === 'precis'
+                    ? 'Une couleur par fuseau légal : le décalage avec Greenwich (UTC+1 = une heure de plus), puis l’heure qu’il y est quand il est l’heure choisie à Greenwich. « +1j » : déjà le lendemain ; « −1j » : encore la veille. Les frontières suivent celles des pays et de leurs régions ; en mer, des tranches de 15°. Heure d’hiver : l’heure d’été n’est pas incluse. La Belgique est en UTC+1 (UTC+2 en été). Zoomer pour voir les petits fuseaux.'
+                    : 'Rangée du haut : le décalage de chaque fuseau avec Greenwich (+1 = une heure de plus). Rangée du dessous : l’heure qu’il y est quand il est l’heure choisie à Greenwich. « +1j » : déjà le lendemain ; « −1j » : encore la veille. La Belgique est dans le fuseau +1 (+2 en été, à l’heure d’été).'
+                }
               />
             </>
           )}
@@ -221,7 +234,7 @@ export default function AtlasMondeView() {
         pleinEcran={pleinEcran}
         onPleinEcran={basculerPleinEcran}
         introduction="Carte vierge. Ouvre un menu et coche ce que tu veux voir : tout peut s’afficher en même temps."
-        pied="Contours : Natural Earth (domaine public) · Projections : d3-geo"
+        pied="Contours : Natural Earth (domaine public) · Projections : d3-geo · Fuseaux : timezone-boundary-builder © contributeurs d’OpenStreetMap (ODbL)"
       />
 
       <main className="flex-1 min-w-0 p-2">
@@ -239,7 +252,8 @@ export default function AtlasMondeView() {
           nomsOceans={nomsOceans}
           lignes={lignesDessinees}
           nomsLignes={(nomsLignes && (lignes.length > 0 || hemisNS || hemisEO)) || (fond === 'climat' && nomsClimat)}
-          fuseaux={fuseaux}
+          fuseaux={fuseaux && fuseauxMode === 'theorique'}
+          fuseauxLegaux={fuseauxLegaux}
           heure={heure}
           climat={fond === 'climat'}
           nomsZones={nomsClimat}
