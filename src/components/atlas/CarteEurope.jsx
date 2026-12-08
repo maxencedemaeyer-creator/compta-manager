@@ -22,7 +22,7 @@ import {
 //  au zoom. Les noms ne se recouvrent jamais : les petits pays apparaissent
 //  en zoomant.
 // =============================================================
-const ZOOM_MAX = 14
+const ZOOM_MAX_DEFAUT = 14
 const COULEUR_TRAIT = '#64748b'
 const COULEUR_BELGIQUE = '#e11d48'
 const MICRO_ETATS = ['ad', 'mc', 'sm', 'va', 'li', 'mt']
@@ -80,6 +80,8 @@ export default function CarteEurope({
   sommets,
   limiteTrace,
   limiteNoms,
+  micro = 'ronds', // aperçu : 'ronds' (actuel) | 'reel' (vraies frontières seules) | 'repere' (vraie frontière + petit rond qui s'efface au zoom, nom à côté)
+  zoomMax: ZOOM_MAX = ZOOM_MAX_DEFAUT,
   frontieres = true,
   legende,
   anneesChoisies = [],
@@ -117,6 +119,17 @@ export default function CarteEurope({
     () => pays.map((c) => ({ id: c.id, d: vue.path(c.geo), dEurope: c.europe ? vue.path(c.europe) : null, dAsie: c.asie ? vue.path(c.asie) : null })),
     [pays, vue]
   )
+  // Taille réelle (en unités du SVG) de chaque micro-État : sert à décider quand le rond-repère s'efface
+  const tailleMicro = useMemo(() => {
+    const t = {}
+    for (const id of MICRO_ETATS) {
+      const c = pays.find((x) => x.id === id)
+      if (!c) continue
+      const [[x0, y0], [x1, y1]] = vue.path.bounds(c.geo)
+      t[id] = Math.max(x1 - x0, y1 - y0)
+    }
+    return t
+  }, [pays, vue])
   const dBelgique = dPays.find((c) => c.id === 'be')?.d
   const dChoisi = selection ? dPays.find((c) => c.id === selection) : null
   const dLimite = useMemo(() => vue.path(limite), [limite, vue])
@@ -221,6 +234,15 @@ export default function CarteEurope({
     [sommets, vue]
   )
 
+  // Rond-repère d'un micro-État : 'ronds' = toujours ; 'reel' = jamais ; 'repere' = tant que la vraie forme est trop petite pour être vue
+  // (elle fait moins de 8 px : rond plein ; entre 8 et 14 px : il s'efface ; au-delà : on ne voit plus que la vraie frontière)
+  const opaciteRepere = (id) => {
+    if (micro === 'ronds') return 1
+    if (micro === 'reel') return 0
+    const taillePx = (tailleMicro[id] || 0) * zoom.k * echelle
+    return Math.max(0, Math.min(1, (14 - taillePx) / 6))
+  }
+
   // ---------- noms (placés sans recouvrement, selon le zoom) ----------
   const etiquettes = useMemo(() => {
     const items = []
@@ -228,6 +250,14 @@ export default function CarteEurope({
     const obstacles = []
     const rond = px(8) // écart entre un point et son nom, en unités du SVG
     for (const q of points) obstacles.push(boxe(q.x, q.y, px(q.id === 'be' ? 6 : q.hors ? 3.5 : 4.5)))
+    // Mode « repère » : le nom d'un micro-État se place à côté de son rond, pas dessus
+    const repereVisible = (id) => micro !== 'ronds' && micro !== 'reel' && opaciteRepere(id) > 0.2
+    if (micro === 'repere') {
+      for (const id of MICRO_ETATS) {
+        const q = vue.place(...paysDe(id).lab)
+        if (q && repereVisible(id)) obstacles.push(boxe(q[0], q[1], px(5)))
+      }
+    }
     for (const s of pointsSommets) obstacles.push(boxe(s.p[0], s.p[1], px(8)))
 
     // Quatre emplacements possibles autour d'un point : à droite, à gauche, au-dessus, en dessous
@@ -288,7 +318,11 @@ export default function CarteEurope({
         const texte = nomCourt(p)
         const fs = p.zone === 'hors' ? 12.5 : p.rang <= 1 ? 15 : p.rang <= 3 ? 13.5 : 12
         const ordre = p.id === 'be' ? -1 : p.rang + (capitales && capitalesAvant ? 0.7 : 0)
-        items.push({ cle: `pays-${p.id}`, type: 'pays', hors: p.zone === 'hors', texte, fs, ordre, candidats: [{ x: q[0], y: q[1], w: px(largeurTexte(texte, fs, 0.6)), h: px(fs * 1.2) }] })
+        const w = px(largeurTexte(texte, fs, 0.6))
+        const h = px(fs * 1.2)
+        // Micro-État avec son rond : le nom à côté (à droite d'abord), jamais sur le rond
+        const candidats = micro === 'repere' && MICRO_ETATS.includes(p.id) && repereVisible(p.id) ? autour(q[0], q[1], w, h, px(8)) : [{ x: q[0], y: q[1], w, h }]
+        items.push({ cle: `pays-${p.id}`, type: 'pays', hors: p.zone === 'hors', texte, fs, ordre, candidats })
       }
     }
     // Noms des capitales
@@ -315,7 +349,7 @@ export default function CarteEurope({
     }
     return placerEtiquettes(items, obstacles, px(2))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [u, noms, nomsHors, capitales, capitalesAvant, mers, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue])
+  }, [u, noms, nomsHors, capitales, capitalesAvant, mers, montagnes, limiteNoms, points, pointsSommets, dMontagnes, vue, micro, tailleMicro])
 
   const boutons =
     'w-12 h-12 rounded-xl bg-white/90 backdrop-blur border border-slate-300 text-slate-700 flex items-center justify-center active:scale-95 hover:bg-white shadow-sm transition'
@@ -345,17 +379,20 @@ export default function CarteEurope({
           {dChoisi && <path d={dChoisi.d} fill="rgba(15,23,42,0.18)" stroke="#0f172a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" pointerEvents="none" />}
           {belgique && dBelgique && <path d={dBelgique} fill={COULEUR_BELGIQUE} stroke="#881337" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" pointerEvents="none" />}
 
-          {/* Micro-États : un rond, car leur surface est trop petite pour être vue ou touchée */}
+          {/* Micro-États : un rond repère (selon le mode), car leur surface réelle est trop petite pour être vue ou touchée */}
           <g strokeWidth="1.2" stroke="#334155" vectorEffect="non-scaling-stroke">
             {MICRO_ETATS.map((id) => {
               const p = paysDe(id)
               const q = vue.place(...p.lab)
               if (!q) return null
               const f = remplir[id]
+              const opacite = opaciteRepere(id)
               return (
                 <g key={id}>
                   <circle cx={q[0]} cy={q[1]} r={px(9)} fill="transparent" stroke="none" data-id={id} />
-                  {frontieres && <circle cx={q[0]} cy={q[1]} r={px(4.2)} fill={typeof f === 'string' ? f : '#e6e2d3'} data-id={id} vectorEffect="non-scaling-stroke" />}
+                  {frontieres && opacite > 0 && (
+                    <circle cx={q[0]} cy={q[1]} r={px(micro === 'repere' ? 3.4 : 4.2)} fill={typeof f === 'string' ? f : '#e6e2d3'} opacity={opacite} data-id={id} vectorEffect="non-scaling-stroke" />
+                  )}
                 </g>
               )
             })}

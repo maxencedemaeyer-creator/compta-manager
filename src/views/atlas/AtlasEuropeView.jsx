@@ -288,6 +288,8 @@ export default function AtlasEuropeView() {
           sommets={!!affichage.sommets}
           limiteTrace={!!affichage.limiteTrace}
           limiteNoms={!!affichage.limiteNoms}
+          micro={new URLSearchParams(window.location.search).get('micro') || 'ronds'}
+          zoomMax={Number(new URLSearchParams(window.location.search).get('zmax')) || undefined}
           frontieres={volet !== 'vierge' || frontieres}
           legende={volet === 'euro' || volet === 'ue' ? legendeEuro : null}
           belgique={!!belgiques[volet]}
