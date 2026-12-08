@@ -132,16 +132,18 @@ export default function AbaquesApp({ retour = '/maxence', base = '/abaques' }) {
         ? { ...resultat, cases: [], version: Date.now() }
         : { ...resultat, version: Date.now() },
     }))
-    if (!resultat.erreur) setLunettes((l) => ({ ...l, [actif.id]: { pos: uniteIndex, depart: uniteIndex } }))
+    if (!resultat.erreur && actif.id !== 'nombres') setLunettes((l) => ({ ...l, [actif.id]: { pos: uniteIndex, depart: uniteIndex } }))
   }
   const effacer = () => setNombres((n) => ({ ...n, [actif.id]: undefined }))
   // La lunette (et donc la virgule) : position actuelle et colonne de départ
   const lunetteDe = (abaque) => lunettes[abaque.id] || { pos: colonneRef(abaque).index, depart: colonneRef(abaque).index }
   const deplacerVirgule = (abaque, index) => {
+    if (abaque.id === 'nombres') return // lunette fixe sur l'abaque des nombres
     setLunettes((l) => ({ ...l, [abaque.id]: { ...lunetteDe(abaque), pos: index } }))
     setActifId(abaque.id)
   }
   const ancrerDepart = (abaque) => {
+    if (abaque.id === 'nombres') return
     const { pos } = lunetteDe(abaque)
     setLunettes((l) => ({ ...l, [abaque.id]: { pos, depart: pos } }))
   }
