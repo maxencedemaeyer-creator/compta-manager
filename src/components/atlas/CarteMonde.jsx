@@ -61,7 +61,7 @@ const Terres = memo(function Terres({ continents, mode, zones }) {
   )
 })
 
-export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, heure, climat, avecGrille, tissot, centre, selection, onSelection }) {
+export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, heure, climat, nomsZones = true, avecGrille, tissot, centre, selection, onSelection }) {
   const W = vue.largeur
   const H = vue.hauteur
   const boite = useRef(null)
@@ -199,11 +199,11 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
   const nomsO = useMemo(
     () =>
       nomsOceans
-        ? OCEANS.flatMap((o) => o.lieux.map((l, i) => ({ cle: `${o.id}${i}`, nom: o.nom, p: vue.place(...l) })))
+        ? OCEANS.flatMap((o) => o.lieux.filter((l) => !(fuseaux && l[1] < -38)).map((l, i) => ({ cle: `${o.id}${i}`, nom: o.nom, p: vue.place(...l) })))
             .filter((o) => o.p)
             .filter((o) => !nomsC.some((c) => Math.abs(c.p[0] - o.p[0]) < 120 && Math.abs(c.p[1] - o.p[1]) < 26))
         : [],
-    [nomsOceans, nomsC, vue]
+    [nomsOceans, nomsC, vue, fuseaux]
   )
   const nomsL = useMemo(() => {
     if (!nomsLignes) return []
@@ -213,15 +213,15 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
           const p = vue.place(centre + 177, l.lat) || vue.place(centre + 160, l.lat)
           return p && { ...l, p, a: 'end', dy: -1 }
         }
-        const p = vue.place(l.lon, -50)
+        const p = vue.place(l.lon, fuseaux ? -36 : -50) // avec les fuseaux, les numéros occupent le bas de la carte
         return p && { ...l, p, a: l.lon > 90 ? 'end' : 'start', dy: 0 }
       })
       .filter(Boolean)
-  }, [nomsLignes, dLignes, vue, centre])
+  }, [nomsLignes, dLignes, vue, centre, fuseaux])
 
   const nomsZonesClimat = useMemo(
-    () => (climat ? zonesClimat.flatMap((z) => z.label.map((l, i) => ({ cle: `${z.id}${i}`, nom: z.nom, p: vue.place(...l) }))).filter((z) => z.p) : []),
-    [climat, zonesClimat, vue]
+    () => (climat && nomsZones ? zonesClimat.flatMap((z) => z.label.map((l, i) => ({ cle: `${z.id}${i}`, nom: z.nom, p: vue.place(...l) }))).filter((z) => z.p) : []),
+    [climat, nomsZones, zonesClimat, vue]
   )
 
   const paysChoisi = avecPays && selection?.startsWith('p:') ? fichePaysMonde(selection.slice(2)) : null
@@ -433,7 +433,7 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
           {belgique && (
             <g pointerEvents="none">
               <circle cx={belgique[0]} cy={belgique[1]} r={px(5)} fill="#dc2626" stroke="#fff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-              <text x={belgique[0] - px(8)} y={belgique[1] - px(8)} fontSize={px(13)} textAnchor="end" fontWeight="800" fill="#991b1b" {...halo(px(13), 'rgba(255,255,255,0.9)')}>
+              <text x={belgique[0] - px(8)} y={belgique[1] - px(16)} fontSize={px(13)} textAnchor="end" fontWeight="800" fill="#991b1b" {...halo(px(13), 'rgba(255,255,255,0.9)')}>
                 Belgique
               </text>
             </g>
