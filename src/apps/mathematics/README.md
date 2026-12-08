@@ -20,3 +20,6 @@ qui range des **sous-applis** par catégorie : Nombres, Géométrie, Grandeurs, 
 - Aucune donnée Firebase, aucun PIN.
 - Une seule route : `<Route path="/mathematics/*" element={<MathematicsApp base="/mathematics" retour="/" />} />`
 - Pour n'exporter qu'une sous-appli : copier son dossier + importer son composant avec `retour` et `base`.
+
+## Programme
+Les applis suivent le Référentiel de mathématiques 2022 (FWB) : voir `programme/README.md`.

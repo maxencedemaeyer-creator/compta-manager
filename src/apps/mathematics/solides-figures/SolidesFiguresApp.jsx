@@ -4,7 +4,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight, EyeOff, Lightbulb, Maximize, Mini
 import { DIAGRAMMES, ORDRE } from './diagrammes.js'
 import { chaineDe, formesPourEnsembles, plusProfond } from './outils.js'
 import { PlateauDefi, useDefi } from './Defi.jsx'
-import { FORMES } from './formes.jsx'
+import { nomForme } from './formes.jsx'
+import { disponible, NIVEAUX, NIVEAU_MAX, preparer } from './niveaux.js'
 import Schema from './Schema.jsx'
 import '@fontsource/chewy/latin-400.css'
 import '@fontsource/lexend/latin-400.css'
@@ -30,14 +31,32 @@ const lirePrefs = () => {
   }
 }
 
+const CLE_NIVEAU = 'solides-figures:niveau'
+const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1)
+
 export default function SolidesFiguresApp({ retour = '/mathematics', base = '/mathematics/solides-figures' }) {
   const { vue } = useParams()
-  const diagramme = DIAGRAMMES[vue]
+  const [niveau, setNiveauEtat] = useState(() => {
+    const n = Number(localStorage.getItem(CLE_NIVEAU))
+    return NIVEAUX.includes(n) ? n : NIVEAU_MAX
+  })
+  const setNiveau = (n) => {
+    setNiveauEtat(n)
+    try {
+      localStorage.setItem(CLE_NIVEAU, String(n))
+    } catch {
+      /* tant pis */
+    }
+  }
+  const brut = DIAGRAMMES[vue]
+  const diagramme = useMemo(() => (brut && disponible(brut, niveau) ? preparer(brut, niveau) : null), [brut, niveau])
+  const disponibles = ORDRE.filter((id) => disponible(DIAGRAMMES[id], niveau))
   if (!diagramme) return <Navigate to={`${base}/${ORDRE[0]}`} replace />
-  return <Vue key={diagramme.id} diagramme={diagramme} retour={retour} base={base} />
+  // le key remet tout à zéro quand on change de diagramme ou de niveau
+  return <Vue key={`${diagramme.id}-${niveau}`} diagramme={diagramme} retour={retour} base={base} niveau={niveau} onNiveau={setNiveau} disponibles={disponibles} />
 }
 
-function Vue({ diagramme, retour, base }) {
+function Vue({ diagramme, retour, base, niveau, onNiveau, disponibles }) {
   const navigate = useNavigate()
   const svgRef = useRef(null)
   const [etape, setEtape] = useState(0)
@@ -157,12 +176,19 @@ function Vue({ diagramme, retour, base }) {
           <h1>Classer les solides et figures</h1>
         </div>
         <nav className="sf-onglets" aria-label="Diagrammes">
-          {ORDRE.map((id) => (
+          {disponibles.map((id) => (
             <Link key={id} to={`${base}/${id}`} className={`sf-onglet ${id === diagramme.id ? 'is-actif' : ''}`} aria-current={id === diagramme.id ? 'page' : undefined}>
               {DIAGRAMMES[id].court}
             </Link>
           ))}
         </nav>
+        <div className="sf-niveau" role="group" aria-label="Année du programme" title="Ce qui est au programme de chaque année (Référentiel 2022)">
+          {NIVEAUX.map((n) => (
+            <button key={n} type="button" className={n === niveau ? 'is-actif' : ''} aria-pressed={n === niveau} onClick={() => onNiveau(n)}>
+              P{n}
+            </button>
+          ))}
+        </div>
         <div className="sf-mode" role="group" aria-label="Mode">
           <button type="button" className={!enDefi ? 'is-actif' : ''} onClick={defi.quitter}>
             <Telescope size={18} /> <span>Explorer</span>
@@ -197,7 +223,7 @@ function Vue({ diagramme, retour, base }) {
       {!enDefi && formeChoisie && (
         <div className="sf-identite" key={choix}>
           <strong>
-            {FORMES[formeChoisie.forme].nom.charAt(0).toUpperCase() + FORMES[formeChoisie.forme].nom.slice(1)} : c’est à la fois
+            {majuscule(nomForme(formeChoisie.forme, diagramme.niveau))} : c’est à la fois
           </strong>
           {chaine.map((e, i) => (
             <span key={e.id} className={`sf-chip ${i === 0 ? 'is-premier' : ''}`} style={{ background: e.couleur }}>

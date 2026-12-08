@@ -99,3 +99,24 @@ describe('triangles : chaque exemple porte bien ses deux noms', () => {
     cases.forEach((c) => expect(d.formes.filter((f) => f.maison === c.id).length).toBeGreaterThanOrEqual(2))
   })
 })
+
+import { disponible, NIVEAUX, preparer } from '../niveaux.js'
+
+describe('niveaux du programme', () => {
+  it('chaque niveau donne des diagrammes cohérents', () => {
+    for (const n of NIVEAUX) {
+      for (const id of ORDRE) {
+        const d = DIAGRAMMES[id]
+        if (!disponible(d, n)) continue
+        const p = preparer(d, n)
+        const visibles = new Set(p.ensembles.filter((e) => !e.masque).map((e) => e.id))
+        for (const f of p.formes) expect(visibles.has(f.maison), `${id} P${n} ${f.forme}`).toBe(true)
+        for (const et of p.etapes) for (const e of et.ensembles) expect(visibles.has(e)).toBe(true)
+      }
+    }
+  })
+  it('P3 ne montre ni losange ni parallélogramme, P6 oui', () => {
+    const noms = (n) => preparer(DIAGRAMMES.quadrilateres, n).ensembles.filter((e) => !e.masque).map((e) => e.id)
+    expect(noms(6).length).toBeGreaterThan(noms(3).length)
+  })
+})

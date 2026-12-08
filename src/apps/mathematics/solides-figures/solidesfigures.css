@@ -639,3 +639,27 @@
   pointer-events: none;
   animation: sf-monte 0.4s both;
 }
+
+.sf-niveau {
+  flex: none;
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  background: #fef3c7;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+}
+.sf-niveau button {
+  font: 400 1.05rem/1 'Chewy', system-ui, sans-serif;
+  color: var(--ink);
+  min-width: 40px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+.sf-niveau button.is-actif {
+  background: var(--ink);
+  color: #fff;
+}

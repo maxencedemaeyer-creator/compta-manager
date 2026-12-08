@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
 import { H, L } from './diagrammes.js'
-import { DefsFormes, FORMES, NEUTRE } from './formes.jsx'
+import { DefsFormes, FORMES, NEUTRE, nomForme } from './formes.jsx'
 import { ancetres, assombrir, eclaircir, etapeDe, geometrie } from './outils.js'
 
 // =============================================================
@@ -40,7 +40,6 @@ function Boite({ e, r, visible, profondeur, flash, allume, estompe }) {
     <g className={cls} style={{ '--c': c }}>
       <rect x={r.x} y={r.y + epais} width={r.w} height={r.h} rx={rayon} fill={assombrir(c, 0.32)} />
       <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={rayon} fill={`url(#sf-b-${c.slice(1)})`} stroke={c} strokeWidth={trait} />
-      {e.inter && <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={rayon} fill={`url(#sf-h-${e.id})`} />}
       <rect x={r.x + 5} y={r.y + 5} width={r.w - 10} height={r.h - 10} rx={Math.max(rayon - 5, 8)} fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="2.5" />
     </g>
   )
@@ -92,20 +91,23 @@ function Loupe({ e, r, visible, onZoom }) {
   )
 }
 
-// Contours des deux boîtes parentes, vus à l'intérieur de l'intersection (effet « Venn »)
-function Contours({ e, rect, parId, visible }) {
+// Le recouvrement de deux boîtes (ex. losanges ∩ rectangles) : hachures des deux couleurs
+// et contours des deux boîtes, visibles dès que les deux boîtes sont là, pour qu'on voie
+// que ce qui est au milieu est DANS les deux à la fois.
+function Contours({ e, rect, parId, visible, estompe }) {
   const r = rect(e)
   const idc = `sf-cl-${e.id}`
   return (
-    <g className={`sf-rev ${visible ? 'on' : ''}`} pointerEvents="none">
+    <g className={`sf-rev ${visible ? 'on' : ''} ${estompe ? 'sf-estompe' : ''}`} pointerEvents="none">
       <clipPath id={idc}>
         <rect x={r.x - 3} y={r.y - 3} width={r.w + 6} height={r.h + 6} />
       </clipPath>
       <g clipPath={`url(#${idc})`}>
+        <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={`url(#sf-h-${e.id})`} />
         {e.inter.map((id) => {
           const p = parId.get(id)
           const rp = rect(p)
-          return <rect key={id} x={rp.x} y={rp.y} width={rp.w} height={rp.h} rx="26" fill="none" stroke={p.couleur} strokeWidth="4" />
+          return <rect key={id} x={rp.x} y={rp.y} width={rp.w} height={rp.h} rx="26" fill="none" stroke={p.couleur} strokeWidth="5" />
         })}
       </g>
     </g>
@@ -180,7 +182,7 @@ function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flash
       {diagramme.ensembles
         .filter((e) => e.inter && !e.impossible)
         .map((e) => (
-          <Contours key={`c-${e.id}`} e={e} rect={rect} parId={parId} visible={visible(e.id)} />
+          <Contours key={`c-${e.id}`} e={e} rect={rect} parId={parId} visible={e.inter.every((i) => visible(i))} estompe={estompe(e.id)} />
         ))}
 
       {/* 2. les formes d'exemple, toujours à leur place */}
@@ -209,7 +211,7 @@ function Schema({ diagramme, etape, toutVoir, places, pulse, noms, onZoom, flash
             </g>
             {noms && montre && (
               <text y={52 * f.s + 14} textAnchor="middle" className="sf-nom-forme" fontSize="15">
-                {def.nom}
+                {nomForme(f.forme, diagramme.niveau)}
               </text>
             )}
           </g>

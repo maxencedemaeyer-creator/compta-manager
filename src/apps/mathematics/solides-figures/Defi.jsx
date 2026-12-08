@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Star } from 'lucide-react'
-import { FORMES, FormeSeule } from './formes.jsx'
+import { FormeSeule, nomForme } from './formes.jsx'
 import { ancetres, brasser } from './outils.js'
 
 // =============================================================
@@ -42,7 +42,7 @@ export function useDefi(diagramme) {
             flash: null,
             places: new Set(prev.places).add(forme.id),
             bons: prev.bons + (prev.essais === 0 ? 1 : 0),
-            message: { type: 'ok', texte: `${majuscule(FORMES[forme.forme].nom)} : bravo, c’est bien dans « ${maison.nom} » !` },
+            message: { type: 'ok', texte: `${majuscule(nomForme(forme.forme, diagramme.niveau))} : bravo, c’est bien dans « ${maison.nom} » !` },
           }
         }
         const essais = prev.essais + 1

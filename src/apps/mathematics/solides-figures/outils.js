@@ -61,6 +61,7 @@ export function plusProfond(diagramme, pt) {
   let meilleur = null
   let aire = Infinity
   for (const e of diagramme.ensembles) {
+    if (e.masque) continue
     const r = rect(e)
     if (!contient(r, pt)) continue
     const a = r.w * r.h
@@ -120,5 +121,6 @@ export function chaineDe(diagramme, id) {
   const { parId, rect } = geometrie(diagramme)
   return [...ancetres(diagramme, id)]
     .map((i) => parId.get(i))
+    .filter((e) => !e.masque)
     .sort((x, y) => rect(x).w * rect(x).h - rect(y).w * rect(y).h)
 }

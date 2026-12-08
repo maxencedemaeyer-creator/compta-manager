@@ -133,26 +133,13 @@ function Sphere({ c }) {
 }
 
 function Cercle({ c }) {
+  return <circle r="38" fill="none" stroke={assombrir(c, 0.45)} strokeWidth="7" />
+}
+function Disque({ c }) {
   return (
     <g>
       <circle r="41" fill={`url(#sf-f-${c.slice(1)})`} stroke={assombrir(c, 0.45)} strokeWidth="3.4" />
       <circle r="34" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="2" />
-    </g>
-  )
-}
-function Ovale({ c }) {
-  return (
-    <g>
-      <ellipse rx="48" ry="30" fill={`url(#sf-f-${c.slice(1)})`} stroke={assombrir(c, 0.45)} strokeWidth="3.4" />
-      <ellipse rx="40" ry="23" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="2" />
-    </g>
-  )
-}
-function DemiDisque({ c }) {
-  return (
-    <g strokeLinejoin="round">
-      <path d="M-46,22 A46,46 0 0 1 46,22 Z" fill={`url(#sf-f-${c.slice(1)})`} stroke={assombrir(c, 0.45)} strokeWidth="3.4" />
-      <path d="M-34,14 A34,34 0 0 1 34,14" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="2" />
     </g>
   )
 }
@@ -185,11 +172,11 @@ export const FORMES = {
   // autres polygones
   pentagone: { nom: 'pentagone', dim: '2d', art: plat(regulier(5, 44)) },
   hexagone: { nom: 'hexagone', dim: '2d', art: plat(regulier(6, 44, 0)) },
+  decagone: { nom: 'décagone', dim: '2d', art: plat(regulier(10, 44)) },
   octogone: { nom: 'octogone', dim: '2d', art: plat(regulier(8, 44, -67.5)) },
   // figures à bord courbe
-  cercle: { nom: 'disque', dim: '2d', art: (c) => <Cercle c={c} /> },
-  ovale: { nom: 'ovale', dim: '2d', art: (c) => <Ovale c={c} /> },
-  'demi-disque': { nom: 'demi-disque', dim: '2d', art: (c) => <DemiDisque c={c} /> },
+  cercle: { nom: 'cercle', dim: '2d', art: (c) => <Cercle c={c} /> },
+  disque: { nom: 'disque', dim: '2d', art: (c) => <Disque c={c} /> },
   // solides
   cube: { nom: 'cube', dim: '3d', art: (c) => <Pave c={c} x0={-34} y0={-14} l={48} h={48} dx={24} dy={24} /> },
   pave: { nom: 'parallélépipède rectangle', dim: '3d', art: (c) => <Pave c={c} x0={-44} y0={-8} l={64} h={42} dx={26} dy={24} /> },
@@ -234,4 +221,26 @@ export function FormeSeule({ forme, taille = 100, couleur = NEUTRE, rot = 0, fli
       <g transform={`rotate(${rot}) scale(${flip ? -echelle : echelle} ${echelle})`}>{f.art(couleur)}</g>
     </svg>
   )
+}
+
+// =============================================================
+//  Programme : l'année (3 à 6) à partir de laquelle une forme est au programme
+//  (Référentiel de mathématiques 2022, voir ../../programme/). 3 par défaut.
+// =============================================================
+const NIVEAU = {
+  parallelogramme: 4, 'parallelogramme-haut': 4, losange: 4, 'losange-plat': 4,
+  trapeze: 5, 'trapeze-isocele': 5, 'trapeze-rectangle': 5,
+  'tri-scalene': 5, 'tri-scalene2': 5, 'tri-scalene-obtus': 5,
+  'prisme-tri': 5,
+  pentagone: 6, hexagone: 6, octogone: 6, decagone: 6, disque: 6,
+}
+for (const [id, f] of Object.entries(FORMES)) f.niveau = NIVEAU[id] ?? 3
+
+// Le nom d'une forme à un niveau donné : avant la 5e, un triangle n'a que
+// les noms vus en classe (isocèle, équilatéral, rectangle), pas « acutangle », « obtusangle », « scalène ».
+export function nomForme(id, niveau = 6) {
+  const f = FORMES[id]
+  if (!f.pts || niveau >= 5) return f.nom
+  const mots = f.nom.split(' ').filter((m) => ['équilatéral', 'isocèle', 'rectangle'].includes(m))
+  return mots.length ? mots.join(' ') : 'triangle'
 }
