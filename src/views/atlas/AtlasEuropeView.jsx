@@ -22,6 +22,9 @@ import {
   sommetsAffiches,
   ZONE_EURO,
   ANNEES_EURO,
+  ANNEES_ZONE_EURO,
+  COULEUR_PAR_ANNEE_ZONE_EURO,
+  HACHURE_EURO,
   COULEUR_PAR_ANNEE_EURO,
   construireVueEurope,
   fichePays,
@@ -122,7 +125,9 @@ export default function AtlasEuropeView() {
   const sommetsDessines = useMemo(() => sommetsAffiches(sommets, tousSommets).map((s) => s.id), [sommets, tousSommets])
 
   // Légende de l'UE et de la zone euro : une couleur par année d'entrée dans l'UE (en haut à droite de la carte)
-  const legendeEuro = useMemo(() => ANNEES_EURO.map((a) => ({ texte: String(a), couleur: COULEUR_PAR_ANNEE_EURO[a] })), [])
+  const legendeUE = useMemo(() => ANNEES_EURO.map((a) => ({ texte: String(a), couleur: COULEUR_PAR_ANNEE_EURO[a] })), [])
+  // Zone euro : une teinte de vert par année d'entrée dans l'euro
+  const legendeZoneEuro = useMemo(() => ANNEES_ZONE_EURO.map((a) => ({ texte: String(a), couleur: COULEUR_PAR_ANNEE_ZONE_EURO[a] })), [])
 
   // La fiche : selon le mode de couleur ; sans couleur, la capitale si elles sont affichées
   const fiche = useMemo(() => {
@@ -243,13 +248,14 @@ export default function AtlasEuropeView() {
                 <Ligne actif={couleurs === 'euro'} titre="Zone euro" aide="Euro ou pas euro" onClick={() => choisirCouleurs('euro')} />
                 {couleurs === 'euro' && (
                   <div className="ml-3 border-l-2 border-sky-100 pl-1">
-                    <Legende couleur={`linear-gradient(90deg, ${COULEUR_PAR_ANNEE_EURO[ANNEES_EURO[0]]}, ${COULEUR_PAR_ANNEE_EURO[ANNEES_EURO[ANNEES_EURO.length - 1]]})`} titre="Euro" aide="Zone euro : 21 pays dans l’UE, du plus ancien (foncé) au plus récent (clair)" nombre={ZONE_EURO.length} />
+                    <Legende couleur={`linear-gradient(90deg, ${COULEUR_PAR_ANNEE_ZONE_EURO[ANNEES_ZONE_EURO[0]]}, ${COULEUR_PAR_ANNEE_ZONE_EURO[ANNEES_ZONE_EURO[ANNEES_ZONE_EURO.length - 1]]})`} titre="Zone euro" aide="Du plus ancien (foncé) au plus récent (clair), selon l’année d’entrée dans l’euro" nombre={ZONE_EURO.length} />
                     <Liste titre="Voir la liste" texte={LISTES.euro()} />
-                    <Legende couleur={LEGENDE_EURO[1].couleur} titre="Pas l’euro" aide="Membres de l’UE qui gardent leur monnaie" />
-                    <Legende couleur={LEGENDE_EURO[2].couleur} titre="Euro hors zone euro" aide="Utilisé par accord ou de leur propre chef" />
-                    <Liste titre="Voir la liste" texte={LISTES.usage()} />
-                    <Legende couleur={LEGENDE_EURO[3].couleur} titre="Pas l’euro" aide="Pays hors de l’UE" />
-                    <Explication texte="Les pays de la zone euro sont en bleu : plus il est foncé, plus le pays est entré tôt dans l’UE (toucher une année, en haut à droite de la carte, met en évidence ses pays ; toucher ailleurs rétablit la vue). Les autres membres de l’UE sont en bleu très pâle. La Bulgarie a rejoint la zone euro le 1er janvier 2026." />
+                    <Legende couleur={`repeating-linear-gradient(45deg, ${HACHURE_EURO.vert} 0 4px, ${HACHURE_EURO.bleu} 4px 8px)`} titre="En voie d’adoption" aide="Membres de l’UE qui préparent l’entrée dans la zone euro" nombre={LISTES.voie().split(', ').length} />
+                    <Liste titre="Voir la liste" texte={LISTES.voie()} />
+                    <Legende couleur={LEGENDE_EURO[2].couleur} titre="Gardent leur monnaie" aide="Membres de l’UE qui ne veulent pas (ou pas encore) de l’euro" />
+                    <Liste titre="Voir la liste" texte={LISTES.gardent()} />
+                    <Legende couleur={LEGENDE_EURO[3].couleur} titre="Hors UE" aide="Dont Andorre, Monaco, Saint-Marin, Vatican, Monténégro et Kosovo, qui utilisent l’euro sans être dans la zone euro" />
+                    <Explication texte="Comme pour l’UE : plus le vert est foncé, plus le pays est entré tôt dans l’euro (toucher une année, en haut à droite de la carte, met en évidence ses pays ; toucher ailleurs rétablit la vue). La Bulgarie a rejoint la zone euro le 1er janvier 2026." />
                     <p className="px-3 pt-2 text-[11px] text-slate-400">Situation au {DATE_STATUTS}.</p>
                   </div>
                 )}
@@ -388,7 +394,7 @@ export default function AtlasEuropeView() {
           limiteTrace={traceLimite}
           limiteNoms={nomsLimite}
           frontieres={frontieres}
-          legende={couleurs === 'euro' || couleurs === 'ue' ? legendeEuro : null}
+          legende={couleurs === 'ue' ? legendeUE : couleurs === 'euro' ? legendeZoneEuro : null}
           belgique={belgique}
           onBelgique={() => setBelgique((b) => !b)}
           selection={selection}

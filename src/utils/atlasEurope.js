@@ -26,7 +26,7 @@ const POINTS_CADRE = [
 ]
 
 // ---------- Les pays ----------
-// ue : 'membre' | 'attente' | 'non'   euro / schengen : true | false
+// ue : 'membre' | 'attente' | 'non'   euro / schengen : true | false   euroVoie : en voie d'adopter l'euro (hachuré sur la carte « zone euro »)
 // zone : 'europe' (en entier en Europe) | 'transcont' (à cheval ou selon la convention) | 'asie-pol' (en Asie, mais lié à l'Europe politique) | 'hors'
 // lab : où écrire le nom [lon, lat] (labAlt : emplacements de repli si le premier est pris, ex. Allemagne à côté de la Belgique) · cap : capitale [nom, lon, lat] · rang : priorité des noms (1 = d'abord)
 export const PAYS = [
@@ -56,7 +56,7 @@ export const PAYS = [
   { id: 'sk', nom: 'Slovaquie', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Bratislava', 17.11, 48.15], lab: [19.5, 48.75], rang: 3 },
   { id: 'si', nom: 'Slovénie', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Ljubljana', 14.51, 46.06], lab: [14.8, 46.1], rang: 4 },
   { id: 'bg', nom: 'Bulgarie', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Sofia', 23.32, 42.7], lab: [25.3, 42.75], rang: 2 },
-  { id: 'ro', nom: 'Roumanie', zone: 'europe', ue: 'membre', euro: false, schengen: true, cap: ['Bucarest', 26.1, 44.43], lab: [24.9, 45.9], rang: 2 },
+  { id: 'ro', nom: 'Roumanie', zone: 'europe', ue: 'membre', euro: false, euroVoie: true, schengen: true, cap: ['Bucarest', 26.1, 44.43], lab: [24.9, 45.9], rang: 2 },
   { id: 'hr', nom: 'Croatie', zone: 'europe', ue: 'membre', euro: true, schengen: true, cap: ['Zagreb', 15.98, 45.81], lab: [16.4, 45.3], rang: 3 },
   // --- Candidats et demandeurs (« en attente ») ---
   { id: 'al', nom: 'Albanie', zone: 'europe', ue: 'attente', euro: false, schengen: false, cap: ['Tirana', 19.82, 41.33], lab: [20.0, 41.0], rang: 4 },
@@ -158,6 +158,7 @@ export const ESPACE_SCHENGEN = PAYS.filter((p) => p.schengen)
 // Zone euro : trois états. Schengen : cinq états.
 export function etatEuro(p) {
   if (p.euro) return 'euro'
+  if (p.euroVoie) return 'voie'
   if (p.euroUsage) return 'usage'
   return p.ue === 'membre' ? 'ue-sans-euro' : 'hors'
 }
@@ -189,11 +190,23 @@ export const COULEUR_PAR_ANNEE_EURO = Object.fromEntries(
 // Pays « estompé » quand on met en évidence certaines années
 export const COULEUR_ESTOMPE = '#e5e7eb'
 export const couleurEuro = (id) => COULEUR_PAR_ANNEE_EURO[ADHESION[id]] || '#1d4ed8'
+// Zone euro : comme l'UE (un ton par année d'entrée), mais en VERT ; en voie d'adoption : hachuré vert et bleu ;
+// membres de l'UE qui gardent leur monnaie : bleu ; tous les autres (hors UE, y compris ceux qui utilisent l'euro sans l'avoir adopté) : gris
+export const ANNEES_ZONE_EURO = [...new Set(ZONE_EURO.map((p) => ADHESION_EURO[p.id]))].sort((a, b) => a - b)
+export const COULEUR_PAR_ANNEE_ZONE_EURO = Object.fromEntries(
+  ANNEES_ZONE_EURO.map((a, i) => {
+    const t = ANNEES_ZONE_EURO.length > 1 ? i / (ANNEES_ZONE_EURO.length - 1) : 0
+    return [a, hslVersHex(142 - 8 * t, 0.78 - 0.1 * t, 0.12 + 0.66 * t)]
+  })
+)
+export const couleurZoneEuro = (id) => COULEUR_PAR_ANNEE_ZONE_EURO[ADHESION_EURO[id]] || '#15803d'
+export const HACHURE_EURO = { id: 'hachure-euro', vert: '#16a34a', bleu: '#2563eb' }
 export const COULEURS_EURO = {
-  euro: '#1d4ed8',
-  'ue-sans-euro': '#e0e7ff',
-  usage: '#c4b5fd',
-  hors: '#e2e8f0',
+  euro: '#15803d',
+  voie: `url(#${HACHURE_EURO.id})`,
+  'ue-sans-euro': '#2563eb',
+  usage: '#cbd5e1',
+  hors: '#cbd5e1',
 }
 export const COULEURS_SCHENGEN = {
   'schengen-ue': '#059669',
@@ -452,10 +465,10 @@ export const LEGENDE_UE = [
   { cle: 'non', couleur: STATUTS_UE.non.fond, nom: 'Non membres' },
 ]
 export const LEGENDE_EURO = [
-  { cle: 'euro', couleur: COULEUR_PAR_ANNEE_EURO[ANNEES_EURO[0]], nom: 'Euro', aide: 'Zone euro, du plus ancien au plus récent membre de l’UE' },
-  { cle: 'ue-sans-euro', couleur: COULEURS_EURO['ue-sans-euro'], nom: 'Pas l’euro', aide: 'Membres de l’UE qui gardent leur monnaie' },
-  { cle: 'usage', couleur: COULEURS_EURO.usage, nom: 'Euro hors zone euro', aide: 'Utilisé par accord ou de leur propre chef' },
-  { cle: 'hors', couleur: COULEURS_EURO.hors, nom: 'Pas l’euro' },
+  { cle: 'euro', couleur: COULEUR_PAR_ANNEE_ZONE_EURO[ANNEES_ZONE_EURO[0]], nom: 'Zone euro', aide: 'Du plus ancien (foncé) au plus récent (clair), selon l’année d’entrée dans l’euro' },
+  { cle: 'voie', couleur: COULEURS_EURO.voie, nom: 'En voie d’adoption', aide: 'Membres de l’UE qui préparent l’entrée dans la zone euro' },
+  { cle: 'ue-sans-euro', couleur: COULEURS_EURO['ue-sans-euro'], nom: 'Gardent leur monnaie', aide: 'Membres de l’UE qui ne veulent pas (ou pas encore) de l’euro' },
+  { cle: 'hors', couleur: COULEURS_EURO.hors, nom: 'Hors UE', aide: 'Dont ceux qui utilisent l’euro sans être dans la zone euro' },
 ]
 export const LEGENDE_SCHENGEN = [
   { cle: 'schengen-ue', couleur: COULEURS_SCHENGEN['schengen-ue'], nom: 'Schengen, dans l’UE' },
@@ -471,6 +484,8 @@ export const LISTES = {
   membre: () => listeNoms(MEMBRES_UE),
   attente: () => listeNoms(CANDIDATS_UE),
   euro: () => listeNoms(ZONE_EURO),
+  voie: () => listeNoms(PAYS.filter((p) => p.euroVoie)),
+  gardent: () => listeNoms(PAYS.filter((p) => p.ue === 'membre' && !p.euro && !p.euroVoie)),
   schengen: () => listeNoms(ESPACE_SCHENGEN),
   usage: () => listeNoms(PAYS.filter((p) => p.euroUsage)),
   culminants: () =>
@@ -495,8 +510,9 @@ export function remplissage(volet, id, opts = {}) {
       return p.ue === 'membre' ? couleurEuro(id) : STATUTS_UE[p.ue].fond
     case 'euro':
       if (!p || p.zone === 'hors') return COULEUR_CONTEXTE
-      if (opts.annees?.length && !(p.euro && opts.annees.includes(ADHESION[id]))) return COULEUR_ESTOMPE
-      return etatEuro(p) === 'euro' ? couleurEuro(id) : COULEURS_EURO[etatEuro(p)]
+      // Années mises en évidence : seuls les pays entrés dans l'euro ces années-là gardent leur vert
+      if (opts.annees?.length && !(p.euro && opts.annees.includes(ADHESION_EURO[id]))) return COULEUR_ESTOMPE
+      return etatEuro(p) === 'euro' ? couleurZoneEuro(id) : COULEURS_EURO[etatEuro(p)]
     case 'schengen':
       return !p || p.zone === 'hors' ? COULEUR_CONTEXTE : COULEURS_SCHENGEN[etatSchengen(p)]
     case 'limites': {
@@ -544,13 +560,19 @@ export function fichePays(volet, id) {
     }
     case 'euro': {
       const e = etatEuro(p)
-      const texte = e === 'euro' ? 'Euro' : e === 'usage' ? 'Euro hors zone euro' : 'Pas l’euro'
-      fiche.badge = { texte, fond: e === 'euro' ? couleurEuro(id) : COULEURS_EURO[e], couleurTexte: e === 'euro' && ADHESION[id] < 2004 ? '#ffffff' : '#1e293b' }
+      const texte = e === 'euro' ? 'Zone euro' : e === 'usage' ? 'Euro hors zone euro' : 'Pas l’euro'
+      const claire = e === 'euro' && ADHESION_EURO[id] >= 2008
+      fiche.badge = {
+        texte: e === 'voie' ? 'En voie d’adoption' : texte,
+        fond: e === 'euro' ? couleurZoneEuro(id) : e === 'voie' ? `linear-gradient(135deg, ${HACHURE_EURO.vert} 50%, ${HACHURE_EURO.bleu} 50%)` : COULEURS_EURO[e],
+        couleurTexte: e === 'euro' ? (claire ? '#052e16' : '#ffffff') : e === 'ue-sans-euro' || e === 'voie' ? '#ffffff' : '#1e293b',
+      }
       if (e === 'euro') {
         fiche.lignes.push(`Dans la zone euro${depuis(ADHESION_EURO[id])}`)
         fiche.lignes.push(`Dans l’UE${depuis(ADHESION[id])}`)
       }
       else if (e === 'usage') fiche.lignes.push(id === 'me' || id === 'xk' ? 'Utilise l’euro de son propre chef, sans faire partie de la zone euro.' : 'Utilise l’euro grâce à un accord avec l’UE, sans faire partie de la zone euro.')
+      else if (e === 'voie') fiche.lignes.push('Membre de l’UE : en voie d’adopter l’euro, mais sans date fixée.')
       else if (p.ue === 'membre') fiche.lignes.push(id === 'dk' ? 'Membre de l’UE : garde la couronne (dérogation).' : 'Membre de l’UE, mais n’a pas (encore) adopté l’euro.')
       break
     }

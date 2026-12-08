@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Minus, Plus, Maximize2, MapPin } from 'lucide-react'
 import {
   COULEUR_MER,
+  HACHURE_EURO,
   ELEMENTS_LIMITE,
   MERS,
   MONTAGNES,
@@ -389,6 +390,13 @@ export default function CarteEurope({
           zoomerAutour(2, ux, uy)
         }}
       >
+        <defs>
+          {/* Hachures vert et bleu : pays en voie d'adopter l'euro (rayures de 4 px à l'écran, quel que soit le zoom) */}
+          <pattern id={HACHURE_EURO.id} width={px(8)} height={px(8)} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width={px(8)} height={px(8)} fill={HACHURE_EURO.vert} />
+            <rect width={px(4)} height={px(8)} fill={HACHURE_EURO.bleu} />
+          </pattern>
+        </defs>
         <g transform={`translate(${zoom.x} ${zoom.y}) scale(${zoom.k})`}>
           {/* Mers et océans (déborde du cadre : les grands écrans montrent un peu plus de carte) */}
           <rect x={-4000} y={-4000} width={W + 8000} height={H + 8000} fill={COULEUR_MER} data-id="" />
@@ -533,7 +541,7 @@ export default function CarteEurope({
 
       {/* Légende (années et couleurs), en haut à droite sous les boutons de zoom */}
       {legende && (
-        <div className="absolute top-[68px] right-3 rounded-xl bg-white/90 backdrop-blur border border-slate-300 p-1 shadow-sm" role="group" aria-label="Légende : année d’entrée dans l’UE (toucher pour mettre en évidence)">
+        <div className="absolute top-[68px] right-3 rounded-xl bg-white/90 backdrop-blur border border-slate-300 p-1 shadow-sm" role="group" aria-label="Légende : année d’entrée (toucher pour mettre en évidence)">
           {legende.map((l) => {
             const choisi = anneesChoisies.includes(Number(l.texte))
             const estompe = anneesChoisies.length > 0 && !choisi

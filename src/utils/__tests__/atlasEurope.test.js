@@ -17,6 +17,8 @@ import {
   VOISINS,
   ZONE_EURO,
   ANNEES_EURO,
+  ANNEES_ZONE_EURO,
+  COULEUR_PAR_ANNEE_ZONE_EURO,
   COULEUR_PAR_ANNEE_EURO,
   construireVueEurope,
   zoneGeo,
@@ -118,16 +120,26 @@ describe('ATLAS · Europe · fiches et couleurs', () => {
     expect(remplissage('euro', 'be')).not.toBe(remplissage('euro', 'dk'))
   })
 
-  it('zone euro : un bleu par année d’entrée dans l’UE, du plus foncé (1957) au plus clair (2013)', () => {
-    expect(ANNEES_EURO).toEqual([1957, 1973, 1981, 1986, 1995, 2004, 2007, 2013])
-    expect(new Set(Object.values(COULEUR_PAR_ANNEE_EURO)).size).toBe(ANNEES_EURO.length)
-    // Même année d'entrée = même bleu ; années différentes = bleus différents
+  it('zone euro : un vert par année d’entrée dans l’euro, du plus foncé (1999) au plus clair (2026)', () => {
+    expect(ANNEES_ZONE_EURO).toEqual([1999, 2001, 2007, 2008, 2009, 2011, 2014, 2015, 2023, 2026])
+    expect(new Set(Object.values(COULEUR_PAR_ANNEE_ZONE_EURO)).size).toBe(ANNEES_ZONE_EURO.length)
     expect(remplissage('euro', 'be')).toBe(remplissage('euro', 'fr'))
-    expect(remplissage('euro', 'be')).not.toBe(remplissage('euro', 'ie'))
-    expect(remplissage('euro', 'hr')).toBe(COULEUR_PAR_ANNEE_EURO[2013])
+    expect(remplissage('euro', 'be')).not.toBe(remplissage('euro', 'gr'))
+    expect(remplissage('euro', 'bg')).toBe(COULEUR_PAR_ANNEE_ZONE_EURO[2026])
     const clair = (h) => parseInt(h.slice(1, 3), 16) + parseInt(h.slice(3, 5), 16) + parseInt(h.slice(5, 7), 16)
-    const bleus = ANNEES_EURO.map((a) => clair(COULEUR_PAR_ANNEE_EURO[a]))
-    expect(bleus).toEqual([...bleus].sort((a, b) => a - b))
+    const verts = ANNEES_ZONE_EURO.map((a) => clair(COULEUR_PAR_ANNEE_ZONE_EURO[a]))
+    expect(verts).toEqual([...verts].sort((a, b) => a - b))
+    // le vert domine : le canal vert est le plus fort
+    for (const c of Object.values(COULEUR_PAR_ANNEE_ZONE_EURO)) expect(parseInt(c.slice(3, 5), 16)).toBeGreaterThanOrEqual(parseInt(c.slice(1, 3), 16))
+  })
+
+  it('zone euro : hachuré en voie d’adoption, bleu pour ceux qui gardent leur monnaie, gris hors UE', () => {
+    expect(remplissage('euro', 'ro')).toContain('url(#hachure-euro)')
+    for (const id of ['dk', 'se', 'pl', 'cz', 'hu']) expect(remplissage('euro', id), id).toBe('#2563eb')
+    for (const id of ['gb', 'no', 'ch', 'ua', 'me', 'xk', 'mc']) expect(remplissage('euro', id), id).toBe('#cbd5e1')
+    // mise en évidence d'une année : les autres s'estompent
+    expect(remplissage('euro', 'be', { annees: [2001] })).not.toBe(remplissage('euro', 'be'))
+    expect(remplissage('euro', 'gr', { annees: [2001] })).toBe(remplissage('euro', 'gr'))
   })
 
   it('vue géographique : seule la partie européenne de la Russie est en Europe', () => {
