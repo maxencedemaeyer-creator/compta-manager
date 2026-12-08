@@ -32,7 +32,16 @@ const halo = (fs, couleur = '#ffffff') => ({ stroke: couleur, strokeWidth: fs * 
 // Les terres : ne se redessinent que si les couleurs changent
 const Terres = memo(function Terres({ pays, remplir, frontieres }) {
   return (
-    <g stroke={frontieres ? COULEUR_TRAIT : 'none'} strokeWidth="0.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round">
+    <>
+      {/* Sans frontières : un trait sous les pays ; les surfaces le recouvrent à l'intérieur, seule la côte (terre / mer) reste tracée */}
+      {!frontieres && (
+        <g stroke={COULEUR_TRAIT} strokeWidth="3.6" fill="none" strokeLinejoin="round" pointerEvents="none">
+          {pays.map((c) => (
+            <path key={c.id} d={c.d} vectorEffect="non-scaling-stroke" />
+          ))}
+        </g>
+      )}
+    <g stroke={frontieres ? COULEUR_TRAIT : '#ece7d5'} strokeWidth={frontieres ? '0.8' : '1.2'} vectorEffect="non-scaling-stroke" strokeLinejoin="round">
       {pays.map((c) => {
         const f = remplir[c.id]
         if (f && typeof f === 'object' && !c.dEurope) {
@@ -50,6 +59,7 @@ const Terres = memo(function Terres({ pays, remplir, frontieres }) {
         return <path key={c.id} d={c.d} data-id={c.id} fill={f || '#e6e2d3'} vectorEffect="non-scaling-stroke" />
       })}
     </g>
+    </>
   )
 })
 
