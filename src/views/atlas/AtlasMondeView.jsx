@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Clock, Compass, Earth, Map as IconeCarte, Thermometer } from 'lucide-react'
 import Chargement from '../../components/Chargement.jsx'
 import CarteMonde from '../../components/atlas/CarteMonde.jsx'
@@ -53,6 +53,17 @@ export default function AtlasMondeView() {
   const [cadre, setCadre] = useState('defaut')
   const [centre, setCentre] = useState(0)
   const [latitudeGlobe, setLatitudeGlobe] = useState(20)
+  // Pendant la rotation du globe : tracés allégés ; le détail complet revient peu après le dernier mouvement
+  const [enRotation, setEnRotation] = useState(false)
+  const finRotation = useRef(null)
+  useEffect(() => () => clearTimeout(finRotation.current), [])
+  const tourner = (lon, lat) => {
+    setCentre(lon)
+    setLatitudeGlobe(lat)
+    setEnRotation(true)
+    clearTimeout(finRotation.current)
+    finRotation.current = setTimeout(() => setEnRotation(false), 180)
+  }
   const [grille, setGrille] = useState(false)
   const [tissot, setTissot] = useState(false)
 
@@ -261,7 +272,8 @@ export default function AtlasMondeView() {
           avecGrille={grille}
           tissot={tissot}
           centre={reglage.centre}
-          onRotation={(lon, lat) => { setCentre(lon); setLatitudeGlobe(lat) }}
+          onRotation={tourner}
+          rapide={enRotation}
           selection={selection}
           onSelection={setSelection}
         />

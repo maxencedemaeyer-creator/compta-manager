@@ -10,6 +10,7 @@ import {
   OCEANS,
   POLES,
   ZONES_CLIMAT,
+  allegerGeo,
   bandeGeo,
   cerclesTissot,
   grille,
@@ -63,7 +64,7 @@ const Terres = memo(function Terres({ continents, mode, zones }) {
   )
 })
 
-export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, fuseauxLegaux = null, heure, climat, nomsZones = true, avecGrille, tissot, centre, onRotation, selection, onSelection }) {
+export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, fuseauxLegaux = null, heure, climat, nomsZones = true, avecGrille, tissot, centre, onRotation, rapide = false, selection, onSelection }) {
   const W = vue.largeur
   const H = vue.hauteur
   const boite = useRef(null)
@@ -88,13 +89,30 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
   const px = (n) => (n * upp) / zoom.k
 
   // ---------- géométrie (recalculée seulement si la projection change) ----------
-  const continents = useMemo(
-    () => listeContinents.map((c) => ({ id: c.id, couleur: c.couleur, d: vue.path(donneesContinents.find((x) => x.id === c.id).geo) })),
-    [donneesContinents, listeContinents, vue]
+  // Pendant la rotation du globe (`rapide`) : tracés allégés (calculés une fois), contours invisibles des pays laissés de côté
+  const legers = useMemo(
+    () => ({
+      continents: new Map(donneesContinents.map((c) => [c.id, allegerGeo(c.geo)])),
+      pays: { ordinaires: allegerGeo(frontieres.pays), contestees: allegerGeo(frontieres.contestees) },
+    }),
+    [donneesContinents, frontieres]
   )
-  const dPays = useMemo(() => (avecPays ? { ordinaires: vue.path(frontieres.pays), contestees: vue.path(frontieres.contestees) } : null), [avecPays, frontieres, vue])
+  const continents = useMemo(
+    () =>
+      listeContinents.map((c) => ({
+        id: c.id,
+        couleur: c.couleur,
+        d: vue.path(rapide ? legers.continents.get(c.id) : donneesContinents.find((x) => x.id === c.id).geo),
+      })),
+    [donneesContinents, listeContinents, vue, rapide, legers]
+  )
+  const dPays = useMemo(() => {
+    if (!avecPays) return null
+    const g = rapide ? legers.pays : frontieres
+    return { ordinaires: vue.path(rapide ? g.ordinaires : g.pays), contestees: vue.path(g.contestees) }
+  }, [avecPays, frontieres, vue, rapide, legers])
   // Contours des pays, invisibles : ils servent à reconnaître le pays touché (seulement quand les limites des pays sont affichées)
-  const dPaysTouchables = useMemo(() => (avecPays ? pays.map((p) => ({ id: `p:${p.id}`, d: vue.path(p.geo) })) : []), [avecPays, pays, vue])
+  const dPaysTouchables = useMemo(() => (avecPays && !rapide ? pays.map((p) => ({ id: `p:${p.id}`, d: vue.path(p.geo) })) : []), [avecPays, pays, vue, rapide])
   const bandesHemispheres = useMemo(
     () =>
       HEMISPHERES.filter((h) => hemispheres[h.groupe]).map((h) => ({ ...h, d: vue.path(bandeGeo({ lat: h.lat, lon: h.lon })), p: vue.place(...h.label) })),
@@ -104,7 +122,14 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
   const zonesClimat = useMemo(() => ZONES_CLIMAT.map((z) => ({ ...z, d: vue.path(bandeGeo({ lat: z.lat })) })), [vue])
   const bandesFuseaux = useMemo(() => FUSEAUX.map((f) => ({ ...f, d: vue.path(bandeGeo({ lon: [f.de, f.a] })) })), [vue])
   // Fuseaux légaux (frontières réelles) : [{ z, d, couleur, lab }]
-  const dFuseauxLegaux = useMemo(() => (fuseauxLegaux ? fuseauxLegaux.zones.map((f) => ({ ...f, couleur: fuseauxLegaux.couleur[f.z], d: vue.path(geoFuseau(f.p)) })) : []), [fuseauxLegaux, vue])
+  const fuseauxLegers = useMemo(() => (fuseauxLegaux ? fuseauxLegaux.zones.map((f) => allegerGeo(geoFuseau(f.p))) : []), [fuseauxLegaux])
+  const dFuseauxLegaux = useMemo(
+    () =>
+      fuseauxLegaux
+        ? fuseauxLegaux.zones.map((f, i) => ({ ...f, couleur: fuseauxLegaux.couleur[f.z], d: vue.path(rapide ? fuseauxLegers[i] : geoFuseau(f.p)) }))
+        : [],
+    [fuseauxLegaux, fuseauxLegers, vue, rapide]
+  )
   const dLignes = useMemo(() => LIGNES.filter((l) => lignes.includes(l.id)).map((l) => ({ ...l, d: vue.path(ligneGeo(l)) })), [vue, lignes])
   const dGrille = useMemo(() => (avecGrille ? vue.path(grille()) : null), [vue, avecGrille])
   const dTissot = useMemo(() => (tissot ? vue.path(cerclesTissot()) : null), [vue, tissot])

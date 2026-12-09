@@ -220,6 +220,20 @@ export function construireVue({ projectionId, centre = 0, inverse = false, pole 
   return { def, proj, path, largeur: LARGEUR, hauteur, contourD: path(contour), place, globe, polaire, latitude }
 }
 
+// Version allégée d'une géométrie (1 point sur `pas`) : sert pendant la rotation du globe, où la finesse
+// du trait ne se voit pas mais où chaque point projeté coûte. Les anneaux gardent au moins 4 points.
+export function allegerGeo(geo, pas = 4) {
+  const alleger = (pts, ferme) => {
+    if (pts.length <= (ferme ? 8 : 4)) return pts
+    const sortie = pts.filter((_, i) => i % pas === 0)
+    if (sortie[sortie.length - 1] !== pts[pts.length - 1]) sortie.push(pts[pts.length - 1])
+    return sortie.length >= (ferme ? 4 : 2) ? sortie : pts
+  }
+  const rec = (c, ferme) => (typeof c[0][0] === 'number' ? alleger(c, ferme) : c.map((x) => rec(x, ferme)))
+  const ferme = geo.type === 'Polygon' || geo.type === 'MultiPolygon'
+  return { ...geo, coordinates: rec(geo.coordinates, ferme) }
+}
+
 // Tracé d'un parallèle ou d'un méridien (suite de points assez serrés pour suivre la courbure)
 export function ligneGeo({ lat, lon }) {
   const coordinates = []
