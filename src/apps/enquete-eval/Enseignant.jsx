@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown, ClipboardCopy, Download, FlaskConical, Lock, Tr
 import { BLOCS, COMPOSITES, INDICES, couleurIndice, nomIndice, scienceIndice, sensIndice, texteReponse } from './questionnaire.js'
 import { REFERENCES, REFS_METHODE, citationApa, refsCourtes } from './references.js'
 import { CODE_ENSEIGNANT, MIN_POUR_CORRELATION } from './reglages.js'
-import { PROFILS, arrondi, correlationsAvecStress, enrichir, fiabilites, forceMots, hypotheses, lectureAlpha, matriceIndices, questionsConnues, questionsUtiles, repartition, resumeParBloc, resumeQualite, stressParChoix, stressParGroupe } from './analyse.js'
+import { PROFILS, arrondi, correlationsAvecStress, enrichir, fiabilites, forceMots, hypotheses, indiceParChoix, kruskalWallis, lectureAlpha, matriceIndices, questionsConnues, questionsUtiles, repartition, resumeParBloc, resumeQualite, stressParChoix, stressParGroupe } from './analyse.js'
 import { construireFeuilles, fabriquerXlsx, telecharger, TYPE_XLSX, versCsv } from './exportExcel.js'
 import { supprimerReponse, useConfig, useConnexion, useReponses } from './acces.js'
 import { Barres, Jauge, MatriceCorrelations, NuageStressPrepa } from './graphiques.jsx'
@@ -167,6 +167,72 @@ function PressionEtEtude({ lignes, quand }) {
   )
 }
 
+const virgule = (x, d = 2) => x.toFixed(d).replace('.', ',')
+const texteP = (p) => (p < 0.001 ? 'p < 0,001' : `p = ${virgule(p, 3)}`)
+
+// Résultat d'un test de Kruskal-Wallis, en clair
+function LigneKW({ kw }) {
+  if (!kw) return <p className="mt-1 text-xs text-slate-400">Test non calculable (trop peu d’élèves par groupe).</p>
+  const net = kw.p < 0.05
+  return (
+    <p className={`mt-1 text-xs ${net ? 'text-emerald-700' : 'text-slate-500'}`}>
+      Kruskal-Wallis : H({kw.ddl}) = {virgule(kw.H)}, {texteP(kw.p)}, ε² = {virgule(kw.eps2)} (effet {kw.effet}), N = {kw.N}.{' '}
+      {net ? <b>Les groupes diffèrent nettement.</b> : 'Pas de différence nette entre les groupes.'}
+    </p>
+  )
+}
+
+function BarresGroupes({ g, couleur }) {
+  return <Barres parts={g.map((x) => ({ libelle: `${x.choix} (n=${x.n})`, n: Math.round(x.moyenne), pct: 0 }))} couleur={couleur} pourcent={false} />
+}
+
+// Comparaison de groupes : un indice au choix × chaque question à choix
+function ComparaisonGroupes({ lignes, questions }) {
+  const [cle, setCle] = useState('stress')
+  return (
+    <div className={CARTE}>
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <h3 className="font-bold">Comparaison de groupes :</h3>
+        <select value={cle} onChange={(e) => setCle(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm" aria-label="Indice comparé">
+          {INDICES.map((c) => <option key={c} value={c}>{nomIndice(c)}</option>)}
+        </select>
+      </div>
+      <p className="mb-3 text-xs text-slate-500">Moyenne de l’indice (0-100) des élèves ayant choisi chaque réponse. Test de Kruskal-Wallis (comparaison de groupes sur les rangs, robuste aux petits effectifs) et taille d’effet ε². Groupes de moins de 2 élèves ignorés dans le test ; attention aux petits n.</p>
+      <div className="space-y-5">
+        {questions.map((q) => {
+          const g = indiceParChoix(lignes, q, cle)
+          if (!g.length) return null
+          const kw = q.type === 'choix' ? kruskalWallis(g.map((x) => x.valeurs)) : null
+          return (
+            <div key={q.id}>
+              <div className="mb-1 text-sm font-medium">{q.texte}</div>
+              <BarresGroupes g={g} couleur={couleurIndice(cle)} />
+              {q.type === 'choix' ? <LigneKW kw={kw} /> : <p className="mt-1 text-xs text-slate-400">Plusieurs choix possibles : groupes qui se recouvrent, pas de test.</p>}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// Hypothèse « fratrie » : rang dans la fratrie × pression des parents (et stress)
+function Fratrie({ lignes, q }) {
+  const pp = indiceParChoix(lignes, q, 'pression_parents')
+  const st = indiceParChoix(lignes, q, 'stress')
+  if (!pp.length) return null
+  return (
+    <div className={CARTE} style={{ borderTop: `4px solid ${couleurIndice('pression_parents')}` }}>
+      <h3 className="font-bold">Hypothèse : la place dans la fratrie et la pression des parents</h3>
+      <p className="mb-3 text-xs text-slate-500">Les parents investiraient davantage (et attendraient plus) des aîné·es et des enfants uniques (Hotz & Pantano, 2015 ; Falbo & Polit, 1986 ; Downey, 1995).</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div><div className="mb-1 text-sm font-semibold" style={{ color: couleurIndice('pression_parents') }}>Pression des parents (moyenne 0-100)</div><BarresGroupes g={pp} couleur={couleurIndice('pression_parents')} /><LigneKW kw={kruskalWallis(pp.map((x) => x.valeurs))} /></div>
+        <div><div className="mb-1 text-sm font-semibold" style={{ color: couleurIndice('stress') }}>Stress (moyenne 0-100)</div><BarresGroupes g={st} couleur={couleurIndice('stress')} /><LigneKW kw={kruskalWallis(st.map((x) => x.valeurs))} /></div>
+      </div>
+    </div>
+  )
+}
+
 function Facteurs({ lignes, questions }) {
   const assez = lignes.length >= MIN_POUR_CORRELATION
   const corr = useMemo(() => (assez ? correlationsAvecStress(lignes, questions) : []), [lignes, questions, assez])
@@ -203,25 +269,12 @@ function Facteurs({ lignes, questions }) {
       </div>
       </div>
       <div className="space-y-3">
+      {questions.find((q) => q.id === 'fratrie') && <Fratrie lignes={lignes} q={questions.find((q) => q.id === 'fratrie')} />}
       <div className={CARTE}>
         <h3 className="mb-2 font-bold">Les indices entre eux</h3>
         <div className="overflow-x-auto"><MatriceCorrelations blocs={INDICES} matrice={matrice} /></div>
       </div>
-      <div className={CARTE}>
-        <h3 className="mb-1 font-bold">Stress moyen selon les réponses (comparaison de groupes)</h3>
-        <p className="mb-3 text-xs text-slate-500">Indice de stress moyen (0-100) des élèves ayant choisi chaque réponse. Attention aux petits groupes (n).</p>
-        <div className="space-y-5">
-          {choixQuestions.map((q) => {
-            const g = stressParChoix(lignes, q)
-            return g.length ? (
-              <div key={q.id}>
-                <div className="mb-1 text-sm font-medium">{q.texte}</div>
-                <Barres parts={g.map((x) => ({ libelle: `${x.choix} (n=${x.n})`, n: Math.round(x.moyenne), pct: 0 }))} couleur="#e4572e" pourcent={false} />
-              </div>
-            ) : null
-          })}
-        </div>
-      </div>
+      <ComparaisonGroupes lignes={lignes} questions={choixQuestions} />
       </div>
     </div>
   )

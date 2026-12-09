@@ -10,7 +10,7 @@ avec résultats, profils, corrélations, export Excel et éditeur de questions.
 - `/enquete-eval/enseignant` : centre enseignant (code)
 
 ## Le questionnaire (`questionnaire.js`, v2 « recherche »)
-**43 questions affichées par défaut** (forme courte, ≈ 6-7 min). Les 31 autres de la banque (74 au total) sont présentes
+**44 questions affichées par défaut** (forme courte, ≈ 6-7 min). Les 31 autres de la banque (75 au total) sont présentes
 mais masquées : on peut les réactiver une à une ou avec « Tout afficher » dans l'éditeur. 4 types de réponses visuels
 (visages, barres, ronds, curseur 0-10) + choix + texte libre. Chaque question a **deux faces** :
 - `texte` : ce que lit l'élève (une idée, mots du quotidien, pas de négation, pas d'item inversé) ;
@@ -29,7 +29,7 @@ Les blocs (indices 0-100, voir `BLOCS[..].sens` et `BLOCS[..].sci`) :
   confiance (efficacité personnelle), soutien (parents, enseignant·e, camarades, recherche d'aide),
   façons de se calmer (coping), climat de classe (droit à l'erreur, buts de maîtrise) ;
 - **Contraintes** : conditions d'évaluation (charge, temps, consignes, appels à la peur, CEB), rythme de vie (coucher, écrans) ;
-- **Contexte** (non agrégé) : matière, type d'évaluation, aide souhaitée, genre (en fin de questionnaire) + 1 item de **contrôle d'attention**.
+- **Contexte** (non agrégé) : matière, type d'évaluation, aide souhaitée, **place dans la fratrie**, genre (en fin de questionnaire) + 1 item de **contrôle d'attention**.
 
 Bibliographie complète (APA 7) dans `references.js`. Les items sont **adaptés** d'instruments publiés (CTAS, MTAS, TAICA,
 PISA 2015, HBSC, CAPS, PALS, SDQ-I, CASSS, SRCM…) : ce n'est pas une version validée de ces échelles, d'où le calcul de
@@ -42,6 +42,7 @@ Un questionnaire déjà enregistré en v1 garde ses questions : elles reçoivent
 - indices par élève, **profils** (stress × préparation, seuils dans `reglages.js`) + indicateur « pression forte » ;
 - **fiabilité** : α de Cronbach par indice (repères de Taber, 2018) ;
 - **qualité des données** : contrôle d'attention, réponses identiques partout, taux de réponse ; filtre « exclure les réponses douteuses » ;
+- comparaison de groupes (indice au choix × question à choix) avec test de **Kruskal-Wallis** et taille d'effet ε² ; carte « fratrie × pression des parents » ;
 - corrélations de **Spearman** (n ≥ 10) avec p approchée, matrice des indices, classement des facteurs liés au stress,
   phrases d'hypothèses prudentes ; stress moyen par groupe (niveau, classe, réponse à chaque question à choix).
 

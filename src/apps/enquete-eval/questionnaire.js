@@ -379,6 +379,9 @@ const BANQUE = [
   Q('apaiser', 'contexte', 'multi', 'Qu’est-ce qui t’aiderait à être plus calme ? (tu peux en choisir plusieurs)',
     { options: ['Savoir à l’avance ce qu’il y aura', 'Plus de temps pendant l’évaluation', 'Un exemple avant de commencer', 'Réviser ensemble en classe', 'Des exercices pour respirer et me détendre', 'Moins d’évaluations', 'Autre chose'] },
     S('Leviers d’apaisement souhaités', 'Aménagements perçus par l’élève comme réducteurs d’anxiété (voix de l’élève).', ['Robson2023'])),
+  Q('fratrie', 'contexte', 'choix', 'Dans ta famille, tu es…',
+    { options: ['Enfant unique (pas de frère ni de sœur)', 'L’aîné·e (le ou la plus grand·e)', 'Au milieu', 'Le ou la plus jeune', 'Jumeau ou jumelle', 'C’est différent pour moi'] },
+    S('Rang dans la fratrie', 'Position de l’enfant dans la fratrie (enfant unique, aîné·e, rang intermédiaire, cadet·te, jumeau·elle) : variable de regroupement pour tester l’hypothèse d’attentes parentales différenciées selon le rang de naissance et la taille de la fratrie.', ['HotzPantano2015', 'FalboPolit1986', 'Downey1995'], 'Hypothèse : pression parentale plus forte chez les aîné·es et les enfants uniques (investissement et attentes concentrés). Situations familiales complexes (familles recomposées) : réponse « C’est différent pour moi ». À tester avec Kruskal-Wallis (onglet Facteurs).')),
   Q('genre', 'contexte', 'choix', 'Tu es…', { options: ['Une fille', 'Un garçon', 'Je préfère ne pas dire'] },
     S('Genre déclaré', 'Variable sociodémographique (différences de genre documentées dans l’anxiété d’évaluation).', ['Robson2023', 'SteeleAronson1995'], 'Placée en fin de questionnaire pour éviter d’activer un stéréotype.')),
   Q('mot_libre', 'contexte', 'texte', 'Si tu veux, écris ici autre chose sur les évaluations (tu peux laisser vide).', {},
@@ -397,7 +400,7 @@ Object.assign(SCIENCE_PAR_ID, {
   activites: S('Charge extrascolaire', 'Nombre de jours d’activités extrascolaires par semaine.', []),
 })
 
-// FORME COURTE (43 questions, ≈ 6-7 min) = questionnaire par défaut : au moins 2 items par
+// FORME COURTE (44 questions, ≈ 6-7 min) = questionnaire par défaut : au moins 2 items par
 // composante, les plus centraux de chaque construit. Les autres questions de la banque sont
 // présentes mais masquées (« Tout afficher » dans l'éditeur).
 export const FORME_COURTE = new Set([
@@ -405,7 +408,7 @@ export const FORME_COURTE = new Set([
   'eviter', 'repousser', 'parents_attentes', 'parents_decus', 'parents_gentils', 'copains', 'air_nul', 'moi_pression', 'erreur',
   'etude_freq', 'etude_quand', 'planning', 'pret', 'sait_si_pret', 'surprise_note', 'attention', 'comment_etudie', 'teste',
   'plusieurs_fois', 'revoir_erreurs', 'bon_ecole', 'capable', 'parents_rassurent', 'prof_rassure', 'respirer', 'encourager',
-  'droit_erreur', 'progresser', 'manque_temps', 'menaces', 'coucher', 'ecrans', 'apaiser', 'genre',
+  'droit_erreur', 'progresser', 'manque_temps', 'menaces', 'coucher', 'ecrans', 'apaiser', 'fratrie', 'genre',
 ])
 
 export const QUESTIONS_PAR_DEFAUT = BANQUE.map((q) => ({ ...q, actif: FORME_COURTE.has(q.id) }))

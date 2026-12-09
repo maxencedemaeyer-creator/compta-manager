@@ -274,22 +274,77 @@ export function hypotheses(correlations, { seuil = 0.25, max = 8 } = {}) {
     })
 }
 
-// Stress moyen par réponse à une question à choix (comparaison de groupes)
-export function stressParChoix(lignes, q) {
+// Moyenne d'un indice (stress, pression_parents…) par réponse à une question à choix (comparaison de groupes)
+export function indiceParChoix(lignes, q, cle = 'stress') {
   const groupes = new Map()
   for (const l of lignes) {
     const v = l.reponses?.[q.id]
-    const st = l.ind.stress
-    if (v === undefined || v === null || v === '' || st === null) continue
+    const x = l.ind[cle]
+    if (v === undefined || v === null || v === '' || x === null || x === undefined) continue
     for (const choix of Array.isArray(v) ? v : [v]) {
       if (!groupes.has(choix)) groupes.set(choix, [])
-      groupes.get(choix).push(st)
+      groupes.get(choix).push(x)
     }
   }
   const ordre = q.options || []
   return [...groupes.entries()]
-    .map(([choix, xs]) => ({ choix, n: xs.length, moyenne: moyenne(xs) }))
+    .map(([choix, xs]) => ({ choix, n: xs.length, moyenne: moyenne(xs), mediane: [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)], valeurs: xs }))
     .sort((a, b) => ordre.indexOf(a.choix) - ordre.indexOf(b.choix))
+}
+export const stressParChoix = (lignes, q) => indiceParChoix(lignes, q, 'stress')
+
+// Fonction gamma incomplète régularisée supérieure Q(a, x) (Numerical Recipes) → p du khi²
+function lnGamma(z) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]
+  let x = z, y = z, t = x + 5.5
+  t -= (x + 0.5) * Math.log(t)
+  let ser = 1.000000000190015
+  for (const ci of c) ser += ci / ++y
+  return -t + Math.log((2.5066282746310005 * ser) / x)
+}
+function gammaQ(a, x) {
+  if (x <= 0) return 1
+  if (x < a + 1) {
+    let sum = 1 / a, del = sum, ap = a
+    for (let i = 0; i < 200; i += 1) { ap += 1; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-12) break }
+    return 1 - sum * Math.exp(-x + a * Math.log(x) - lnGamma(a))
+  }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d
+  for (let i = 1; i < 200; i += 1) {
+    const an = -i * (i - a)
+    b += 2
+    d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300
+    c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300
+    d = 1 / d
+    const del = d * c
+    h *= del
+    if (Math.abs(del - 1) < 1e-12) break
+  }
+  return Math.exp(-x + a * Math.log(x) - lnGamma(a)) * h
+}
+export const pKhiDeux = (x, ddl) => gammaQ(ddl / 2, x / 2)
+
+// Test de Kruskal-Wallis (comparaison de k groupes indépendants sur des rangs, avec correction des ex aequo)
+// + taille d'effet ε² = H / (N − 1) (Tomczak & Tomczak, 2014 : ≈ 0,01 petit, 0,08 moyen, 0,26 grand).
+// groupes = [[valeurs], …] ; on ignore les groupes de moins de 2 élèves.
+export function kruskalWallis(groupes, { nMin = 2 } = {}) {
+  const gs = groupes.filter((g) => g.length >= nMin)
+  const N = gs.reduce((a, g) => a + g.length, 0)
+  if (gs.length < 2 || N < MIN_POUR_CORRELATION) return null
+  const tous = gs.flatMap((g, i) => g.map((x) => [x, i]))
+  const r = rangs(tous.map((t) => t[0]))
+  const sommes = new Array(gs.length).fill(0)
+  tous.forEach((t, j) => { sommes[t[1]] += r[j] })
+  let H = (12 / (N * (N + 1))) * sommes.reduce((a, R, i) => a + (R * R) / gs[i].length, 0) - 3 * (N + 1)
+  const compte = new Map()
+  tous.forEach((t) => compte.set(t[0], (compte.get(t[0]) || 0) + 1))
+  const ties = [...compte.values()].reduce((a, t) => a + t ** 3 - t, 0)
+  const C = 1 - ties / (N ** 3 - N)
+  if (C <= 0) return null
+  H /= C
+  const ddl = gs.length - 1
+  const eps2 = H / (N - 1)
+  return { H, ddl, p: pKhiDeux(H, ddl), N, k: gs.length, eps2, effet: eps2 < 0.01 ? 'négligeable' : eps2 < 0.08 ? 'petit' : eps2 < 0.26 ? 'moyen' : 'grand' }
 }
 
 // Comparaison du stress selon une propriété de l'élève (niveau, classe, profil…)

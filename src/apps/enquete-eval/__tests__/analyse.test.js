@@ -170,3 +170,26 @@ describe('fiabilité et qualité', () => {
     expect(q.douteuse).toBe(true)
   })
 })
+
+describe('comparaison de groupes', () => {
+  it('khi² et Kruskal-Wallis donnent les valeurs de référence', async () => {
+    const { pKhiDeux, kruskalWallis } = await import('../analyse.js')
+    expect(pKhiDeux(3.841, 1)).toBeCloseTo(0.05, 3)
+    expect(pKhiDeux(5.991, 2)).toBeCloseTo(0.05, 3)
+    const kw = kruskalWallis([[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12, 13, 14, 15]])
+    expect(kw.H).toBeCloseTo(12.5, 6)
+    expect(kw.p).toBeCloseTo(Math.exp(-6.25), 6)
+    expect(kw.effet).toBe('grand')
+    expect(kruskalWallis([[1, 2], [3]])).toBeNull()
+  })
+  it('la question fratrie existe, compare la pression des parents', async () => {
+    const { indiceParChoix } = await import('../analyse.js')
+    const q = Q.find((x) => x.id === 'fratrie')
+    expect(q.actif).toBe(true)
+    const l = enrichir(['L’aîné·e (le ou la plus grand·e)', 'Le ou la plus jeune'].flatMap((f, i) => Array.from({ length: 6 }, (_, k) => {
+      const e = eleve(`${i}-${k}`, { parents: i === 0 ? 5 : 1 }); e.reponses.fratrie = f; return e
+    })), Q)
+    const g = indiceParChoix(l, q, 'pression_parents')
+    expect(g[0].moyenne).toBeGreaterThan(g[1].moyenne)
+  })
+})

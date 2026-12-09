@@ -31,6 +31,13 @@ export const REFERENCES = {
   Marsh1987: { court: 'Marsh (1987)', apa: 'Marsh, H. W. (1987). The big-fish-little-pond effect on academic self-concept. Journal of Educational Psychology, 79(3), 280–295.' },
   Flett2016: { court: 'Flett et al. (2016), CAPS', apa: 'Flett, G. L., Hewitt, P. L., Besser, A., et al. (2016). The Child–Adolescent Perfectionism Scale: Development, psychometric properties, and associations with stress, distress, and psychiatric symptoms. Journal of Psychoeducational Assessment, 34(7), 634–652.' },
 
+  // ---------- Famille : fratrie ----------
+  FalboPolit1986: { court: 'Falbo & Polit (1986)', apa: 'Falbo, T., & Polit, D. F. (1986). Quantitative review of the only child literature: Research evidence and theory development. Psychological Bulletin, 100(2), 176–189.' },
+  Downey1995: { court: 'Downey (1995)', apa: 'Downey, D. B. (1995). When bigger is not better: Family size, parental resources, and children’s educational performance. American Sociological Review, 60(5), 746–761.' },
+  HotzPantano2015: { court: 'Hotz & Pantano (2015)', apa: 'Hotz, V. J., & Pantano, J. (2015). Strategic parenting, birth order, and school performance. Journal of Population Economics, 28(4), 911–936.' },
+  KruskalWallis1952: { court: 'Kruskal & Wallis (1952)', apa: 'Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. Journal of the American Statistical Association, 47(260), 583–621.' },
+  Tomczak2014: { court: 'Tomczak & Tomczak (2014)', apa: 'Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited: An overview of some recommended measures of effect size. Trends in Sport Sciences, 21(1), 19–25.' },
+
   // ---------- Ressources : préparation, efficacité, soutien, coping, climat ----------
   Zimmerman2002: { court: 'Zimmerman (2002)', apa: 'Zimmerman, B. J. (2002). Becoming a self-regulated learner: An overview. Theory Into Practice, 41(2), 64–70.' },
   PintrichDeGroot1990: { court: 'Pintrich & De Groot (1990), MSLQ', apa: 'Pintrich, P. R., & De Groot, E. V. (1990). Motivational and self-regulated learning components of classroom academic performance. Journal of Educational Psychology, 82(1), 33–40.' },
@@ -70,7 +77,7 @@ export const REFERENCES = {
 }
 
 // Références de la démarche (méthodologie générale), affichées dans « Méthode » et exportées
-export const REFS_METHODE = ['Borgers2000', 'Borgers2004', 'Marsh1986', 'MellorMoore2014', 'Lichtenfeld2012', 'MeadeCraig2012', 'SteeleAronson1995', 'Cronbach1951', 'Taber2018', 'Podsakoff2003']
+export const REFS_METHODE = ['KruskalWallis1952', 'Tomczak2014', 'Borgers2000', 'Borgers2004', 'Marsh1986', 'MellorMoore2014', 'Lichtenfeld2012', 'MeadeCraig2012', 'SteeleAronson1995', 'Cronbach1951', 'Taber2018', 'Podsakoff2003']
 
 export const citationCourte = (cle) => REFERENCES[cle]?.court || cle
 export const citationApa = (cle) => REFERENCES[cle]?.apa || cle
