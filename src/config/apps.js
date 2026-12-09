@@ -1,4 +1,4 @@
-import { Activity, ChefHat, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, ClipboardList, ChefHat, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -112,6 +112,15 @@ export const APPS = [
     description: 'Les activités des élèves (sans code)',
     icon: FlaskConical,
     couleur: 'from-lime-400 via-emerald-500 to-violet-600',
+    profils: ['maxence'],
+  },
+  {
+    id: 'enquete-eval',
+    to: '/enquete-eval',
+    nom: 'Enquête éval',
+    description: 'Le stress des élèves face aux évaluations (élèves + espace enseignant)',
+    icon: ClipboardList,
+    couleur: 'from-sky-400 via-indigo-500 to-amber-400',
     profils: ['maxence'],
   },
   {

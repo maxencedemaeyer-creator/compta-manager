@@ -27,6 +27,7 @@ import TodoView from './views/todo/TodoView.jsx'
 const MaisonView = lazy(() => import('./views/maison/MaisonView.jsx'))
 const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
 const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'))
+const EnqueteEvalApp = lazy(() => import('./apps/enquete-eval/EnqueteEvalApp.jsx'))
 import AtlasView from './views/atlas/AtlasView.jsx'
 import AtlasBelgiqueView from './views/atlas/AtlasBelgiqueView.jsx'
 import AtlasMondeView from './views/atlas/AtlasMondeView.jsx'
@@ -319,6 +320,9 @@ export default function App() {
         <Route path="/mathematics/*" element={<Suspense fallback={<Chargement />}><MathematicsApp base="/mathematics" retour="/maxence" /></Suspense>} />
         <Route path="/abaques/:page?" element={<VersAbaques />} />
         <Route path="/maxence/abaques/:page?" element={<VersAbaques />} />
+
+        {/* Enquête éval (publique : accès élève ; l'espace enseignant a son propre code) */}
+        <Route path="/enquete-eval/*" element={<Suspense fallback={<Chargement />}><EnqueteEvalApp base="/enquete-eval" retour="/maxence" /></Suspense>} />
 
         {/* Application Jeux (Game Center) */}
         <Route path="/maxence/jeux" element={<Protege><JeuxView /></Protege>} />
