@@ -190,6 +190,7 @@ export default function Eleve({ retour, base }) {
             <div className="mx-auto mt-5 max-w-md space-y-3 rounded-3xl bg-white p-5 text-left text-lg shadow-sm">
               <p>👋 Ici, <b>ce n’est pas un test</b>. Il n’y a <b>pas de bonne ou de mauvaise réponse</b>, et il n’y a pas de note.</p>
               <p>On veut juste savoir comment tu te sens avant une évaluation, pour mieux t’aider.</p>
+              <p>🗓️ Pense aux <b>évaluations de cette année</b> (interros, contrôles, bilans). Réponds comme c’est <b>vraiment</b> pour toi, pas comme il faudrait.</p>
               <p>🔒 Tes réponses sont lues seulement par les adultes de l’école (ils verront ton nom).</p>
               <p>Tu peux passer une question si tu préfères ne pas répondre. Et tu peux toucher le 🔊 pour qu’on te la lise.</p>
             </div>
@@ -232,6 +233,9 @@ export default function Eleve({ retour, base }) {
 
         {(etape === 'quiz' || etape === 'envoi') && q && (
           <div>
+            {questions.length >= 20 && i === Math.floor(questions.length / 2) && (
+              <p className="mb-2 text-center text-base font-semibold text-emerald-700">💪 Bravo, tu es déjà à la moitié ! Continue à répondre comme c’est pour toi.</p>
+            )}
             <div className="mb-3 flex items-center gap-3">
               <div className="h-4 flex-1 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={i + 1}>
                 <div className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all" style={{ width: `${((i + 1) / questions.length) * 100}%` }} />

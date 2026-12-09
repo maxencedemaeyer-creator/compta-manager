@@ -9,31 +9,54 @@ avec résultats, profils, corrélations, export Excel et éditeur de questions.
 - `/enquete-eval/eleve` : le quiz (adresse à donner aux élèves, bouton « Copier le lien » dans le centre enseignant)
 - `/enquete-eval/enseignant` : centre enseignant (code)
 
-## Le questionnaire (`questionnaire.js`)
-~50 questions, 4 types de réponses visuels (visages, barres, ronds, curseur 0-10) + choix + texte libre.
-Un **profil complet** : le stress en 3 volets (ressenti, corps, peurs/pensées → indice `stress`) et ses facteurs possibles :
-pression des parents / des copains / de soi-même (→ indice `pression`), préparation, confiance, conditions à l'école,
-soutien, rythme de vie (sommeil, écrans, activités), + du contexte (matière, type d'évaluation, aide souhaitée).
-Chaque bloc donne un indice 0-100 (haut = « plus » de la chose : voir `BLOCS[..].sens`).
-Tous les énoncés vont dans le même sens (pas de phrases « à l'envers »). Inspiré des échelles d'anxiété de test pour enfants,
-mais **non validé cliniquement** : outil de repérage de tendances.
+## Le questionnaire (`questionnaire.js`, v2 « recherche »)
+74 questions (forme complète, ≈ 10-12 min) ou ≈ 43 (**forme courte**, un clic dans l'éditeur), 4 types de réponses visuels
+(visages, barres, ronds, curseur 0-10) + choix + texte libre. Chaque question a **deux faces** :
+- `texte` : ce que lit l'élève (une idée, mots du quotidien, pas de négation, pas d'item inversé) ;
+- `sci` : sa **formulation scientifique** `{ construit, formulation, refs, note }`, modifiable dans l'éditeur,
+  affichée dans la « Vue scientifique », l'onglet **🔬 Méthode** et l'export.
+
+Les blocs (indices 0-100, voir `BLOCS[..].sens` et `BLOCS[..].sci`) :
+- **Anxiété d'évaluation** (indice `stress`), modèle à 4 composantes de la MTAS (Putwain et al., 2021) :
+  inquiétudes (worry), trous et concentration (interférence cognitive), tension ressentie, signes dans le corps ;
+  + l'**évitement** mesuré à part (corrélat, pas symptôme) ;
+- **Pression** (indice `pression`) : parents (contrôle et considération conditionnels), autres élèves (comparaison,
+  humiliation sociale), soi-même (perfectionnisme orienté vers soi, CAPS) ;
+- **Ressources** : préparation (quantité, précocité, planification), **évaluer sa préparation** (métacognition,
+  calibration : « ma note est souvent plus basse / comme / plus haute que prévu », indices utilisés pour juger qu'on est prêt),
+  **méthodes de travail** (techniques à forte utilité selon Dunlosky et al., 2013 + inventaire des techniques peu efficaces),
+  confiance (efficacité personnelle), soutien (parents, enseignant·e, camarades, recherche d'aide),
+  façons de se calmer (coping), climat de classe (droit à l'erreur, buts de maîtrise) ;
+- **Contraintes** : conditions d'évaluation (charge, temps, consignes, appels à la peur, CEB), rythme de vie (coucher, écrans) ;
+- **Contexte** (non agrégé) : matière, type d'évaluation, aide souhaitée, genre (en fin de questionnaire) + 1 item de **contrôle d'attention**.
+
+Bibliographie complète (APA 7) dans `references.js`. Les items sont **adaptés** d'instruments publiés (CTAS, MTAS, TAICA,
+PISA 2015, HBSC, CAPS, PALS, SDQ-I, CASSS, SRCM…) : ce n'est pas une version validée de ces échelles, d'où le calcul de
+la fiabilité sur les données de l'école. Outil de repérage de tendances, **pas** un outil clinique.
+
+Un questionnaire déjà enregistré en v1 garde ses questions : elles reçoivent automatiquement leur formulation scientifique
+(par identifiant), et l'éditeur propose de charger la v2.
 
 ## Analyses (`analyse.js`, sans dépendance, testées)
 - indices par élève, **profils** (stress × préparation, seuils dans `reglages.js`) + indicateur « pression forte » ;
+- **fiabilité** : α de Cronbach par indice (repères de Taber, 2018) ;
+- **qualité des données** : contrôle d'attention, réponses identiques partout, taux de réponse ; filtre « exclure les réponses douteuses » ;
 - corrélations de **Spearman** (n ≥ 10) avec p approchée, matrice des indices, classement des facteurs liés au stress,
   phrases d'hypothèses prudentes ; stress moyen par groupe (niveau, classe, réponse à chaque question à choix).
 
 ## Données et export
 - Chaque réponse contient **une copie du questionnaire** : modifier ou supprimer des questions ne casse jamais les anciennes données.
 - « Passation » (nom donné dans l'éditeur) : refaire l'enquête plus tard et comparer avant / après les stratégies.
-- Export Excel (`exportExcel.js`, 6 feuilles : Réponses, Réponses (long), Indices, Questions, Résumé, Corrélations), CSV, JSON.
+- Export Excel (`exportExcel.js`, 8 feuilles : Réponses, Réponses (long), Indices (+ qualité), Questions (texte élève ↔ formulation
+  scientifique, construit, références, codage), Construits (définitions + α), Résumé, Corrélations, Références), CSV, JSON
+  (avec définitions des indices et bibliographie).
   Option **anonymiser** (E001, E002…).
 
 ## Copier sur un autre site
 1. Copier le dossier `src/apps/enquete-eval/`.
 2. Dépendances npm : `react`, `react-router-dom`, `lucide-react`, `firebase`, `fflate`, `@fontsource/lexend`, Tailwind.
 3. `acces.js` est le **seul** fichier qui parle à Firebase (il importe `auth` et `db` de `src/firebase/config.js`) ; collections Firestore :
-   `enqueteEvalReponses`, `enqueteEvalConfig/questionnaire`. Les règles du site doivent autoriser la lecture/écriture à un utilisateur anonyme connecté.
+   `enqueteEvalReponses`, `enqueteEvalConfig/questionnaire` (`{ questions, classes, passation, version }`). Les règles du site doivent autoriser la lecture/écriture à un utilisateur anonyme connecté.
 4. Une route : `<Route path="/enquete-eval/*" element={<EnqueteEvalApp base="/enquete-eval" retour="/" />} />`.
 
 ## Confidentialité

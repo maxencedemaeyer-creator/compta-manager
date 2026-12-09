@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth'
 import { auth, db } from '../../firebase/config.js'
-import { CLASSES_PAR_DEFAUT, COLLECTION_REPONSES, DOC_CONFIG } from './reglages.js'
-import { QUESTIONS_PAR_DEFAUT } from './questionnaire.js'
+import { COLLECTION_REPONSES, DOC_CONFIG } from './reglages.js'
+import { lireConfig } from './questionnaire.js'
 
 // =============================================================
 //  ENQUÊTE ÉVAL : SEUL fichier qui parle à Firebase.
@@ -11,7 +11,7 @@ import { QUESTIONS_PAR_DEFAUT } from './questionnaire.js'
 //  (ou remplacer ce fichier par un autre stockage : mêmes fonctions exportées).
 //
 //  Firestore :
-//   • enqueteEvalConfig/questionnaire : { questions, classes, passation }
+//   • enqueteEvalConfig/questionnaire : { questions, classes, passation, version }
 //   • enqueteEvalReponses/<id>        : une réponse d'élève (avec une copie du questionnaire)
 // =============================================================
 
@@ -32,16 +32,7 @@ export function useConnexion() {
   return { pret, erreur }
 }
 
-const CONFIG_DEFAUT = { questions: QUESTIONS_PAR_DEFAUT, classes: CLASSES_PAR_DEFAUT, passation: '' }
-
-function lireConfig(donnees) {
-  const d = donnees || {}
-  return {
-    questions: Array.isArray(d.questions) && d.questions.length ? d.questions : QUESTIONS_PAR_DEFAUT,
-    classes: Array.isArray(d.classes) && d.classes.length ? d.classes : CLASSES_PAR_DEFAUT,
-    passation: typeof d.passation === 'string' ? d.passation : '',
-  }
-}
+const CONFIG_DEFAUT = lireConfig(null)
 
 // Questionnaire + classes + nom de la passation, en direct. Si Firebase tarde, les questions de départ.
 export function useConfig(pret) {

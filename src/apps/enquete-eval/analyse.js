@@ -1,4 +1,4 @@
-import { BLOCS_INDICE, COMPOSITES, INDICES, codeReponse, nomIndice, compteDansIndice, niveauDeClasse, noteSur100, texteReponse } from './questionnaire.js'
+import { BLOCS_INDICE, COMPOSITES, INDICES, avecScience, codeReponse, controleReussi, nomIndice, compteDansIndice, niveauDeClasse, noteSur100, texteReponse } from './questionnaire.js'
 import { MIN_POUR_CORRELATION, SEUILS } from './reglages.js'
 
 // =============================================================
@@ -17,9 +17,9 @@ export function questionsDe(reponse, questionsActuelles) {
 
 // Toutes les questions rencontrées : celles d'aujourd'hui d'abord, puis les anciennes (supprimées depuis).
 export function questionsConnues(reponses, questionsActuelles) {
-  const vues = new Map(questionsActuelles.map((q) => [q.id, q]))
+  const vues = new Map(questionsActuelles.map((q) => [q.id, avecScience(q)]))
   for (const r of reponses) {
-    for (const q of r.questionnaire || []) if (!vues.has(q.id)) vues.set(q.id, { ...q, supprimee: true })
+    for (const q of r.questionnaire || []) if (!vues.has(q.id)) vues.set(q.id, avecScience({ ...q, supprimee: true }))
   }
   return [...vues.values()]
 }
@@ -80,7 +80,27 @@ export function profilDe(ind) {
   return 'entre_deux'
 }
 
-// Une ligne enrichie par élève : indices + profil + niveau
+// ---------- Qualité des données (Meade & Craig, 2012) ----------
+// • taux : part des questions affichées qui ont reçu une réponse
+// • lignesDroites : même réponse à toutes les échelles (≥ 10 réponses) → réponses peut-être données sans lire
+// • attention : item de contrôle réussi (true / false / null si absent)
+export function qualiteDe(reponse, questionsActuelles) {
+  const qs = questionsDe(reponse, questionsActuelles).filter((q) => q.actif !== false && q.type !== 'texte')
+  const val = (q) => reponse.reponses?.[q.id]
+  const repondu = qs.filter((q) => { const v = val(q); return v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length) })
+  const echelles = qs.filter((q) => q.type === 'echelle' && q.controle === undefined).map(val).filter((v) => v !== undefined && v !== null && v !== '')
+  const qc = qs.find((q) => q.controle !== undefined)
+  const attention = qc ? controleReussi(qc, val(qc)) : null
+  const lignesDroites = echelles.length >= 10 && new Set(echelles.map(Number)).size === 1
+  return {
+    taux: qs.length ? repondu.length / qs.length : null,
+    lignesDroites,
+    attention,
+    douteuse: lignesDroites || attention === false,
+  }
+}
+
+// Une ligne enrichie par élève : indices + profil + niveau + qualité
 export function enrichir(reponses, questionsActuelles) {
   return reponses.map((r) => {
     const ind = indices(r, questionsActuelles)
@@ -90,8 +110,55 @@ export function enrichir(reponses, questionsActuelles) {
       ind,
       profil: profilDe(ind),
       pressionForte: ind.pression !== null && ind.pression >= SEUILS.pressionHaute,
+      qualite: qualiteDe(r, questionsActuelles),
     }
   })
+}
+
+// ---------- Fiabilité : α de Cronbach (Cronbach, 1951) ----------
+// Calculé sur les élèves ayant répondu à tous les items de l'indice (suppression listwise).
+// α = k/(k-1) · (1 − Σ variances des items / variance du total). Repères (Taber, 2018) :
+// ≥ 0,80 bon ; ≥ 0,70 acceptable ; ≥ 0,60 limite (tolérable pour 2-3 items) ; < 0,60 faible.
+const variance = (xs) => {
+  const m = moyenne(xs)
+  return xs.length > 1 ? xs.reduce((a, x) => a + (x - m) ** 2, 0) / (xs.length - 1) : 0
+}
+export function alphaCronbach(lignes, questions, blocs) {
+  const items = questions.filter((q) => blocs.includes(q.bloc) && compteDansIndice(q) && !q.supprimee)
+  const k = items.length
+  if (k < 2) return { alpha: null, k, n: 0, items }
+  const completes = lignes
+    .map((l) => items.map((q) => noteSur100(q, l.reponses?.[q.id])))
+    .filter((v) => v.every((x) => x !== null))
+  const n = completes.length
+  if (n < MIN_POUR_CORRELATION) return { alpha: null, k, n, items }
+  const sommeVar = items.reduce((a, _, j) => a + variance(completes.map((v) => v[j])), 0)
+  const varTotal = variance(completes.map((v) => v.reduce((a, b) => a + b, 0)))
+  const alpha = varTotal === 0 ? null : (k / (k - 1)) * (1 - sommeVar / varTotal)
+  return { alpha, k, n, items }
+}
+
+export function lectureAlpha(a) {
+  if (a === null || a === undefined) return 'non calculable'
+  return a >= 0.8 ? 'bon' : a >= 0.7 ? 'acceptable' : a >= 0.6 ? 'limite' : 'faible'
+}
+
+// α de chaque indice (blocs et composites)
+export function fiabilites(lignes, questions) {
+  return INDICES.map((cle) => ({ cle, ...alphaCronbach(lignes, questions, COMPOSITES[cle]?.blocs || [cle]) }))
+}
+
+// Résumé de la qualité de l'échantillon
+export function resumeQualite(lignes) {
+  const n = lignes.length
+  const taux = lignes.map((l) => l.qualite?.taux).filter((x) => x !== null && x !== undefined)
+  return {
+    n,
+    tauxMoyen: taux.length ? moyenne(taux) : null,
+    attentionRatee: lignes.filter((l) => l.qualite?.attention === false),
+    lignesDroites: lignes.filter((l) => l.qualite?.lignesDroites),
+    douteuses: lignes.filter((l) => l.qualite?.douteuse),
+  }
 }
 
 // ---------- Statistiques ----------
@@ -158,6 +225,7 @@ export function variables(lignes, questions) {
   }
   for (const q of questions) {
     if (!(q.type === 'echelle' || q.type === 'curseur' || (q.type === 'choix' && q.ordonne))) continue
+    if (q.controle !== undefined) continue
     vars.push({
       cle: `q:${q.id}`, nom: q.texte, bloc: q.bloc, question: q,
       valeurs: lignes.map((l) => noteSur100(q, l.reponses?.[q.id])),

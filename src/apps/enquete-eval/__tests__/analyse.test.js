@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { QUESTIONS_PAR_DEFAUT, noteSur100, niveauDeClasse } from '../questionnaire.js'
-import { enrichir, indices, spearman, correlationsAvecStress, hypotheses, repartition } from '../analyse.js'
+import { BLOCS, COMPOSITES, FORME_COURTE, QUESTIONS_PAR_DEFAUT, avecScience, lireConfig, noteSur100, niveauDeClasse } from '../questionnaire.js'
+import { REFERENCES } from '../references.js'
+import { alphaCronbach, enrichir, fiabilites, indices, qualiteDe, spearman, correlationsAvecStress, hypotheses, repartition } from '../analyse.js'
 import { construireFeuilles, fabriquerXlsx, versCsv } from '../exportExcel.js'
 import { unzipSync, strFromU8 } from 'fflate'
 
@@ -10,8 +11,9 @@ const Q = QUESTIONS_PAR_DEFAUT
 function eleve(id, { stress = 3, prepa = 3, parents = 3, classe = 'P5A' } = {}) {
   const reponses = {}
   for (const q of Q) {
-    if (q.type === 'echelle') {
-      const n = q.bloc === 'preparation' ? prepa : q.bloc === 'pression_parents' ? parents : ['ressenti', 'corps', 'peurs'].includes(q.bloc) ? stress : 3
+    if (q.controle !== undefined) reponses[q.id] = q.controle
+    else if (q.type === 'echelle') {
+      const n = q.bloc === 'preparation' ? prepa : q.bloc === 'pression_parents' ? parents : COMPOSITES.stress.blocs.includes(q.bloc) ? stress : 3
       reponses[q.id] = n
     } else if (q.type === 'curseur') reponses[q.id] = (stress - 1) * 2.5
     else if (q.type === 'choix' && q.ordonne) reponses[q.id] = q.options[Math.round(((prepa - 1) / 4) * (q.options.length - 1))]
@@ -73,7 +75,8 @@ describe('corrélations', () => {
     const c = correlationsAvecStress(lignes, Q)
     const parents = c.find((x) => x.variable.cle === 'indice:pression_parents')
     expect(parents.res.rho).toBeGreaterThan(0.9)
-    expect(c.every((x) => !['ressenti', 'corps', 'peurs'].includes(x.variable.bloc))).toBe(true)
+    expect(c.every((x) => !COMPOSITES.stress.blocs.includes(x.variable.bloc))).toBe(true)
+    expect(c.some((x) => x.variable.cle === 'q:attention')).toBe(false)
     expect(hypotheses(c).some((h) => /pression/i.test(h.texte))).toBe(true)
   })
   it('répartition des réponses', () => {
@@ -85,12 +88,17 @@ describe('corrélations', () => {
 
 describe('export', () => {
   const lignes = enrichir([eleve('a'), eleve('b', { stress: 5 })], Q)
-  it('construit les 6 feuilles et un xlsx lisible', () => {
+  it('construit les 8 feuilles et un xlsx lisible', () => {
     const f = construireFeuilles(lignes, Q)
-    expect(f.map((x) => x.nom)).toEqual(['Réponses', 'Réponses (long)', 'Indices', 'Questions', 'Résumé', 'Corrélations'])
+    expect(f.map((x) => x.nom)).toEqual(['Réponses', 'Réponses (long)', 'Indices', 'Questions', 'Construits', 'Résumé', 'Corrélations', 'Références'])
     expect(f[0].lignes).toHaveLength(3)
+    const dico = f[3].lignes
+    expect(dico[0]).toContain('Formulation scientifique')
+    const ventre = dico.find((r) => r[0] === 'ventre')
+    expect(ventre[dico[0].indexOf('Formulation scientifique')]).toMatch(/abdominales/)
+    expect(f[7].lignes.length).toBeGreaterThan(20)
     const zip = unzipSync(fabriquerXlsx(f))
-    expect(Object.keys(zip)).toContain('xl/worksheets/sheet6.xml')
+    expect(Object.keys(zip)).toContain('xl/worksheets/sheet8.xml')
     expect(strFromU8(zip['xl/workbook.xml'])).toContain('Réponses (long)')
   })
   it('anonymise', () => {
@@ -105,5 +113,51 @@ describe('export', () => {
   })
   it('csv avec séparateur point-virgule', () => {
     expect(versCsv([['a', 'b;c']])).toContain('a;"b;c"')
+  })
+})
+
+describe('questionnaire scientifique', () => {
+  it('chaque question a une formulation scientifique et des références connues', () => {
+    for (const q of Q) {
+      expect(q.sci?.construit, q.id).toBeTruthy()
+      expect(q.sci?.formulation, q.id).toBeTruthy()
+      for (const r of q.sci.refs) expect(REFERENCES[r], `${q.id} → ${r}`).toBeTruthy()
+    }
+    for (const [k, b] of Object.entries(BLOCS)) for (const r of b.sci.refs) expect(REFERENCES[r], `${k} → ${r}`).toBeTruthy()
+  })
+  it('identifiants uniques, forme courte valide', () => {
+    expect(new Set(Q.map((q) => q.id)).size).toBe(Q.length)
+    for (const id of FORME_COURTE) expect(Q.some((q) => q.id === id), id).toBe(true)
+  })
+  it('complète une ancienne question (v1) sans casser une formulation existante', () => {
+    expect(avecScience({ id: 'tete', bloc: 'corps', type: 'echelle', texte: 'x' }).sci.construit).toMatch(/céphalées/i)
+    expect(avecScience({ id: 'ventre', texte: 'x', sci: { construit: 'Mon construit' } }).sci.construit).toBe('Mon construit')
+    const c = lireConfig({ questions: [{ id: 'ventre', bloc: 'corps', type: 'echelle', texte: 'x' }] })
+    expect(c.version).toBe(1)
+    expect(c.questions[0].sci.formulation).toBeTruthy()
+    expect(lireConfig(null).version).toBe(2)
+  })
+})
+
+describe('fiabilité et qualité', () => {
+  it('α de Cronbach élevé pour des items cohérents', () => {
+    const lignes = Array.from({ length: 30 }, (_, k) => eleve(`e${k}`, { stress: (k % 5) + 1 }))
+    const a = alphaCronbach(lignes, Q, COMPOSITES.stress.blocs)
+    expect(a.k).toBeGreaterThan(5)
+    expect(a.alpha).toBeGreaterThan(0.95)
+    expect(fiabilites(lignes, Q).find((f) => f.cle === 'corps').alpha).toBeGreaterThan(0.9)
+  })
+  it('α non calculable avec trop peu d’élèves', () => {
+    expect(alphaCronbach([eleve('a')], Q, ['corps']).alpha).toBeNull()
+  })
+  it('repère le contrôle d’attention raté et les réponses identiques', () => {
+    const ok = qualiteDe(eleve('a', { stress: 2 }), Q)
+    expect(ok.attention).toBe(true)
+    const e = eleve('b')
+    e.reponses.attention = 1
+    const q = qualiteDe(e, Q)
+    expect(q.attention).toBe(false)
+    expect(q.lignesDroites).toBe(true)
+    expect(q.douteuse).toBe(true)
   })
 })

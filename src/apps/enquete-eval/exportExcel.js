@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
-import { BLOCS, BLOCS_INDICE, ECHELLES, INDICES, TYPES, codeReponse, nomIndice, texteReponse } from './questionnaire.js'
-import { PROFILS, arrondi, matriceIndices, questionsConnues, repartition } from './analyse.js'
+import { BLOCS, ECHELLES, INDICES, TYPES, codeReponse, compteDansIndice, nomIndice, scienceIndice, sensIndice, texteReponse, COMPOSITES } from './questionnaire.js'
+import { PROFILS, arrondi, fiabilites, lectureAlpha, matriceIndices, questionsConnues, repartition } from './analyse.js'
+import { REFERENCES, REFS_METHODE, citationApa, refsCourtes } from './references.js'
 
 // =============================================================
 //  ENQUÊTE ÉVAL : export Excel (.xlsx), CSV et JSON, sans bibliothèque en plus.
@@ -8,9 +9,11 @@ import { PROFILS, arrondi, matriceIndices, questionsConnues, repartition } from 
 //   • « Réponses »        : une ligne par élève, une colonne par question (codes 1-5, 0-10…)
 //   • « Réponses (long) » : une ligne par élève ET par question (idéal tableau croisé dynamique)
 //   • « Indices »         : les indices 0-100 et le profil de chaque élève
-//   • « Questions »       : le dictionnaire (id, texte, type, codage) pour comprendre les colonnes
+//   • « Questions »       : le dictionnaire : texte élève ↔ formulation scientifique, construit, références, codage
+//   • « Construits »      : définition scientifique de chaque indice + fiabilité (α de Cronbach)
 //   • « Résumé »          : répartition des réponses par question (prêt pour un graphique)
 //   • « Corrélations »    : matrice des indices
+//   • « Références »      : bibliographie complète (APA 7)
 // =============================================================
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -82,23 +85,40 @@ export function construireFeuilles(lignes, questionsActuelles, { anonymiser = fa
     })])
   }
 
-  const long = [[...entete, ...base, 'Question', 'Bloc', 'Code', 'Réponse']]
+  const long = [[...entete, ...base, 'Question', 'Bloc', 'Construit (bloc)', 'Formulation scientifique', 'Code', 'Réponse']]
   for (const l of ordre) {
     for (const q of questions) {
       const v = l.reponses?.[q.id]
       if (v === undefined || v === null || v === '') continue
-      long.push([...idCols(l), ...baseVals(l), q.id, BLOCS[q.bloc]?.nom || q.bloc, codeReponse(q, v), texteReponse(q, v)])
+      long.push([...idCols(l), ...baseVals(l), q.id, BLOCS[q.bloc]?.nom || q.bloc, BLOCS[q.bloc]?.sci?.construit || '', q.sci?.formulation || '', codeReponse(q, v), texteReponse(q, v)])
     }
   }
 
-  const ind = [[...entete, ...base, ...INDICES.map((b) => `Indice ${nomIndice(b)} (0-100)`), 'Profil', 'Pression forte']]
+  const ind = [[...entete, ...base, ...INDICES.map((b) => `Indice ${nomIndice(b)} (0-100)`), 'Profil', 'Pression forte', 'Taux de réponse (%)', 'Contrôle d’attention', 'Mêmes réponses partout', 'Réponse douteuse']]
   for (const l of ordre) {
-    ind.push([...idCols(l), ...baseVals(l), ...INDICES.map((b) => arrondi(l.ind[b])), l.profil ? PROFILS[l.profil].nom : '', l.pressionForte ? 'oui' : 'non'])
+    const qa = l.qualite || {}
+    ind.push([...idCols(l), ...baseVals(l), ...INDICES.map((b) => arrondi(l.ind[b])), l.profil ? PROFILS[l.profil].nom : '', l.pressionForte ? 'oui' : 'non',
+      qa.taux === null || qa.taux === undefined ? null : arrondi(qa.taux * 100), qa.attention === null || qa.attention === undefined ? '' : qa.attention ? 'réussi' : 'raté', qa.lignesDroites ? 'oui' : 'non', qa.douteuse ? 'oui' : 'non'])
   }
 
-  const dico = [['Question', 'Bloc', 'Type', 'Texte', 'Codage', 'Dans un indice', 'Supprimée du questionnaire']]
+  const dico = [['Question', 'Bloc', 'Construit du bloc', 'Type', 'Texte (lu par l’élève)', 'Construit (item)', 'Formulation scientifique', 'Note méthodologique', 'Références', 'Codage', 'Dans un indice', 'Supprimée du questionnaire']]
   for (const q of questions) {
-    dico.push([q.id, BLOCS[q.bloc]?.nom || q.bloc, TYPES[q.type] || q.type, q.texte, codageTexte(q), BLOCS_INDICE.includes(q.bloc) && q.scoreBloc !== false && (q.type === 'echelle' || q.type === 'curseur' || (q.type === 'choix' && q.ordonne)) ? 'oui' : 'non', q.supprimee ? 'oui' : 'non'])
+    dico.push([q.id, BLOCS[q.bloc]?.nom || q.bloc, BLOCS[q.bloc]?.sci?.construit || '', TYPES[q.type] || q.type, q.texte, q.sci?.construit || '', q.sci?.formulation || '', q.sci?.note || '', refsCourtes(q.sci?.refs), codageTexte(q), compteDansIndice(q) ? 'oui' : 'non', q.supprimee ? 'oui' : 'non'])
+  }
+
+  const fia = fiabilites(lignes, questions)
+  const construits = [['Indice', 'Nom', 'Construit scientifique', 'Définition opérationnelle', 'Cadre théorique', 'Sens du score', 'Blocs agrégés', 'Items (k)', 'Identifiants des items', 'α de Cronbach', 'Lecture de α', 'n (réponses complètes)', 'Références']]
+  for (const f of fia) {
+    const sci = scienceIndice(f.cle) || {}
+    construits.push([f.cle, nomIndice(f.cle), sci.construit || '', sci.definition || '', sci.cadre || '', sensIndice(f.cle), (COMPOSITES[f.cle]?.blocs || [f.cle]).join(' + '), f.k, f.items.map((q) => q.id).join(', '), f.alpha === null ? null : arrondi(f.alpha, 2), lectureAlpha(f.alpha), f.n, refsCourtes(sci.refs)])
+  }
+
+  const utilisees = new Set(REFS_METHODE)
+  for (const q of questions) (q.sci?.refs || []).forEach((r) => utilisees.add(r))
+  for (const c of INDICES) (scienceIndice(c)?.refs || []).forEach((r) => utilisees.add(r))
+  const biblio = [['Clé', 'Référence (APA 7)', 'Rôle']]
+  for (const cle of [...utilisees].sort((a, b) => citationApa(a).localeCompare(citationApa(b)))) {
+    biblio.push([cle, citationApa(cle), REFS_METHODE.includes(cle) ? 'méthodologie' : REFERENCES[cle] ? 'construit / item' : 'ajoutée à la main'])
   }
 
   const resume = [['Question', 'Texte', 'Réponse', 'Nombre', 'Pourcentage', 'Nombre de répondants']]
@@ -117,8 +137,10 @@ export function construireFeuilles(lignes, questionsActuelles, { anonymiser = fa
     { nom: 'Réponses (long)', lignes: long },
     { nom: 'Indices', lignes: ind },
     { nom: 'Questions', lignes: dico },
+    { nom: 'Construits', lignes: construits },
     { nom: 'Résumé', lignes: resume },
     { nom: 'Corrélations', lignes: corr },
+    { nom: 'Références', lignes: biblio },
   ]
 }
 
