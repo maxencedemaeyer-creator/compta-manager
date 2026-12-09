@@ -172,6 +172,12 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
   const svgRef = useRef(null)
   const [taille, setTaille] = useState({ w: 1000, h: 800 })
   const [vue, setVue] = useState({ k: 1, x: 0, y: 0 })
+  // Pendant un geste, la transformation est appliquée directement au DOM (aucun rendu React) ;
+  // l'état `vue` (qui recalcule étiquettes et placements) n'est validé qu'une fois le geste terminé.
+  const groupeRef = useRef(null)
+  const vueVive = useRef({ k: 1, x: 0, y: 0 })
+  const vueValidee = useRef({ k: 1, x: 0, y: 0 })
+  const minuteur = useRef(null)
   const pointeurs = useRef(new Map())
   const geste = useRef(null)
 
@@ -207,6 +213,8 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
     return t
   }, [atlas, carte, couche])
 
+  const transformDe = useCallback((v) => `translate(${X0 + v.x} ${Y0 + v.y}) scale(${v.k}) translate(${-X0} ${-Y0})`, [X0, Y0])
+
   const limiter = useCallback(
     (v) => {
       const k = Math.min(ZOOM_MAX, Math.max(1, v.k))
@@ -214,6 +222,25 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
     },
     [W, H]
   )
+
+  // Applique une nouvelle vue tout de suite (DOM) et valide l'état React peu après la dernière action
+  const modifierVue = useCallback(
+    (f) => {
+      const v = limiter(f(vueVive.current))
+      vueVive.current = v
+      groupeRef.current?.setAttribute('transform', transformDe(v))
+      // Le zoom change la taille « écran » des textes : on les masque jusqu'à la validation
+      if (v.k !== vueValidee.current.k) svgRef.current?.classList.add('en-zoom')
+      clearTimeout(minuteur.current)
+      minuteur.current = setTimeout(() => {
+        vueValidee.current = vueVive.current
+        setVue(vueVive.current)
+        svgRef.current?.classList.remove('en-zoom')
+      }, 140)
+    },
+    [limiter, transformDe]
+  )
+  useEffect(() => () => clearTimeout(minuteur.current), [])
 
   // Point de l'écran → coordonnées de la carte (origine = coin de la zone affichée)
   const versCarte = useCallback((clientX, clientY) => {
@@ -226,13 +253,13 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
 
   const zoomerAutour = useCallback(
     (facteur, ux, uy) => {
-      setVue((v) => {
+      modifierVue((v) => {
         const k = Math.min(ZOOM_MAX, Math.max(1, v.k * facteur))
         const f = k / v.k
-        return limiter({ k, x: ux - (ux - v.x) * f, y: uy - (uy - v.y) * f })
+        return { k, x: ux - (ux - v.x) * f, y: uy - (uy - v.y) * f }
       })
     },
-    [limiter]
+    [modifierVue]
   )
 
   useEffect(() => {
@@ -263,7 +290,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
       const dy = e.clientY - avant.y
       if (geste.current && Math.hypot(e.clientX - geste.current.depart.x, e.clientY - geste.current.depart.y) > 6) geste.current.bouge = true
       p.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      setVue((v) => limiter({ ...v, x: v.x + dx * upp, y: v.y + dy * upp }))
+      modifierVue((v) => ({ ...v, x: v.x + dx * upp, y: v.y + dy * upp }))
     } else if (p.size === 2) {
       const autre = [...p.entries()].find(([id]) => id !== e.pointerId)[1]
       const distAvant = Math.hypot(avant.x - autre.x, avant.y - autre.y)
@@ -272,10 +299,10 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
       const milieuApres = versCarte((e.clientX + autre.x) / 2, (e.clientY + autre.y) / 2)
       p.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (distAvant > 0) {
-        setVue((v) => {
+        modifierVue((v) => {
           const k = Math.min(ZOOM_MAX, Math.max(1, (v.k * distApres) / distAvant))
           const f = k / v.k
-          return limiter({ k, x: milieuApres[0] - (milieuAvant[0] - v.x) * f, y: milieuApres[1] - (milieuAvant[1] - v.y) * f })
+          return { k, x: milieuApres[0] - (milieuAvant[0] - v.x) * f, y: milieuApres[1] - (milieuAvant[1] - v.y) * f }
         })
       }
     }
@@ -363,6 +390,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
         }}
       >
         <defs>
+          <style>{'.en-zoom .atlas-txt{display:none}'}</style>
           {/* Bruxelles dans la carte des communautés : hachures jaune (flamande) / bleu (française) */}
           <pattern id="atlas-hachures" patternUnits="userSpaceOnUse" width={px(12)} height={px(12)} patternTransform="rotate(45)">
             <rect width={px(12)} height={px(6)} fill="#fcd34d" />
@@ -370,7 +398,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
           </pattern>
         </defs>
 
-        <g transform={`translate(${X0 + vue.x} ${Y0 + vue.y}) scale(${vue.k}) translate(${-X0} ${-Y0})`}>
+        <g ref={groupeRef} transform={transformDe(vue)}>
           {/* Mer du Nord : un grand fond bleu, sur lequel on repose la terre (France, Pays-Bas…) à la couleur de la page */}
           {mer && (
             <g pointerEvents="none">
@@ -407,6 +435,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
               const fs = px(v.type === 'mer' ? 17 : 14)
               return (
                 <text
+                  className="atlas-txt"
                   key={v.nom}
                   x={v.x}
                   y={v.y}
@@ -425,7 +454,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
 
           {/* Noms des zones de la couche */}
           {noms && nomsZonesAffiches.length > 0 && (
-            <g pointerEvents="none" textAnchor="middle" fill="#0f172a" fontWeight="800">
+            <g className="atlas-txt" pointerEvents="none" textAnchor="middle" fill="#0f172a" fontWeight="800">
               {nomsZonesAffiches.map((z) => {
                 const n = z.lignes.length
                 return (
@@ -446,7 +475,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
 
           {/* Noms des communes (zoom) */}
           {etiquettesCommunes.length > 0 && (
-            <g pointerEvents="none" textAnchor="middle" fill="#1e293b" fontWeight="600">
+            <g className="atlas-txt" pointerEvents="none" textAnchor="middle" fill="#1e293b" fontWeight="600">
               {etiquettesCommunes.map((c) => {
                 const fs = px(11)
                 return (
@@ -460,7 +489,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
 
           {/* Noms des rivières et des canaux */}
           {noms && (
-            <g pointerEvents="none" textAnchor="middle" fontStyle="italic" fontWeight="700">
+            <g className="atlas-txt" pointerEvents="none" textAnchor="middle" fontStyle="italic" fontWeight="700">
               {listeNoms.map((r) => {
                 const pos = placement.rivieres[r.id]
                 if (!pos) return null
@@ -476,7 +505,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
 
           {/* Écussons des autoroutes et des rings : E (vert), A et R (bleu) */}
           {noms && (reseaux.autoroutes || reseaux.rings) && (
-            <g pointerEvents="none" textAnchor="middle" fontWeight="800">
+            <g className="atlas-txt" pointerEvents="none" textAnchor="middle" fontWeight="800">
               {[...(reseaux.autoroutes ? atlas.reseaux.autoroutes : []), ...(reseaux.rings ? atlas.reseaux.rings || [] : [])]
                 .filter((a, i, tous) => a.badge && tous.findIndex((b) => b.ref === a.ref) === i)
                 .map((a) => {
@@ -508,6 +537,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
                   {v.type === 'ville' && <circle cx={v.x} cy={v.y} r={r} fill="#374151" stroke="#ffffff" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />}
                   {lettre && (
                     <text
+                      className="atlas-txt"
                       x={lettre.x}
                       y={lettre.y}
                       fontSize={fs}
@@ -535,7 +565,7 @@ export default function CarteAtlas({ carte, atlas, couche, noms, villes, nomsVil
           <Minus size={22} />
         </button>
         {vue.k > 1.01 && (
-          <button type="button" aria-label="Vue entière" className={boutons} onClick={() => setVue({ k: 1, x: 0, y: 0 })}>
+          <button type="button" aria-label="Vue entière" className={boutons} onClick={() => modifierVue(() => ({ k: 1, x: 0, y: 0 }))}>
             <Maximize2 size={20} />
           </button>
         )}
