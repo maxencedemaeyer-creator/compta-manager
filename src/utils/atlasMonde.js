@@ -185,7 +185,7 @@ export const PLANISPHERES = [
 //   centre  : longitude placée au milieu de la carte
 //   inverse : carte retournée (sud en haut)
 //   pole    : 'nord' | 'sud' (vue du pôle)
-export function construireVue({ projectionId, centre = 0, inverse = false, pole = 'nord' }) {
+export function construireVue({ projectionId, centre = 0, inverse = false, pole = 'nord', latitude = 20 }) {
   const def = PROJECTIONS.find((p) => p.id === projectionId) || PROJECTIONS[0]
   const proj = def.fabrique()
   const polaire = def.type === 'pole-nord'
@@ -193,7 +193,7 @@ export function construireVue({ projectionId, centre = 0, inverse = false, pole 
   const sud = polaire && pole === 'sud'
 
   if (polaire) proj.rotate([-centre, sud ? 90 : -90]).clipAngle(150)
-  else if (globe) proj.rotate([-centre, -20])
+  else if (globe) proj.rotate([-centre, -latitude])
   else proj.rotate([-centre, 0, inverse ? 180 : 0])
 
   const contour = def.contour
@@ -209,7 +209,7 @@ export function construireVue({ projectionId, centre = 0, inverse = false, pole 
   const path = geoPath(proj).digits(1)
 
   // Position d'un point (lon, lat) sur la carte, ou null s'il est caché (face cachée du globe, hors cadre)
-  const centreGlobe = [centre, 20]
+  const centreGlobe = [centre, latitude]
   const place = (lon, lat) => {
     if (globe && geoDistance([lon, lat], centreGlobe) > Math.PI / 2 - 0.05) return null
     const p = proj([lon, lat])
@@ -217,7 +217,7 @@ export function construireVue({ projectionId, centre = 0, inverse = false, pole 
     return p
   }
 
-  return { def, proj, path, largeur: LARGEUR, hauteur, contourD: path(contour), place, globe, polaire }
+  return { def, proj, path, largeur: LARGEUR, hauteur, contourD: path(contour), place, globe, polaire, latitude }
 }
 
 // Tracé d'un parallèle ou d'un méridien (suite de points assez serrés pour suivre la courbure)

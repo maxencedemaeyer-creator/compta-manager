@@ -63,7 +63,7 @@ const Terres = memo(function Terres({ continents, mode, zones }) {
   )
 })
 
-export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, fuseauxLegaux = null, heure, climat, nomsZones = true, avecGrille, tissot, centre, selection, onSelection }) {
+export default function CarteMonde({ vue, donneesContinents, listeContinents, frontieres, pays, avecPays, hemispheres, poles, couleurs, nomsContinents, nomsOceans, lignes, nomsLignes, fuseaux, fuseauxLegaux = null, heure, climat, nomsZones = true, avecGrille, tissot, centre, onRotation, selection, onSelection }) {
   const W = vue.largeur
   const H = vue.hauteur
   const boite = useRef(null)
@@ -81,7 +81,7 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
     return () => ro.disconnect()
   }, [])
   // Nouvelle projection : on revient à la vue entière
-  useEffect(() => setZoom({ k: 1, x: 0, y: 0 }), [vue])
+  useEffect(() => setZoom((z) => (z.k === 1 && z.x === 0 && z.y === 0 ? z : { k: 1, x: 0, y: 0 })), [vue])
 
   const echelle = Math.min(taille.w / W, taille.h / H)
   const upp = 1 / echelle
@@ -150,6 +150,30 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
     return () => el.removeEventListener('wheel', surMolette)
   }, [versCarte, zoomerAutour])
 
+  // Globe : le glisser le fait tourner (tant qu'on n'a pas zoomé). Les mouvements sont regroupés
+  // à raison d'un recalcul par image affichée.
+  const rotation = useRef({ lon: 0, lat: 20, attente: null, raf: 0 })
+  rotation.current.lon = centre
+  rotation.current.lat = vue.latitude ?? 20
+  useEffect(() => () => cancelAnimationFrame(rotation.current.raf), [])
+  function tourner(dx, dy) {
+    const r = rotation.current
+    const pxRayon = (W / 2) * echelle // rayon du globe en pixels d'écran
+    const deg = (180 / Math.PI) / pxRayon
+    const base = r.attente || { lon: r.lon, lat: r.lat }
+    let lon = base.lon - dx * deg
+    lon = ((((lon + 180) % 360) + 360) % 360) - 180
+    const lat = Math.max(-90, Math.min(90, base.lat + dy * deg))
+    r.attente = { lon, lat }
+    if (!r.raf)
+      r.raf = requestAnimationFrame(() => {
+        r.raf = 0
+        const a = r.attente
+        r.attente = null
+        if (a) onRotation?.(Math.round(a.lon * 10) / 10, Math.round(a.lat * 10) / 10)
+      })
+  }
+
   function surAppui(e) {
     svgRef.current.setPointerCapture?.(e.pointerId)
     pointeurs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -165,7 +189,9 @@ export default function CarteMonde({ vue, donneesContinents, listeContinents, fr
       const dy = e.clientY - avant.y
       if (geste.current && Math.hypot(e.clientX - geste.current.depart.x, e.clientY - geste.current.depart.y) > 6) geste.current.bouge = true
       p.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      setZoom((v) => limiter({ ...v, x: v.x + dx * upp, y: v.y + dy * upp }))
+      if (vue.globe && onRotation && zoom.k <= 1.01) {
+        if (geste.current?.bouge) tourner(dx, dy)
+      } else setZoom((v) => limiter({ ...v, x: v.x + dx * upp, y: v.y + dy * upp }))
     } else if (p.size === 2) {
       const autre = [...p.entries()].find(([id]) => id !== e.pointerId)[1]
       const distAvant = Math.hypot(avant.x - autre.x, avant.y - autre.y)

@@ -52,6 +52,7 @@ export default function AtlasMondeView() {
   // Projection : 'defaut' (Robinson) | 'p:<projection>' | 'pl:<planisphère>'
   const [cadre, setCadre] = useState('defaut')
   const [centre, setCentre] = useState(0)
+  const [latitudeGlobe, setLatitudeGlobe] = useState(20)
   const [grille, setGrille] = useState(false)
   const [tissot, setTissot] = useState(false)
 
@@ -69,10 +70,10 @@ export default function AtlasMondeView() {
 
   // La projection de la carte (par défaut : Robinson, centrée sur Greenwich)
   const reglage = useMemo(() => {
-    if (defProjection) return { projectionId: defProjection.id, centre, pole: 'nord' }
+    if (defProjection) return { projectionId: defProjection.id, centre, latitude: latitudeGlobe, pole: 'nord' }
     if (defPlani) return { projectionId: defPlani.projection, centre: defPlani.centre, inverse: !!defPlani.inverse, pole: defPlani.pole || 'nord' }
     return { projectionId: PROJECTION_BASE, centre: 0 }
-  }, [defProjection, defPlani, centre])
+  }, [defProjection, defPlani, centre, latitudeGlobe])
   const vue = useMemo(() => construireVue(reglage), [reglage])
 
   // Lignes dessinées : celles cochées + les limites des hémisphères (équateur ; Greenwich et 180°) + celles des zones climatiques
@@ -208,7 +209,7 @@ export default function AtlasMondeView() {
               <Explication titre={defProjection.nom} badge={PROPRIETES[defProjection.propriete]} texte={defProjection.texte} />
               <Titre>Centre de la carte</Titre>
               {CENTRES.map((c) => (
-                <Ligne key={c.id} actif={centre === c.id} titre={c.nom} onClick={() => setCentre(c.id)} />
+                <Ligne key={c.id} actif={centre === c.id} titre={c.nom} onClick={() => { setCentre(c.id); setLatitudeGlobe(20) }} />
               ))}
             </>
           )}
@@ -260,6 +261,7 @@ export default function AtlasMondeView() {
           avecGrille={grille}
           tissot={tissot}
           centre={reglage.centre}
+          onRotation={(lon, lat) => { setCentre(lon); setLatitudeGlobe(lat) }}
           selection={selection}
           onSelection={setSelection}
         />
