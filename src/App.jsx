@@ -322,6 +322,7 @@ export default function App() {
         <Route path="/maxence/abaques/:page?" element={<VersAbaques />} />
 
         {/* Enquête éval (publique : accès élève ; l'espace enseignant a son propre code) */}
+        <Route path="/maxence/enquete-eval/*" element={<Protege><Suspense fallback={<Chargement />}><EnqueteEvalApp base="/maxence/enquete-eval" baseEleve="/enquete-eval" retour="/maxence" sansCode /></Suspense></Protege>} />
         <Route path="/enquete-eval/*" element={<Suspense fallback={<Chargement />}><EnqueteEvalApp base="/enquete-eval" retour="/maxence" /></Suspense>} />
 
         {/* Application Jeux (Game Center) */}

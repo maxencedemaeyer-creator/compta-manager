@@ -116,7 +116,7 @@ export const APPS = [
   },
   {
     id: 'enquete-eval',
-    to: '/enquete-eval',
+    to: '/maxence/enquete-eval',
     nom: 'Enquête éval',
     description: 'Le stress des élèves face aux évaluations (élèves + espace enseignant)',
     icon: ClipboardList,

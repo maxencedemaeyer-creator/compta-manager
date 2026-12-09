@@ -283,8 +283,8 @@ function Export({ lignes, questions }) {
 
 const ONGLETS = [['vue', 'Vue d’ensemble'], ['profils', 'Profils'], ['facteurs', 'Facteurs et liens'], ['reponses', 'Réponses'], ['export', 'Exporter']]
 
-export default function Enseignant({ retour, base }) {
-  const [ok, setOk] = useState(() => sessionStorage.getItem(CLE_SESSION) === '1')
+export default function Enseignant({ retour, base, baseEleve = base, sansCode = false }) {
+  const [ok, setOk] = useState(() => sansCode || sessionStorage.getItem(CLE_SESSION) === '1')
   const { pret, erreur } = useConnexion()
   const { config } = useConfig(ok && pret)
   const { reponses, chargement, erreur: erreurLecture } = useReponses(ok && pret)
@@ -297,7 +297,7 @@ export default function Enseignant({ retour, base }) {
   const classes = [...new Set(toutes.map((l) => l.classe))].sort()
   const lignes = toutes.filter((l) => (!filtre.passation || (l.passation || '') === (filtre.passation === '__sans' ? '' : filtre.passation)) && (!filtre.classe || l.classe === filtre.classe))
   const questions = useMemo(() => questionsConnues(lignes, config.questions).filter((q) => !q.supprimee || lignes.some((l) => l.reponses?.[q.id] !== undefined)), [lignes, config.questions])
-  const lien = `${window.location.origin}${base}/eleve`
+  const lien = `${window.location.origin}${baseEleve}/eleve`
 
   if (!ok) return <Code onOk={() => setOk(true)} retour={retour || `${base}`} />
   if (erreur || erreurLecture) return <div className="p-6 text-center text-red-700">Problème de connexion : {erreur || erreurLecture}</div>
