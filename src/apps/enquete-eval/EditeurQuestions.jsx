@@ -190,8 +190,8 @@ export default function EditeurQuestions({ config, nbReponses }) {
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={ajouter} className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"><Plus size={16} />Ajouter une question</button>
-          <button type="button" onClick={() => formeCourte(true)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" title="Affiche seulement les ~40 questions centrales (≈ 6 min)">Forme courte ({b.questions.filter((q) => FORME_COURTE.has(q.id)).length})</button>
-          <button type="button" onClick={() => formeCourte(false)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" title="Affiche toutes les questions (≈ 10-12 min)">Forme complète ({b.questions.length})</button>
+          <button type="button" onClick={() => formeCourte(true)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" title="Affiche seulement les questions centrales (questionnaire par défaut)">Forme courte ({b.questions.filter((q) => FORME_COURTE.has(q.id)).length})</button>
+          <button type="button" onClick={() => formeCourte(false)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" title="Affiche aussi les questions masquées de la banque (≈ 10-12 min)">Tout afficher ({b.questions.length})</button>
           <button type="button" onClick={() => { if (window.confirm('Remplacer tout le questionnaire par celui de départ ?')) departV2() }} className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-sm text-slate-500"><RotateCcw size={16} />Questionnaire de départ</button>
           <div className="flex-1" />
           {modifie && <button type="button" onClick={() => { setBrouillon(null); setMessage('') }} className="rounded-xl px-3 py-2 text-sm text-slate-500">Annuler</button>}

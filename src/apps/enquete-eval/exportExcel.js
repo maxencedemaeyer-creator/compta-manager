@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import { BLOCS, ECHELLES, INDICES, TYPES, codeReponse, compteDansIndice, nomIndice, scienceIndice, sensIndice, texteReponse, COMPOSITES } from './questionnaire.js'
-import { PROFILS, arrondi, fiabilites, lectureAlpha, matriceIndices, questionsConnues, repartition } from './analyse.js'
+import { PROFILS, arrondi, fiabilites, lectureAlpha, matriceIndices, questionsUtiles, repartition } from './analyse.js'
 import { REFERENCES, REFS_METHODE, citationApa, refsCourtes } from './references.js'
 
 // =============================================================
@@ -66,7 +66,7 @@ function codageTexte(q) {
 }
 
 export function construireFeuilles(lignes, questionsActuelles, { anonymiser = false } = {}) {
-  const questions = questionsConnues(lignes, questionsActuelles)
+  const questions = questionsUtiles(lignes, questionsActuelles)
   const ordre = [...lignes].sort((a, b) => String(a.classe).localeCompare(String(b.classe)) || String(a.nom).localeCompare(String(b.nom)) || String(a.prenom).localeCompare(String(b.prenom)))
   const code = new Map(ordre.map((l, i) => [l.id, `E${String(i + 1).padStart(3, '0')}`]))
   const ident = (l) => (anonymiser ? [code.get(l.id), '', ''] : [code.get(l.id), l.nom, l.prenom])

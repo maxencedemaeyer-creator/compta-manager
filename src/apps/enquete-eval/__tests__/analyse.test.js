@@ -125,6 +125,15 @@ describe('questionnaire scientifique', () => {
     }
     for (const [k, b] of Object.entries(BLOCS)) for (const r of b.sci.refs) expect(REFERENCES[r], `${k} → ${r}`).toBeTruthy()
   })
+  it('par défaut : seules les 43 questions de la forme courte sont affichées', () => {
+    expect(Q.filter((q) => q.actif).length).toBe(FORME_COURTE.size)
+    expect(Q.filter((q) => q.actif).every((q) => FORME_COURTE.has(q.id))).toBe(true)
+  })
+  it('une question masquée ne compte pas dans l’indice', () => {
+    const e = eleve('a', { stress: 5 })
+    delete e.reponses.coeur // masquée par défaut
+    expect(indices(e, Q).corps).toBe(100)
+  })
   it('identifiants uniques, forme courte valide', () => {
     expect(new Set(Q.map((q) => q.id)).size).toBe(Q.length)
     for (const id of FORME_COURTE) expect(Q.some((q) => q.id === id), id).toBe(true)

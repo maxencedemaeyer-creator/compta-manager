@@ -10,7 +10,8 @@ avec résultats, profils, corrélations, export Excel et éditeur de questions.
 - `/enquete-eval/enseignant` : centre enseignant (code)
 
 ## Le questionnaire (`questionnaire.js`, v2 « recherche »)
-74 questions (forme complète, ≈ 10-12 min) ou ≈ 43 (**forme courte**, un clic dans l'éditeur), 4 types de réponses visuels
+**43 questions affichées par défaut** (forme courte, ≈ 6-7 min). Les 31 autres de la banque (74 au total) sont présentes
+mais masquées : on peut les réactiver une à une ou avec « Tout afficher » dans l'éditeur. 4 types de réponses visuels
 (visages, barres, ronds, curseur 0-10) + choix + texte libre. Chaque question a **deux faces** :
 - `texte` : ce que lit l'élève (une idée, mots du quotidien, pas de négation, pas d'item inversé) ;
 - `sci` : sa **formulation scientifique** `{ construit, formulation, refs, note }`, modifiable dans l'éditeur,

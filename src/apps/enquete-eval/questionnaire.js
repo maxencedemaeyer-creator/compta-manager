@@ -183,7 +183,8 @@ const FREQ = { echelle: 'frequence' }
 const ACC = { echelle: 'accord' }
 const STR = { echelle: 'stress' }
 
-export const QUESTIONS_PAR_DEFAUT = [
+// Banque complète (74 questions). Par défaut, seule la forme courte est affichée (voir plus bas).
+const BANQUE = [
   // ---------- TENSION RESSENTIE (affectif) ----------
   Q('stress_global', 'ressenti', 'curseur', 'Quand il y a une évaluation, es-tu stressé·e ? Montre-le avec le curseur.', { aide: ['Pas du tout stressé·e', 'Très très stressé·e'] },
     S('Anxiété d’évaluation globale (trait)', 'Intensité auto-rapportée de l’anxiété habituellement ressentie face aux évaluations, sur une échelle visuelle analogique de 0 à 10.', ['Zeidner1998', 'Lichtenfeld2012'], 'Item d’ancrage global, placé en premier pour recueillir une impression spontanée.')),
@@ -385,7 +386,7 @@ export const QUESTIONS_PAR_DEFAUT = [
 ]
 
 // Formulations scientifiques de départ, par identifiant (pour compléter d'anciennes questions)
-const SCIENCE_PAR_ID = Object.fromEntries(QUESTIONS_PAR_DEFAUT.map((q) => [q.id, q.sci]))
+const SCIENCE_PAR_ID = Object.fromEntries(BANQUE.map((q) => [q.id, q.sci]))
 // Anciennes questions (v1) retirées ou reformulées : leur sens scientifique reste connu
 Object.assign(SCIENCE_PAR_ID, {
   stress_attente: S('Tension – phase d’attente du résultat', 'Anxiété d’état ressentie dans l’attente du résultat.', ['Zeidner1998']),
@@ -396,8 +397,9 @@ Object.assign(SCIENCE_PAR_ID, {
   activites: S('Charge extrascolaire', 'Nombre de jours d’activités extrascolaires par semaine.', []),
 })
 
-// FORME COURTE (~40 questions, ~6 min) : au moins 2 items par composante, items les plus
-// centraux de chaque construit. Activable en un clic dans l'éditeur.
+// FORME COURTE (43 questions, ≈ 6-7 min) = questionnaire par défaut : au moins 2 items par
+// composante, les plus centraux de chaque construit. Les autres questions de la banque sont
+// présentes mais masquées (« Tout afficher » dans l'éditeur).
 export const FORME_COURTE = new Set([
   'stress_global', 'stress_pendant', 'connait_stresse', 'ventre', 'sommeil', 'peur_note', 'peur_rater', 'trou', 'concentration',
   'eviter', 'repousser', 'parents_attentes', 'parents_decus', 'parents_gentils', 'copains', 'air_nul', 'moi_pression', 'erreur',
@@ -405,6 +407,9 @@ export const FORME_COURTE = new Set([
   'plusieurs_fois', 'revoir_erreurs', 'bon_ecole', 'capable', 'parents_rassurent', 'prof_rassure', 'respirer', 'encourager',
   'droit_erreur', 'progresser', 'manque_temps', 'menaces', 'coucher', 'ecrans', 'apaiser', 'genre',
 ])
+
+export const QUESTIONS_PAR_DEFAUT = BANQUE.map((q) => ({ ...q, actif: FORME_COURTE.has(q.id) }))
+
 
 // Complète une question sans formulation scientifique (anciennes données, ancien questionnaire)
 export function avecScience(q) {

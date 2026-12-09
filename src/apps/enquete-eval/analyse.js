@@ -15,6 +15,12 @@ export function questionsDe(reponse, questionsActuelles) {
   return Array.isArray(reponse.questionnaire) && reponse.questionnaire.length ? reponse.questionnaire : questionsActuelles
 }
 
+// Questions à montrer dans les résultats : celles affichées aujourd'hui + toute question qui a reçu une réponse
+export function questionsUtiles(lignes, questionsActuelles) {
+  const aDesReponses = (q) => lignes.some((l) => { const v = l.reponses?.[q.id]; return v !== undefined && v !== null && v !== '' })
+  return questionsConnues(lignes, questionsActuelles).filter((q) => (q.actif !== false && !q.supprimee) || aDesReponses(q))
+}
+
 // Toutes les questions rencontrées : celles d'aujourd'hui d'abord, puis les anciennes (supprimées depuis).
 export function questionsConnues(reponses, questionsActuelles) {
   const vues = new Map(questionsActuelles.map((q) => [q.id, avecScience(q)]))
@@ -27,7 +33,8 @@ export function questionsConnues(reponses, questionsActuelles) {
 // Indices de 0 à 100 : un par bloc (moyenne des notes de ses questions ; il faut au moins la moitié
 // des réponses) + les indices composés « stress » et « pression » (moyenne de toutes les questions de leurs blocs).
 export function indices(reponse, questionsActuelles) {
-  const qs = questionsDe(reponse, questionsActuelles)
+  // Les questions masquées aux élèves ne comptent pas (sinon elles « manquent » toujours)
+  const qs = questionsDe(reponse, questionsActuelles).filter((q) => q.actif !== false)
   const notesDe = (blocs) => qs
     .filter((q) => blocs.includes(q.bloc) && compteDansIndice(q))
     .map((q) => noteSur100(q, reponse.reponses?.[q.id]))
@@ -124,7 +131,7 @@ const variance = (xs) => {
   return xs.length > 1 ? xs.reduce((a, x) => a + (x - m) ** 2, 0) / (xs.length - 1) : 0
 }
 export function alphaCronbach(lignes, questions, blocs) {
-  const items = questions.filter((q) => blocs.includes(q.bloc) && compteDansIndice(q) && !q.supprimee)
+  const items = questions.filter((q) => blocs.includes(q.bloc) && compteDansIndice(q) && !q.supprimee && q.actif !== false)
   const k = items.length
   if (k < 2) return { alpha: null, k, n: 0, items }
   const completes = lignes

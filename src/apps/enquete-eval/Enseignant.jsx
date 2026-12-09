@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown, ClipboardCopy, Download, FlaskConical, Lock, Tr
 import { BLOCS, COMPOSITES, INDICES, couleurIndice, nomIndice, scienceIndice, sensIndice, texteReponse } from './questionnaire.js'
 import { REFERENCES, REFS_METHODE, citationApa, refsCourtes } from './references.js'
 import { CODE_ENSEIGNANT, MIN_POUR_CORRELATION } from './reglages.js'
-import { PROFILS, arrondi, correlationsAvecStress, enrichir, fiabilites, forceMots, hypotheses, lectureAlpha, matriceIndices, questionsConnues, repartition, resumeParBloc, resumeQualite, stressParChoix, stressParGroupe } from './analyse.js'
+import { PROFILS, arrondi, correlationsAvecStress, enrichir, fiabilites, forceMots, hypotheses, lectureAlpha, matriceIndices, questionsConnues, questionsUtiles, repartition, resumeParBloc, resumeQualite, stressParChoix, stressParGroupe } from './analyse.js'
 import { construireFeuilles, fabriquerXlsx, telecharger, TYPE_XLSX, versCsv } from './exportExcel.js'
 import { supprimerReponse, useConfig, useConnexion, useReponses } from './acces.js'
 import { Barres, Jauge, MatriceCorrelations, NuageStressPrepa } from './graphiques.jsx'
@@ -238,7 +238,7 @@ function Reponses({ lignes, questions, science }) {
         <thead><tr className="border-b text-left text-xs text-slate-500"><th className="py-2">Élève</th><th>Classe</th><th>Stress</th><th>Pression</th><th>Prépa.</th><th>Profil</th><th /></tr></thead>
         <tbody>
           {tri.map((l) => {
-            const qs = l.questionnaire?.length ? l.questionnaire : questions
+            const qs = (l.questionnaire?.length ? l.questionnaire : questions).filter((q) => q.actif !== false || l.reponses?.[q.id] !== undefined)
             return [
               <tr key={l.id} className="border-b border-slate-100">
                 <td className="py-2 font-medium"><button type="button" className="inline-flex items-center gap-1" onClick={() => setOuvert(ouvert === l.id ? null : l.id)}><ChevronDown size={14} className={ouvert === l.id ? 'rotate-180' : ''} />{l.prenom} {l.nom}</button>{l.qualite?.douteuse && <span className="ml-1.5 rounded bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800" title={l.qualite.attention === false ? 'Contrôle d’attention raté' : 'Même réponse à toutes les échelles'}>à vérifier</span>}</td>
@@ -393,7 +393,7 @@ export default function Enseignant({ retour, base, baseEleve = base, sansCode = 
   const passations = [...new Set(toutes.map((l) => l.passation || ''))].sort()
   const classes = [...new Set(toutes.map((l) => l.classe))].sort()
   const lignes = toutes.filter((l) => (!filtre.passation || (l.passation || '') === (filtre.passation === '__sans' ? '' : filtre.passation)) && (!filtre.classe || l.classe === filtre.classe) && (!filtre.sansDouteuses || !l.qualite?.douteuse))
-  const questions = useMemo(() => questionsConnues(lignes, config.questions).filter((q) => !q.supprimee || lignes.some((l) => l.reponses?.[q.id] !== undefined)), [lignes, config.questions])
+  const questions = useMemo(() => questionsUtiles(lignes, config.questions), [lignes, config.questions])
   const lien = `${window.location.origin}${baseEleve}/eleve`
 
   if (!ok) return <Code onOk={() => setOk(true)} retour={retour || `${base}`} />
