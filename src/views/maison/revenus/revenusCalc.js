@@ -15,8 +15,12 @@ export const PERSONNES = [
   { id: 'couple', nom: 'Couple', couleur: '#00b894' }, // rentrée attribuée aux deux
 ]
 // Les revenus à retenir sont ceux du couple : Maxence + Julie + Couple (tout est additionné).
-// Rentrée ponctuelle (prime, remboursement…) = fréquence « Une seule fois » à la date indiquée.
-export const estPonctuel = (revenu) => revenu.frequence === 'ponctuel'
+// « Primes et divers » (prime, remboursement, pécule…) : jamais lissés, comptés à part.
+// Champ `prime` (true/false) ; anciens revenus sans ce champ : prime si fréquence « Une seule fois ».
+// Une prime peut être unique (fréquence « ponctuel », un seul versement à la date `debut`)
+// ou récurrente (fréquence réelle : chaque année, chaque semestre…, avec fin facultative).
+export const estPonctuel = (revenu) => revenu.prime ?? revenu.frequence === 'ponctuel'
+export const estUnique = (revenu) => revenu.frequence === 'ponctuel'
 export const personne = (id) => PERSONNES.find((p) => p.id === id) || { id: id || 'autre', nom: id || 'Non précisé', couleur: '#94a3b8' }
 
 // Tous les revenus d'une année entière (perçus + à venir), avec « qui gagne »

@@ -6,7 +6,7 @@ import { Barres, CourbePrix } from '../commun/graphiques.jsx'
 import { BoutonPrincipal, BoutonSecondaire, Carte, Stat } from '../commun/composants.jsx'
 import { FormulaireFin, FormulaireTarif } from '../depenses/formulaires.jsx'
 import { FormulaireRevenu } from './formulaires.jsx'
-import { estPonctuel, personne, toutesRecettes } from './revenusCalc.js'
+import { estPonctuel, estUnique, personne, toutesRecettes } from './revenusCalc.js'
 import {
   anneeDe, aujourdhui, aCommence, avecTarif, changements, dateLisible, depenses, estActif, euro, euroRond,
   grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prochaineEcheance, prixActuel, sansTarif, surcout, tarifsTries, total, variationTotale,
@@ -36,7 +36,8 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
   const qui = personne(revenu.quiGagne)
   const actif = estActif(revenu, auj)
   const commence = aCommence(revenu, auj)
-  const ponctuel = estPonctuel(revenu)
+  const prime = estPonctuel(revenu) // primes et divers (jamais lissé)
+  const ponctuel = estUnique(revenu) // un seul versement
 
   const liste = depenses(revenu, auj)
   const totalPercu = total(liste)
@@ -101,7 +102,7 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-medium text-slate-500">
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: qui.couleur }} />
-              {ponctuel ? 'Rentrée ponctuelle · ' : ''}{qui.id === 'couple' ? 'revenu du couple' : `${qui.nom} gagne`}
+              {prime ? (ponctuel ? 'Rentrée ponctuelle · ' : 'Prime récurrente · ') : ''}{qui.id === 'couple' ? 'revenu du couple' : `${qui.nom} gagne`}
             </p>
             <h1 className="break-words text-2xl font-semibold tracking-tight text-slate-900">{revenu.nom}</h1>
           </div>
@@ -143,7 +144,9 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
           <div className="grid grid-cols-2 gap-3">
             <Stat label="Total perçu depuis le début" valeur={euroRond(totalPercu)} detail={`${liste.length} versement${liste.length > 1 ? 's' : ''}`} />
             <Stat label={`Perçu en ${anneeDe(auj)}`} valeur={euroRond(parAnnee[anneeDe(auj)] || 0)} detail="depuis le 1er janvier" />
-            <Stat accent label="Lissé par mois" valeur={anneeEntiere > 0 ? euroRond(anneeEntiere / 12) : '—'} detail={`total ${anneeDe(auj)} ÷ 12`} />
+            {prime
+            ? <Stat accent label="Primes et divers" valeur="Non lissé" detail="compté à part, quand il tombe" />
+            : <Stat accent label="Lissé par mois" valeur={anneeEntiere > 0 ? euroRond(anneeEntiere / 12) : '—'} detail={`total ${anneeDe(auj)} ÷ 12`} />}
             <Stat label={`Total ${anneeDe(auj)}`} valeur={anneeEntiere > 0 ? euroRond(anneeEntiere) : '—'} detail="perçu + à venir, année entière" />
             {evolution.length > 0 && <Stat label="Gain des augmentations" valeur={euroRond(gain)} ton={gain > 0 ? 'text-green-700' : gain < 0 ? 'text-red-600' : undefined} detail="par rapport au montant de départ" />}
           </div>
@@ -197,7 +200,7 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
         </div>
       </div>
 
-      <Modal open={fenetre === 'revenu'} onClose={() => setFenetre(null)} title={ponctuel ? 'Modifier la rentrée' : 'Modifier le revenu'}>
+      <Modal open={fenetre === 'revenu'} onClose={() => setFenetre(null)} title={prime ? 'Modifier la rentrée' : 'Modifier le revenu'}>
         {fenetre === 'revenu' && <FormulaireRevenu revenu={revenu} onEnregistrer={enregistrerRevenu} enCours={enCours} />}
       </Modal>
       <Modal open={fenetre === 'montant' || !!fenetre?.montant} onClose={() => setFenetre(null)} title={fenetre?.montant ? 'Modifier le montant' : 'Le montant a changé'}>

@@ -7,7 +7,7 @@ import { BoutonPrincipal, Carte, SelecteurPeriode, Stat, StatsAnnee, MiseEnPage,
 import { useRevenus } from './useRevenus.js'
 import { FormulaireRevenu } from './formulaires.jsx'
 import RevenuDetail from './RevenuDetail.jsx'
-import { PERSONNES, estPonctuel, personne, recettesPercues, toutesRecettes } from './revenusCalc.js'
+import { PERSONNES, estPonctuel, estUnique, personne, recettesPercues, toutesRecettes } from './revenusCalc.js'
 import {
   aCommence, anneeDe, anneesFutures, aujourdhui, dateLisible, estActif, estEnCours, euro, euroRond, grouper, nomFrequence,
   pourcent, prixActuel, total, variationTotale,
@@ -74,7 +74,12 @@ function Resume({ revenus, ouvrir }) {
 
   // revenus réguliers (salaires…) d'un côté, rentrées ponctuelles (primes…) de l'autre
   const reguliers = revenus.filter((r) => !estPonctuel(r))
-  const ponctuels = revenus.filter((r) => estPonctuel(r) && r.debut.startsWith(`${annee}-`)).sort((a, b) => b.debut.localeCompare(a.debut))
+  // primes et divers ayant au moins un versement dans l'année (uniques ou récurrentes)
+  const ponctuels = revenus
+    .filter(estPonctuel)
+    .map((r) => ({ r, lignes: ponctuelsLignes.filter((d) => d.revenu === r.id) }))
+    .filter((x) => x.lignes.length)
+    .sort((a, b) => b.lignes[0].date.localeCompare(a.lignes[0].date))
   const enCours = reguliers.filter((r) => estEnCours(r, auj))
   const aVenir = reguliers.filter((r) => estActif(r, auj) && !aCommence(r, auj))
   const termines = reguliers.filter((r) => !estActif(r, auj))
@@ -179,18 +184,19 @@ function Resume({ revenus, ouvrir }) {
                 <p className="mt-0.5 text-xs text-slate-500">Primes, impôts récupérés, remboursements… Jamais lissés sur l’année.</p>
               </header>
               <ul className="divide-y divide-slate-100">
-                {ponctuels.map((r) => {
+                {ponctuels.map(({ r, lignes }) => {
                   const p = personne(r.quiGagne)
-                  const avenir = r.debut > auj
+                  const avenir = lignes.every((d) => d.prevu)
+                  const dates = lignes.map((d) => dateLisible(d.date)).join(', ')
                   return (
                     <li key={r.id}>
                       <button type="button" onClick={() => ouvrir(r.id)} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${avenir ? 'opacity-70' : ''}`}>
                         <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.couleur }} title={p.nom} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-slate-900">{r.nom}</span>
-                          <span className="block text-xs text-slate-500">{p.id === 'couple' ? 'Couple' : p.nom} · {dateLisible(r.debut)}{avenir ? ' · à venir' : ''}</span>
+                          <span className="block text-xs text-slate-500">{p.id === 'couple' ? 'Couple' : p.nom} · {estUnique(r) ? dates : `${nomFrequence(r.frequence).toLowerCase()} · ${dates}`}{avenir ? ' · à venir' : ''}</span>
                         </span>
-                        <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-800">{euro(prixActuel(r, auj))}</span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-800">{euro(total(lignes))}</span>
                         <ChevronRight size={16} className="shrink-0 text-slate-300" />
                       </button>
                     </li>

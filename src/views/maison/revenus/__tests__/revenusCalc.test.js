@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { PERSONNES, estPonctuel, personne, recettesPercues, toutesRecettes } from '../revenusCalc.js'
+import { PERSONNES, estPonctuel, estUnique, personne, recettesPercues, toutesRecettes } from '../revenusCalc.js'
 import { avecTarif, coutMensuelActuel, grouper, total } from '../../depenses/depensesCalc.js'
 
 const salaire = {
@@ -51,5 +51,18 @@ describe('rentrées ponctuelles et couple', () => {
     const l = toutesRecettes([salaire, prime, cadeau], 2026, '2026-12-06')
     expect(total(l)).toBe(2400 * 2 + 2500 * 10 + 1000 + 250)
     expect(coutMensuelActuel(prime, '2026-12-06')).toBe(0) // un ponctuel ne fait pas partie du revenu mensuel régulier
+  })
+
+  it('primes et divers : uniques ou récurrentes, compatibles avec les anciens revenus', () => {
+    const ancienne = { frequence: 'ponctuel', debut: '2026-05-10' } // sans champ prime
+    const pecule = { id: 'p', mode: 'fixe', prime: true, frequence: 'annuel', debut: '2025-06-15', fin: '', tarifs: [{ id: 'a', depuis: '2025-06-15', montant: 1800 }] }
+    expect(estPonctuel(ancienne)).toBe(true)
+    expect(estUnique(ancienne)).toBe(true)
+    expect(estPonctuel(pecule)).toBe(true)
+    expect(estUnique(pecule)).toBe(false)
+    expect(estPonctuel(salaire)).toBe(false)
+    expect(estPonctuel({ ...salaire, prime: false })).toBe(false)
+    // une prime annuelle tombe une fois par an, y compris dans les prévisions
+    expect(toutesRecettes([pecule], 2027, '2026-12-10').map((d) => d.date)).toEqual(['2027-06-15'])
   })
 })
