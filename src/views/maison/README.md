@@ -7,6 +7,7 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 | **Dépenses** (« Dépenses et frais ») | `/<profil>/maison/depenses` (+ `/<id du poste>`) | fait |
 | **Revenus** (« Qui gagne ») | `/<profil>/maison/revenus` (+ `/<id du revenu>`) | fait |
 | **Balance / équilibre** | `/<profil>/maison/balance` | fait (revenus − dépenses) |
+| **Analyse** (« le conseiller ») | `/<profil>/maison/analyse` | fait, consultatif (rien à encoder) |
 
 `/<profil>/maison` redirige vers Dépenses. Ancienne adresse `/<profil>/maison/<id du poste>` → redirigée vers `/depenses/<id>`.
 
@@ -16,6 +17,13 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 - `depenses/` : `DepensesView.jsx` (résumé + liste des postes), `PosteDetail.jsx`, `formulaires.jsx`, `Pastille.jsx`, `depensesCalc.js` (tous les calculs, testés dans `__tests__/`), `useDepenses.js` (**seul accès aux données dépenses**).
 - `revenus/` : `RevenusView.jsx` (résumé + liste), `RevenuDetail.jsx`, `formulaires.jsx`, `revenusCalc.js` (personnes, recettes), `useRevenus.js` (**seul accès aux données revenus**). Un revenu a la forme d'un poste fixe : le calendrier de `depenses/depensesCalc.js` est réutilisé tel quel.
 - `balance/` : `BalanceView.jsx` : lit dépenses (`useDepenses`) et revenus (`useRevenus`), compare mois par mois et année par année.
+- `analyse/` : `AnalyseView.jsx` (une page qui tient à l'écran + fenêtres de détail), `visuels.jsx` (fenêtre pop-up, jauge, anneau, barres de solde, prospective), `analyseCalc.js` (tous les calculs, testés dans `__tests__/`). Onglet à part (police Fraunces italique, violet). Contenu :
+  - **Santé financière** (score /100 en 6 critères) + 4 indicateurs : poids des factures (factures ÷ revenus), reste à vivre / mois (revenus réguliers lissés − factures lissées), inflation perso (même panier de factures, aujourd'hui vs il y a 12 mois ; repère 2 % = objectif BCE), solde de l'année.
+  - **Trajectoire** : solde des 12 mois passés et 12 à venir, mois lourds (> 125 % du lissé).
+  - **Où part l'argent** : catégories en % des revenus avec repères indicatifs, essentiel / modulable, conseils par catégorie.
+  - **Pistes d'économie** : hausses de tarif > repère, factures variables qui dérivent (12 mois vs 12 mois), contrats inchangés depuis 3 ans, assurances payées en plusieurs fois, abonnements, plusieurs contrats chez un même fournisseur, crédits qui se terminent, budget qui dépend des primes.
+  - **Coût de la vie**, **Prospective** (5 ans, hypothèses d'inflation et d'indexation choisies dans la fenêtre, jamais enregistrées), **Revenus** (qui gagne, primes, effet ciseau).
+  - Les factures seules sont suivies (pas les courses) : le « solde » est un maximum théorique d'épargne.
 
 ## Données (Firestore, collections racine partagées entre profils)
 ### `maisonPostes` (dépenses)
