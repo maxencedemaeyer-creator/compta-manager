@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { analyseComplete, bilanAnnee, inflationPerso, moisLourds, opportunites, prospective, serieMensuelle } from '../analyseCalc.js'
+import { analyseComplete, facteurPrix, tauxInflation, vieQuotidienne, bilanAnnee, inflationPerso, moisLourds, opportunites, prospective, serieMensuelle } from '../analyseCalc.js'
 
 const AUJ = '2026-12-10'
 const salaire = { id: 's', mode: 'fixe', quiGagne: 'maxence', frequence: 'mensuel', debut: '2024-01-25', tarifs: [{ id: 'a', depuis: '2024-01-25', montant: 3000 }] }
@@ -26,7 +26,11 @@ describe('analyse : bilan et série', () => {
     expect(b.reguliers).toBe(60000)
     expect(b.primes).toBe(1200)
     expect(b.resteAVivre).toBeCloseTo(5000 - b.totalDep / 12)
-    expect(b.tauxCharges).toBeCloseTo((b.totalDep / 61200) * 100)
+    expect(b.tauxFactures).toBeCloseTo((b.totalDep / 61200) * 100)
+    // vie quotidienne estimée comptée dans les dépenses totales et l'épargne
+    expect(b.vie.mensuel).toBeGreaterThan(800)
+    expect(b.epargne).toBeCloseTo(61200 - b.totalDep - b.vie.annuel)
+    expect(b.tauxCharges).toBeCloseTo(((b.totalDep + b.vie.annuel) / 61200) * 100)
   })
   it('série de 24 mois, cumul à partir du mois en cours', () => {
     const s = serieMensuelle(postes, revenus, AUJ)
@@ -73,11 +77,11 @@ describe('analyse : pistes', () => {
 
 describe('analyse : prospective et score', () => {
   it('la fin du crédit fait baisser les factures, l’inflation les fait monter', () => {
-    const p0 = prospective(postes, revenus, AUJ, { inflation: 0, indexation: false, annees: 3 })
+    const p0 = prospective(postes, revenus, AUJ, { scenario: 0, indexation: false, annees: 3 })
     expect(p0).toHaveLength(4)
     expect(p0[2].totalDep).toBeLessThan(p0[0].totalDep)
     expect(p0[1].fins.map((f) => f.nom)).toContain('Crédit')
-    const p3 = prospective(postes, revenus, AUJ, { inflation: 3, indexation: false, annees: 3 })
+    const p3 = prospective(postes, revenus, AUJ, { scenario: 3, indexation: false, annees: 3 })
     expect(p3[3].totalDep).toBeGreaterThan(p0[3].totalDep)
     expect(p3[3].cumul).toBeLessThan(p0[3].cumul)
   })
@@ -92,5 +96,23 @@ describe('analyse : prospective et score', () => {
     const a = analyseComplete([], [], AUJ)
     expect(a.bilan.tauxCharges).toBeNull()
     expect(a.pistes).toEqual([])
+  })
+})
+
+describe('analyse : vie quotidienne et inflation belge', () => {
+  it('prévisions du Bureau du Plan puis 2 %', () => {
+    expect(tauxInflation(2026)).toBe(3.7)
+    expect(tauxInflation(2027)).toBe(4)
+    expect(tauxInflation(2030)).toBe(2)
+    expect(tauxInflation(2030, 3)).toBe(3)
+    expect(facteurPrix(2026, 2028)).toBeCloseTo(1.04 * 1.02)
+  })
+  it('montants indiqués fixes, estimations selon le niveau de vie, inflation après 2026', () => {
+    const moyen = vieQuotidienne(2026)
+    const sobre = vieQuotidienne(2026, { niveau: 'sobre' })
+    expect(moyen.lignes.find((l) => l.id === 'courses').mensuel).toBe(600)
+    expect(sobre.lignes.find((l) => l.id === 'courses').mensuel).toBe(600)
+    expect(sobre.mensuel).toBeLessThan(moyen.mensuel)
+    expect(vieQuotidienne(2027).mensuel).toBeCloseTo(moyen.mensuel * 1.04, 0)
   })
 })

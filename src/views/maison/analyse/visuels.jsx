@@ -124,7 +124,7 @@ export function BarresSolde({ mois, hauteur = 150, onChoisir, lourds = [] }) {
         {actif ? (
           <>
             <span className="font-semibold capitalize text-slate-800">{new Date(`${actif.cle}-01T00:00:00`).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' })}</span>
-            {actif.prevu && ' (prévu)'} · revenus {euroRond(actif.rev)} · factures {euroRond(actif.dep)} ·{' '}
+            {actif.prevu && ' (prévu)'} · revenus {euroRond(actif.rev)} · factures {euroRond(actif.dep)}{actif.vie ? ` · vie ${euroRond(actif.vie)}` : ''} ·{' '}
             <span className={actif.solde >= 0 ? 'font-semibold text-green-700' : 'font-semibold text-red-600'}>{actif.solde > 0 ? '+' : ''}{euroRond(actif.solde)}</span>
           </>
         ) : (
@@ -178,7 +178,7 @@ export function LignesAnnees({ annees, hauteur = 150 }) {
       <p className="min-h-[1.25rem] text-xs text-slate-500" aria-live="polite">
         {actif ? (
           <>
-            <span className="font-semibold text-slate-800">{actif.annee}</span> · revenus {euroRond(actif.totalRev)} · factures {euroRond(actif.totalDep)} ·{' '}
+            <span className="font-semibold text-slate-800">{actif.annee}</span> · revenus {euroRond(actif.totalRev)} · dépenses {euroRond(actif.totalDep)} ·{' '}
             <span className={actif.solde >= 0 ? 'font-semibold text-green-700' : 'font-semibold text-red-600'}>{actif.solde > 0 ? '+' : ''}{euroRond(actif.solde)}</span>
           </>
         ) : <span className="text-slate-400">Survole une année</span>}

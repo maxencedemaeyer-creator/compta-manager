@@ -24,7 +24,9 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
   - **Où part l'argent** : catégories en % des revenus avec repères indicatifs, essentiel / modulable, conseils par catégorie.
   - **Pistes d'économie** : hausses de tarif > repère, factures variables qui dérivent (12 mois vs 12 mois), contrats inchangés depuis 3 ans, assurances payées en plusieurs fois, abonnements, plusieurs contrats chez un même fournisseur, crédits qui se terminent, budget qui dépend des primes.
   - **Coût de la vie**, **Prospective** (5 ans, hypothèses d'inflation et d'indexation choisies dans la fenêtre, jamais enregistrées), **Revenus** (qui gagne, primes, effet ciseau).
-  - Les factures seules sont suivies (pas les courses) : le « solde » est un maximum théorique d'épargne.
+  - **Vie quotidienne (estimée)** : l'appli ne suit que les factures. `VIE_QUOTIDIENNE` dans `analyseCalc.js` ajoute un budget mensuel de référence (euros 2026) : nourriture 600 € et essence 200 € (montants donnés par Maxence), le reste estimé pour un couple avec un jeune enfant en périphérie bruxelloise (bébé, vêtements, santé, hygiène, cadeaux, sorties, vacances). Niveau de vie sobre / moyen / confortable (×0,8 / ×1 / ×1,3 sur les estimations seulement), choisi dans la page, jamais enregistré. Il est déduit de l'épargne, de la trajectoire, de la prospective, et compte dans le score.
+  - **Inflation belge** : `INFLATION_PREVUE` (Bureau fédéral du Plan, prévisions de décembre 2026 : 2026 3,7 %, 2027 4 %), puis 2 % (objectif BCE). Pas d'indice propre à la périphérie bruxelloise : l'indice national s'applique. **À mettre à jour** à chaque nouvelle prévision du Bureau du Plan.
+  - Score /100 : épargne estimée (35), poids des factures (20), sans dépendre des primes (10), factures face à l'inflation (10), part des primes (10), deux sources de revenus (5), mois sans à-coups (10).
 
 ## Données (Firestore, collections racine partagées entre profils)
 ### `maisonPostes` (dépenses)

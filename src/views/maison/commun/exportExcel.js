@@ -135,9 +135,12 @@ export function construireFeuilles(postes, revenus, auj = aujourdhui()) {
     ['  dont primes et divers', r2(b.primes), '€', ''],
     [`Factures ${annee}`, r2(b.totalDep), '€', 'année entière, payé + à venir'],
     ['  dont essentielles', r2(b.essentielles), '€', 'logement, énergie, assurances, taxes, santé, enfant'],
-    [`Solde ${annee}`, r2(b.solde), '€', 'avant courses et dépenses du quotidien (non suivies)'],
-    ['Poids des factures', r2(b.tauxCharges), '% des revenus', ''],
-    ['Reste à vivre', r2(b.resteAVivre), '€ / mois', 'revenus réguliers lissés − factures lissées'],
+    [`Vie quotidienne ${annee} (estimée)`, r2(b.vie.annuel), '€', 'non suivie dans l’appli : courses, essence, bébé, vêtements, santé, cadeaux, sorties, vacances'],
+    ...b.vie.lignes.map((v) => [`  ${v.nom}`, r2(v.mensuel), '€ / mois', v.indique ? 'montant indiqué' : 'estimation']),
+    [`Épargne estimée ${annee}`, r2(b.epargne), '€', 'revenus − factures − vie quotidienne'],
+    ['Taux d’épargne estimé', r2(b.tauxEpargne), '% des revenus', 'objectif 10 à 20 %'],
+    ['Dépenses totales', r2(b.tauxCharges), '% des revenus', 'factures + vie quotidienne'],
+    ['Factures seules', r2(b.tauxFactures), '% des revenus', ''],
     ['Inflation perso (12 mois)', r2(an.inflation.pct), '%', 'même panier de factures, aujourd’hui vs il y a 12 mois'],
     ['Économies chiffrées', r2(an.gainPotentiel), '€ / an', 'somme des pistes chiffrées'],
     [],
@@ -147,8 +150,8 @@ export function construireFeuilles(postes, revenus, auj = aujourdhui()) {
     ['Piste d’économie', 'Enjeu (€ / an)', 'Type', 'Résumé'],
     ...an.pistes.map((p) => [p.titre, p.gainAnnuel === null ? '' : r2(p.gainAnnuel), p.type, p.resume]),
     [],
-    ['Prospective (inflation 2 %, salaires indexés)', 'Revenus (€)', 'Factures (€)', 'Solde (€)'],
-    ...an.prospective.map((p) => [String(p.annee), r2(p.totalRev), r2(p.totalDep), r2(p.solde)]),
+    ['Prospective (inflation Bureau du Plan, salaires indexés)', 'Revenus (€)', 'Factures (€)', 'Vie quotidienne (€)', 'Épargne (€)', 'Inflation (%)'],
+    ...an.prospective.map((p) => [String(p.annee), r2(p.totalRev), r2(p.totalFactures), r2(p.vie), r2(p.solde), p.inflation]),
   ]
 
   const lisezMoi = [['Compta Maison : export des données'],
@@ -168,7 +171,7 @@ export function construireFeuilles(postes, revenus, auj = aujourdhui()) {
     ['• Poste variable : factures réelles ; les mois futurs sont estimés avec le coût mensuel moyen des 12 derniers mois.'],
     ['• Montant lissé par mois = total de l’année entière (déjà payé + à venir) ÷ 12.'],
     ['• Primes et divers : jamais lissés, comptés à part.'],
-    ['• L’appli suit les factures et frais, pas les courses du quotidien : le solde est un maximum théorique d’épargne.'],
+    ['• L’appli suit les factures et frais, pas la vie quotidienne : celle-ci est estimée dans la feuille Analyse (2 montants indiqués, le reste estimé).'],
     [`• Catégories : ${CATEGORIES.map((c) => c.nom).join(', ')}.`],
   ]
 

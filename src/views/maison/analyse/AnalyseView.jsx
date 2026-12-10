@@ -5,7 +5,9 @@ import { usePin } from '../../../context/PinContext.jsx'
 import { useDepenses } from '../depenses/useDepenses.js'
 import { useRevenus } from '../revenus/useRevenus.js'
 import { aujourdhui, categoriePrincipale, euroRond, totalAnnee } from '../depenses/depensesCalc.js'
-import { REPERE_INFLATION, SEUILS_CHARGES, analyseComplete } from './analyseCalc.js'
+import {
+  INFLATION_LONG_TERME, INFLATION_PREVUE, NIVEAUX_VIE, SEUILS_CHARGES, SOURCE_INFLATION, analyseComplete, tauxInflation, vieQuotidienne,
+} from './analyseCalc.js'
 import {
   Anneau, BarreEvolution, BarrePartage, BarresSolde, COULEUR_DEPENSES, COULEUR_REVENUS, Fenetre, Jauge, LignesAnnees, couleurScore,
 } from './visuels.jsx'
@@ -94,7 +96,7 @@ export default function AnalyseView() {
   const { postes, chargement: chD } = useDepenses()
   const { revenus, chargement: chR } = useRevenus()
   const auj = aujourdhui()
-  const [hyp, setHyp] = useState({ inflation: REPERE_INFLATION, indexation: true })
+  const [hyp, setHyp] = useState({ scenario: 'plan', indexation: true, niveau: 'moyen' })
   const [fen, setFen] = useState(null) // { type, id? }
   const fermer = useCallback(() => setFen(null), [])
 
@@ -112,9 +114,14 @@ export default function AnalyseView() {
   }
 
   const { bilan, sante, inflation, pistes, serie, lourds, prospective, repartition, revenus: rv } = a
-  const tc = bilan.tauxCharges
+  const tc = bilan.tauxCharges // factures + vie quotidienne estimée, en % des revenus
+  const repInf = tauxInflation(bilan.annee) // inflation belge de l'année (Bureau du Plan)
+  const te = bilan.tauxEpargne
+  const nomScenario = hyp.scenario === 'plan' ? 'prévisions du Bureau du Plan' : `inflation ${hyp.scenario} %/an`
+  const nomNiveau = NIVEAUX_VIE.find((n) => n.id === hyp.niveau)?.nom.toLowerCase()
+  const ouvrirCategorie = (id) => setFen(id === 'vie' ? { type: 'vie' } : { type: 'categorie', id })
   const tonCharges = tc === null ? 'text-white' : tc <= SEUILS_CHARGES.sain ? 'text-green-400' : tc <= SEUILS_CHARGES.tendu ? 'text-amber-300' : 'text-red-400'
-  const tonInflation = inflation.pct === null ? 'text-white' : inflation.pct > REPERE_INFLATION ? 'text-red-400' : 'text-green-400'
+  const tonInflation = inflation.pct === null ? 'text-white' : inflation.pct > repInf ? 'text-red-400' : 'text-green-400'
   const finProspective = prospective[prospective.length - 1]
   const aVenir = serie.filter((m) => m.prevu)
   const epargne12 = aVenir.reduce((s, m) => s + m.solde, 0)
@@ -123,10 +130,10 @@ export default function AnalyseView() {
   // Phrase du conseiller : le message principal en une ligne
   const message = (() => {
     if (!bilan.totalRev) return 'Encode vos revenus pour que je puisse juger l’équilibre du budget.'
-    if (bilan.solde < 0) return `Attention : ${bilan.annee} se termine dans le rouge (${euroRond(bilan.solde)}). Priorité aux pistes d’économie.`
-    if (a.gainPotentiel > 0) return `Budget à l’équilibre. J’ai repéré ${euroRond(a.gainPotentiel)} par an d’économies possibles.`
-    if (tc > SEUILS_CHARGES.tendu) return 'Les factures pèsent lourd dans les revenus : peu de marge pour l’imprévu.'
-    return `Budget sain : il reste ${euroRond(bilan.resteAVivre)} par mois après les factures pour vivre et épargner.`
+    if (bilan.epargne < 0) return `Budget complet dans le rouge en ${bilan.annee} : ${euroRond(bilan.epargne)} une fois la vie quotidienne (estimée) comptée.`
+    if (te < 10) return `Il resterait environ ${euroRond(bilan.epargneMensuelle)} par mois après factures et vie quotidienne : peu de marge.`
+    if (a.gainPotentiel > 0) return `Après factures et vie quotidienne, il resterait ≈ ${euroRond(bilan.epargneMensuelle)} par mois. ${euroRond(a.gainPotentiel)}/an d’économies repérées.`
+    return `Après factures et vie quotidienne, il resterait ≈ ${euroRond(bilan.epargneMensuelle)} par mois à épargner.`
   })()
 
   const categorieChoisie = fen?.type === 'categorie' ? repartition.find((c) => c.id === fen.id) : null
@@ -146,17 +153,17 @@ export default function AnalyseView() {
             </div>
           </button>
           <div className="grid flex-1 grid-cols-2 gap-2 lg:grid-cols-4">
-            <Indicateur label="Poids des factures" valeur={tc === null ? '—' : `${Math.round(tc)} %`} ton={tonCharges} detail={`des revenus ${bilan.annee} · idéal ≤ ${SEUILS_CHARGES.sain} %`} onClick={() => setFen({ type: 'charges' })} />
-            <Indicateur label="Reste à vivre" valeur={euroRond(bilan.resteAVivre)} ton={bilan.resteAVivre >= 0 ? 'text-white' : 'text-red-400'} detail={`par mois · ≈ ${euroRond(bilan.resteAVivre / 30.4)} par jour`} onClick={() => setFen({ type: 'reste' })} />
-            <Indicateur label="Inflation perso" valeur={pc(inflation.pct)} ton={tonInflation} detail={`sur 12 mois · repère ${REPERE_INFLATION} %`} onClick={() => setFen({ type: 'inflation' })} />
-            <Indicateur label={`Solde ${bilan.annee}`} valeur={`${bilan.solde > 0 ? '+' : ''}${euroRond(bilan.solde)}`} ton={bilan.solde >= 0 ? 'text-green-400' : 'text-red-400'} detail={`dont ${euroRond(bilan.primes)} de primes`} onClick={() => setFen({ type: 'solde' })} />
+            <Indicateur label="Dépenses totales" valeur={tc === null ? '—' : `${Math.round(tc)} %`} ton={tonCharges} detail={`des revenus (factures + vie) · idéal ≤ ${SEUILS_CHARGES.sain} %`} onClick={() => setFen({ type: 'charges' })} />
+            <Indicateur label="Vie quotidienne" valeur={euroRond(bilan.vie.mensuel)} detail={`par mois · estimée, niveau ${nomNiveau}`} onClick={() => setFen({ type: 'vie' })} />
+            <Indicateur label="Inflation perso" valeur={pc(inflation.pct)} ton={tonInflation} detail={`vos factures · Belgique ${repInf.toLocaleString('fr-BE')} %`} onClick={() => setFen({ type: 'inflation' })} />
+            <Indicateur label={`Épargne estimée ${bilan.annee}`} valeur={`${bilan.epargne > 0 ? '+' : ''}${euroRond(bilan.epargne)}`} ton={bilan.epargne >= 0 ? 'text-green-400' : 'text-red-400'} detail={te === null ? '' : `${Math.round(te)} % des revenus · ≈ ${euroRond(bilan.epargneMensuelle)}/mois`} onClick={() => setFen({ type: 'solde' })} />
           </div>
         </div>
       </section>
 
       {/* ================= Grille des analyses ================= */}
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-12 lg:gap-4">
-        <Tuile className="lg:col-span-4" titre="Trajectoire" sous={`12 mois passés · 12 mois à venir · ${epargne12 >= 0 ? '+' : ''}${euroRond(epargne12)} prévus d’ici un an`} onOuvrir={() => setFen({ type: 'trajectoire' })}>
+        <Tuile className="lg:col-span-4" titre="Trajectoire" sous={`Revenus − factures − vie quotidienne · ${epargne12 >= 0 ? '+' : ''}${euroRond(epargne12)} d’ici un an`} onOuvrir={() => setFen({ type: 'trajectoire' })}>
           <BarresSolde mois={serie} lourds={lourds} hauteur={140} onChoisir={() => setFen({ type: 'trajectoire' })} />
           {lourds.length > 0 && (
             <p className="mt-1 text-xs text-slate-600">
@@ -165,13 +172,13 @@ export default function AnalyseView() {
           )}
         </Tuile>
 
-        <Tuile className="lg:col-span-4" titre="Où part l’argent" sous={`Factures ${bilan.annee} en % des revenus`} onOuvrir={() => setFen({ type: 'categories' })}>
+        <Tuile className="lg:col-span-4" titre="Où part l’argent" sous={`Dépenses ${bilan.annee} en % des revenus (vie quotidienne estimée)`} onOuvrir={() => setFen({ type: 'categories' })}>
           <div className="flex items-center gap-3">
-            <Anneau parts={repartition} centre={euroRond(bilan.totalDep)} sousCentre="factures / an" taille={132} onChoisir={(id) => setFen({ type: 'categorie', id })} />
+            <Anneau parts={repartition} centre={euroRond(bilan.depensesTotales)} sousCentre="dépenses / an" taille={132} onChoisir={ouvrirCategorie} />
             <ul className="min-w-0 flex-1 space-y-1">
               {repartition.slice(0, 5).map((c) => (
                 <li key={c.id}>
-                  <button type="button" onClick={() => setFen({ type: 'categorie', id: c.id })} className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs hover:bg-slate-50">
+                  <button type="button" onClick={() => ouvrirCategorie(c.id)} className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs hover:bg-slate-50">
                     <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: c.couleur }} />
                     <span className="min-w-0 flex-1 truncate text-slate-700">{c.nom}</span>
                     <span className={`tabular-nums ${c.depasse ? 'font-semibold text-red-600' : 'text-slate-500'}`}>{c.part === null ? euroRond(c.valeur) : `${Math.round(c.part)} %`}</span>
@@ -194,16 +201,25 @@ export default function AnalyseView() {
           )}
         </Tuile>
 
-        <Tuile className="lg:col-span-4" titre="Coût de la vie" sous={`Vos factures vs il y a 12 mois · repère ${REPERE_INFLATION} %`} onOuvrir={() => setFen({ type: 'inflation' })}>
+        <Tuile className="lg:col-span-4" titre="Coût de la vie" sous="Inflation belge (Bureau du Plan) et vos factures sur 12 mois" onOuvrir={() => setFen({ type: 'inflation' })}>
+          <div className="mb-2 grid grid-cols-3 gap-1.5 text-center">
+            {[bilan.annee, bilan.annee + 1, bilan.annee + 2].map((an) => (
+              <div key={an} className="rounded-lg bg-slate-50 px-1.5 py-1">
+                <p className="text-[10px] font-semibold text-slate-500">{an}</p>
+                <p className="text-sm font-semibold tabular-nums text-slate-800">{tauxInflation(an).toLocaleString('fr-BE')} %</p>
+                <p className="text-[10px] tabular-nums text-slate-500">vie {euroRond(vieQuotidienne(an, hyp).mensuel)}/m</p>
+              </div>
+            ))}
+          </div>
           {inflation.parCategorie.length ? (
-            <ul className="space-y-2">
-              {inflation.parCategorie.slice(0, 4).map((c) => (
+            <ul className="space-y-1.5">
+              {inflation.parCategorie.slice(0, 3).map((c) => (
                 <li key={c.id}>
                   <div className="flex items-baseline justify-between text-xs">
                     <span className="truncate text-slate-700">{c.nom}</span>
-                    <span className={`tabular-nums font-semibold ${c.pct > REPERE_INFLATION ? 'text-red-600' : c.pct < 0 ? 'text-green-700' : 'text-slate-600'}`}>{pc(c.pct)}{c.effetAnnuel !== 0 && <span className="ml-1 font-normal text-slate-400">({c.effetAnnuel > 0 ? '+' : ''}{euroRond(c.effetAnnuel)}/an)</span>}</span>
+                    <span className={`tabular-nums font-semibold ${c.pct > repInf ? 'text-red-600' : c.pct < 0 ? 'text-green-700' : 'text-slate-600'}`}>{pc(c.pct)}{c.effetAnnuel !== 0 && <span className="ml-1 font-normal text-slate-400">({c.effetAnnuel > 0 ? '+' : ''}{euroRond(c.effetAnnuel)}/an)</span>}</span>
                   </div>
-                  <div className="mt-1"><BarreEvolution valeur={c.pct} repere={REPERE_INFLATION} /></div>
+                  <div className="mt-1"><BarreEvolution valeur={c.pct} repere={repInf} /></div>
                 </li>
               ))}
             </ul>
@@ -212,11 +228,11 @@ export default function AnalyseView() {
           )}
         </Tuile>
 
-        <Tuile className="lg:col-span-5" titre="Prospective" sous={`Inflation ${hyp.inflation} %/an · salaires ${hyp.indexation ? 'indexés' : 'figés'} · cumul fin ${finProspective.annee} : ${finProspective.cumul >= 0 ? '+' : ''}${euroRond(finProspective.cumul)}`} onOuvrir={() => setFen({ type: 'prospective' })} action="Scénarios">
+        <Tuile className="lg:col-span-5" titre="Prospective" sous={`${nomScenario[0].toUpperCase()}${nomScenario.slice(1)} · salaires ${hyp.indexation ? 'indexés' : 'figés'} · épargne cumulée fin ${finProspective.annee} : ${finProspective.cumul >= 0 ? '+' : ''}${euroRond(finProspective.cumul)}`} onOuvrir={() => setFen({ type: 'prospective' })} action="Scénarios">
           <LignesAnnees annees={prospective} hauteur={140} />
           <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: COULEUR_REVENUS }} />Revenus</span>
-            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: COULEUR_DEPENSES }} />Factures</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: COULEUR_DEPENSES }} />Factures + vie quotidienne</span>
             {prospective.some((p) => p.fins.length) && <span className="inline-flex items-center gap-1 text-green-700">● fin d’un engagement</span>}
           </div>
         </Tuile>
@@ -252,7 +268,7 @@ export default function AnalyseView() {
 
       {/* ================= Fenêtres ================= */}
       <Fenetre ouvert={fen?.type === 'score'} onFermer={fermer} titre={`Santé financière : ${sante.score}/100`} sousTitre={sante.verdict}>
-        <Paragraphe>Le score résume six critères. Chaque barre montre les points obtenus sur le maximum possible.</Paragraphe>
+        <Paragraphe>Le score résume sept critères, vie quotidienne (estimée) comprise. Chaque barre montre les points obtenus sur le maximum possible.</Paragraphe>
         <ul className="mt-3 space-y-3">
           {sante.parts.map((p) => (
             <li key={p.id}>
@@ -264,68 +280,105 @@ export default function AnalyseView() {
         </ul>
       </Fenetre>
 
-      <Fenetre ouvert={fen?.type === 'charges'} onFermer={fermer} titre="Poids des factures" sousTitre={`Factures ÷ revenus, année ${bilan.annee} entière`}>
-        <div className="grid grid-cols-3 gap-2 text-center">
+      <Fenetre ouvert={fen?.type === 'charges'} onFermer={fermer} titre="Dépenses totales" sousTitre={`(Factures + vie quotidienne estimée) ÷ revenus, année ${bilan.annee} entière`}>
+        <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
           <Bloc label="Revenus" valeur={euroRond(bilan.totalRev)} />
-          <Bloc label="Factures" valeur={euroRond(bilan.totalDep)} />
+          <Bloc label="Factures suivies" valeur={euroRond(bilan.totalDep)} />
+          <Bloc label="Vie quotidienne" valeur={euroRond(bilan.vie.annuel)} />
           <Bloc label="Poids" valeur={tc === null ? '—' : `${Math.round(tc)} %`} />
         </div>
-        <SousTitre>Essentielles et modulables</SousTitre>
-        <Paragraphe>
-          Factures <strong>essentielles</strong> (logement, énergie, assurances, taxes, santé, enfant) : {euroRond(bilan.essentielles)} ({bilan.totalRev ? Math.round((bilan.essentielles / bilan.totalRev) * 100) : 0} % des revenus).
-          Factures <strong>modulables</strong> (abonnements, voiture, animaux, autre) : {euroRond(bilan.totalDep - bilan.essentielles)}. C’est là que la marge de manœuvre est la plus rapide.
-        </Paragraphe>
         <SousTitre>Les repères</SousTitre>
-        <Paragraphe>Règle 50/30/20 : 50 % des revenus pour les besoins (factures + courses), 30 % pour les envies, 20 % pour l’épargne. Comme les courses ne sont pas dans l’appli, des factures sous {SEUILS_CHARGES.sain} % laissent une bonne marge ; au-delà de {SEUILS_CHARGES.tendu} %, le moindre imprévu se ressent.</Paragraphe>
+        <Paragraphe>Règle 50/30/20 : 50 % des revenus pour les besoins, 30 % pour les envies, 20 % pour l’épargne. Des dépenses totales sous {SEUILS_CHARGES.sain} % laissent donc au moins 20 % d’épargne ; au-delà de {SEUILS_CHARGES.tendu} %, le moindre imprévu se ressent.</Paragraphe>
+        <SousTitre>Factures suivies : essentielles et modulables</SousTitre>
+        <Paragraphe>
+          Les factures seules pèsent <strong>{bilan.tauxFactures === null ? '—' : `${Math.round(bilan.tauxFactures)} %`}</strong> des revenus.
+          Essentielles (logement, énergie, assurances, taxes, santé, enfant) : {euroRond(bilan.essentielles)}. Modulables (abonnements, voiture, animaux, autre) : {euroRond(bilan.totalDep - bilan.essentielles)}.
+        </Paragraphe>
         {bilan.tauxChargesReguliers !== null && bilan.primes > 0 && (
-          <Paragraphe>Sans compter les primes, les factures pèsent <strong>{Math.round(bilan.tauxChargesReguliers)} %</strong> des revenus réguliers.</Paragraphe>
+          <Paragraphe>Sans compter les primes, les dépenses totales pèsent <strong>{Math.round(bilan.tauxChargesReguliers)} %</strong> des revenus réguliers.</Paragraphe>
         )}
       </Fenetre>
 
-      <Fenetre ouvert={fen?.type === 'reste'} onFermer={fermer} titre="Reste à vivre" sousTitre="Ce qu’il reste chaque mois une fois les factures lissées payées">
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <Bloc label="Revenus réguliers / mois" valeur={euroRond(bilan.revMensuel)} />
-          <Bloc label="Factures lissées / mois" valeur={euroRond(bilan.depMensuel)} />
-          <Bloc label="Reste / mois" valeur={euroRond(bilan.resteAVivre)} ton={bilan.resteAVivre >= 0 ? 'text-green-700' : 'text-red-600'} />
+      <Fenetre ouvert={fen?.type === 'vie'} onFermer={fermer} titre="Vie quotidienne (estimation)" sousTitre={`Ce que l’appli ne suit pas · ${euroRond(bilan.vie.mensuel)} par mois en ${bilan.annee}, soit ${euroRond(bilan.vie.annuel)} par an`}>
+        <Paragraphe>Aucune facture n’est encodée pour ces dépenses : ce sont des montants de référence pour un couple avec un jeune enfant en périphérie bruxelloise. Les deux premiers viennent de toi ; les autres sont estimés et suivent le niveau de vie choisi. Rien n’est enregistré.</Paragraphe>
+        <SousTitre>Niveau de vie</SousTitre>
+        <div className="flex flex-wrap gap-1.5">
+          {NIVEAUX_VIE.map((n) => (
+            <button key={n.id} type="button" onClick={() => setHyp((h) => ({ ...h, niveau: n.id }))} className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${hyp.niveau === n.id ? 'bg-violet-700 text-white ring-violet-700' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'}`}>{n.nom}{n.facteur !== 1 ? ` (${n.facteur > 1 ? '+' : '−'}${Math.round(Math.abs(n.facteur - 1) * 100)} %)` : ''}</button>
+          ))}
         </div>
-        <SousTitre>À quoi sert ce montant</SousTitre>
-        <Paragraphe>C’est l’enveloppe pour les courses, les loisirs, les vêtements, les imprévus… et l’épargne. Environ <strong>{euroRond(bilan.resteAVivre / 30.4)} par jour</strong> pour toute la maison. Les primes ({euroRond(bilan.primes)} cette année) ne sont pas comptées : elles sont idéales pour l’épargne et les projets.</Paragraphe>
-        <SousTitre>Coussin de sécurité conseillé</SousTitre>
-        <Paragraphe>Garder de côté 3 à 6 mois de factures, soit <strong>{euroRond(a.coussin.min)} à {euroRond(a.coussin.max)}</strong>, sur un compte d’épargne disponible à tout moment.</Paragraphe>
-        <SousTitre>Virement automatique</SousTitre>
-        <Paragraphe>Virer {euroRond(bilan.depMensuel)} par mois sur le compte « factures » couvre toutes les échéances de l’année, même les mois lourds.</Paragraphe>
+        <ul className="mt-3 divide-y divide-slate-100">
+          {bilan.vie.lignes.map((v) => (
+            <li key={v.id} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+              <span className="min-w-0">
+                <span className="text-slate-800">{v.nom}</span>
+                <span className={`ml-1.5 rounded px-1 py-px text-[10px] font-semibold ${v.indique ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{v.indique ? 'indiqué' : 'estimé'}</span>
+                {v.detail && <span className="block text-xs text-slate-400">{v.detail}</span>}
+              </span>
+              <span className="shrink-0 tabular-nums text-slate-700">{euroRond(v.mensuel)}/mois</span>
+            </li>
+          ))}
+          <li className="flex justify-between py-2 text-sm font-semibold text-slate-900"><span>Total</span><span className="tabular-nums">{euroRond(bilan.vie.mensuel)}/mois · {euroRond(bilan.vie.annuel)}/an</span></li>
+        </ul>
+        <SousTitre>Avec l’inflation belge</SousTitre>
+        <ul className="grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
+          {[0, 1, 2, 3, 4].map((k) => bilan.annee + k).map((an) => (
+            <li key={an} className="rounded-lg bg-slate-50 px-2 py-1.5">
+              <p className="text-[10px] font-semibold text-slate-500">{an} · {tauxInflation(an, hyp.scenario).toLocaleString('fr-BE')} %</p>
+              <p className="text-sm font-semibold tabular-nums text-slate-800">{euroRond(vieQuotidienne(an, hyp).mensuel)}</p>
+            </li>
+          ))}
+        </ul>
+        <SousTitre>Le mois type</SousTitre>
+        <Paragraphe>
+          Revenus réguliers {euroRond(bilan.revMensuel)} − factures lissées {euroRond(bilan.depMensuel)} − vie quotidienne {euroRond(bilan.vie.mensuel)} ={' '}
+          <strong className={bilan.epargneSansPrimes >= 0 ? 'text-green-700' : 'text-red-600'}>{euroRond(bilan.epargneSansPrimes / 12)}</strong> par mois, avant les primes ({euroRond(bilan.primes)} sur l’année).
+        </Paragraphe>
+        <Paragraphe>Envie d’un chiffre plus juste ? Dis-moi tes vrais montants : je les mets à jour dans l’appli.</Paragraphe>
       </Fenetre>
 
       <Fenetre ouvert={fen?.type === 'inflation'} onFermer={fermer} titre="Coût de la vie : votre inflation" sousTitre={`Mêmes factures, aujourd’hui vs il y a 12 mois · ${pc(inflation.pct)} · ${inflation.effetAnnuel >= 0 ? '+' : ''}${euroRond(inflation.effetAnnuel)}/an`}>
-        <Paragraphe>Pour chaque facture en cours depuis au moins un an : le tarif d’aujourd’hui comparé à celui d’il y a 12 mois (factures variables : moyenne des 12 derniers mois vs les 12 précédents). Le trait noir marque le repère de {REPERE_INFLATION} % (objectif de la BCE).</Paragraphe>
+        <Paragraphe>Pour chaque facture en cours depuis au moins un an : le tarif d’aujourd’hui comparé à celui d’il y a 12 mois (factures variables : moyenne des 12 derniers mois vs les 12 précédents). Le trait noir marque l’inflation belge de {bilan.annee} ({repInf.toLocaleString('fr-BE')} %).</Paragraphe>
+        <SousTitre>Inflation en Belgique</SousTitre>
+        <Paragraphe>
+          {Object.entries(INFLATION_PREVUE).map(([an, v]) => `${an} : ${v.toLocaleString('fr-BE')} %`).join(' · ')} · ensuite : {INFLATION_LONG_TERME} % (objectif BCE, hypothèse). Source : {SOURCE_INFLATION}.
+          Il n’existe pas d’indice propre à la périphérie bruxelloise : c’est l’indice national qui s’applique, y compris pour l’indexation des salaires.
+        </Paragraphe>
+        <SousTitre>Vos factures, une par une</SousTitre>
         {inflation.lignes.length ? (
           <ul className="mt-3 divide-y divide-slate-100">
             {inflation.lignes.map((l) => (
               <li key={l.poste.id} className="py-2">
                 <div className="flex items-baseline justify-between gap-2 text-sm">
                   <Link to={lienPoste(l.poste)} className="truncate font-medium text-slate-800 hover:underline">{l.poste.nom}</Link>
-                  <span className="shrink-0 tabular-nums text-slate-600">{euroRond(l.avant)} → {euroRond(l.apres)}/mois · <span className={l.pct > REPERE_INFLATION ? 'font-semibold text-red-600' : l.pct < 0 ? 'font-semibold text-green-700' : ''}>{pc(l.pct)}</span></span>
+                  <span className="shrink-0 tabular-nums text-slate-600">{euroRond(l.avant)} → {euroRond(l.apres)}/mois · <span className={l.pct > repInf ? 'font-semibold text-red-600' : l.pct < 0 ? 'font-semibold text-green-700' : ''}>{pc(l.pct)}</span></span>
                 </div>
-                <div className="mt-1"><BarreEvolution valeur={l.pct} repere={REPERE_INFLATION} /></div>
+                <div className="mt-1"><BarreEvolution valeur={l.pct} repere={repInf} /></div>
               </li>
             ))}
           </ul>
         ) : <p className="mt-3 text-sm text-slate-500">Pas encore assez d’historique.</p>}
       </Fenetre>
 
-      <Fenetre ouvert={fen?.type === 'solde'} onFermer={fermer} titre={`Solde ${bilan.annee}`} sousTitre="Année entière : déjà passé + prévu">
-        <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+      <Fenetre ouvert={fen?.type === 'solde'} onFermer={fermer} titre={`Épargne estimée ${bilan.annee}`} sousTitre="Année entière : déjà passé + prévu, vie quotidienne estimée">
+        <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
           <Bloc label="Revenus réguliers" valeur={euroRond(bilan.reguliers)} />
           <Bloc label="Primes et divers" valeur={euroRond(bilan.primes)} />
-          <Bloc label="Factures" valeur={euroRond(bilan.totalDep)} />
-          <Bloc label="Solde" valeur={`${bilan.solde > 0 ? '+' : ''}${euroRond(bilan.solde)}`} ton={bilan.solde >= 0 ? 'text-green-700' : 'text-red-600'} />
+          <Bloc label="Factures suivies" valeur={`− ${euroRond(bilan.totalDep)}`} />
+          <Bloc label="Vie quotidienne (estim.)" valeur={`− ${euroRond(bilan.vie.annuel)}`} />
+          <Bloc label="Épargne estimée" valeur={`${bilan.epargne > 0 ? '+' : ''}${euroRond(bilan.epargne)}`} ton={bilan.epargne >= 0 ? 'text-green-700' : 'text-red-600'} />
+          <Bloc label="Taux d’épargne" valeur={te === null ? '—' : `${Math.round(te)} %`} ton={te >= 20 ? 'text-green-700' : te >= 10 ? 'text-amber-600' : 'text-red-600'} />
         </div>
         <SousTitre>Lecture</SousTitre>
-        <Paragraphe>Le solde est ce qui reste après les factures, <strong>avant</strong> les courses et dépenses du quotidien (qui ne sont pas encodées ici). C’est donc le maximum théorique d’épargne de l’année.</Paragraphe>
-        {bilan.solde > 0 && <Paragraphe>Si 20 % des revenus partaient en épargne, cela ferait {euroRond(bilan.totalRev * 0.2)} cette année.</Paragraphe>}
+        <Paragraphe>Repère courant : épargner 10 à 20 % des revenus. Ici, l’objectif de 20 % représenterait {euroRond(bilan.totalRev * 0.2)} sur l’année, soit {euroRond((bilan.totalRev * 0.2) / 12)} par mois.</Paragraphe>
+        <Paragraphe>Après les factures seules (sans la vie quotidienne), il reste {euroRond(bilan.solde)} : c’est le plafond, jamais atteint en pratique.</Paragraphe>
+        <SousTitre>Coussin de sécurité conseillé</SousTitre>
+        <Paragraphe>3 à 6 mois de dépenses totales, soit <strong>{euroRond(a.coussin.min)} à {euroRond(a.coussin.max)}</strong>, sur un compte d’épargne disponible à tout moment.</Paragraphe>
+        <SousTitre>Virement automatique</SousTitre>
+        <Paragraphe>Virer {euroRond(bilan.depMensuel)} par mois sur le compte « factures » couvre toutes les échéances de l’année, même les mois lourds.</Paragraphe>
       </Fenetre>
 
-      <Fenetre ouvert={fen?.type === 'trajectoire'} onFermer={fermer} titre="Trajectoire mois par mois" sousTitre="Revenus − factures ; à partir de ce mois-ci, l’épargne cumulée prévue">
+      <Fenetre ouvert={fen?.type === 'trajectoire'} onFermer={fermer} titre="Trajectoire mois par mois" sousTitre="Revenus − factures − vie quotidienne estimée ; à partir de ce mois-ci, l’épargne cumulée prévue">
         <table className="w-full text-sm tabular-nums">
           <thead>
             <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
@@ -359,9 +412,9 @@ export default function AnalyseView() {
         <ul className="space-y-2.5">
           {repartition.map((c) => (
             <li key={c.id}>
-              <button type="button" onClick={() => setFen({ type: 'categorie', id: c.id })} className="block w-full text-left">
+              <button type="button" onClick={() => ouvrirCategorie(c.id)} className="block w-full text-left">
                 <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="font-medium text-slate-800">{c.nom} <span className="text-xs font-normal text-slate-400">{c.essentielle ? 'essentiel' : 'modulable'}</span></span>
+                  <span className="font-medium text-slate-800">{c.nom} <span className="text-xs font-normal text-slate-400">{c.estimee ? 'estimation' : c.essentielle ? 'essentiel' : 'modulable'}</span></span>
                   <span className="tabular-nums text-slate-700">{euroRond(c.valeur)} <span className={`text-xs ${c.depasse ? 'font-semibold text-red-600' : 'text-slate-400'}`}>{c.part === null ? '' : `${Math.round(c.part)} %`}{c.repere ? ` (repère ≤ ${c.repere} %)` : ''}</span></span>
                 </div>
                 <div className="relative mt-1 h-2 rounded-full bg-slate-100">
@@ -428,10 +481,10 @@ export default function AnalyseView() {
       </Fenetre>
 
       <Fenetre ouvert={fen?.type === 'prospective'} onFermer={fermer} titre="Prospective" sousTitre="Et si… ? Les hypothèses ne sont pas enregistrées : elles servent juste à explorer.">
-        <SousTitre>Inflation des factures (par an)</SousTitre>
+        <SousTitre>Inflation</SousTitre>
         <div className="flex flex-wrap gap-1.5">
-          {[0, 2, 3, 5].map((v) => (
-            <button key={v} type="button" onClick={() => setHyp((h) => ({ ...h, inflation: v }))} className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${hyp.inflation === v ? 'bg-violet-700 text-white ring-violet-700' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'}`}>{v} %</button>
+          {['plan', 0, 2, 3, 5].map((v) => (
+            <button key={v} type="button" onClick={() => setHyp((h) => ({ ...h, scenario: v }))} className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${hyp.scenario === v ? 'bg-violet-700 text-white ring-violet-700' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'}`}>{v === 'plan' ? 'Bureau du Plan' : `${v} %/an`}</button>
           ))}
         </div>
         <SousTitre>Revenus réguliers</SousTitre>
@@ -440,19 +493,26 @@ export default function AnalyseView() {
             <button key={t} type="button" onClick={() => setHyp((h) => ({ ...h, indexation: v }))} className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${hyp.indexation === v ? 'bg-violet-700 text-white ring-violet-700' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'}`}>{t}</button>
           ))}
         </div>
+        <SousTitre>Niveau de vie quotidienne</SousTitre>
+        <div className="flex flex-wrap gap-1.5">
+          {NIVEAUX_VIE.map((n) => (
+            <button key={n.id} type="button" onClick={() => setHyp((h) => ({ ...h, niveau: n.id }))} className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${hyp.niveau === n.id ? 'bg-violet-700 text-white ring-violet-700' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'}`}>{n.nom}{n.facteur !== 1 ? ` (${n.facteur > 1 ? '+' : '−'}${Math.round(Math.abs(n.facteur - 1) * 100)} %)` : ''}</button>
+          ))}
+        </div>
         <div className="mt-4"><LignesAnnees annees={prospective} hauteur={170} /></div>
         <table className="mt-2 w-full text-sm tabular-nums">
           <thead>
             <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-              <th className="py-1.5 text-left font-semibold">Année</th><th className="text-right font-semibold">Revenus</th><th className="text-right font-semibold">Factures</th><th className="text-right font-semibold">Solde</th><th className="text-right font-semibold">Cumul</th>
+              <th className="py-1.5 text-left font-semibold">Année</th><th className="text-right font-semibold">Revenus</th><th className="text-right font-semibold">Factures</th><th className="text-right font-semibold">Vie quot.</th><th className="text-right font-semibold">Épargne</th><th className="text-right font-semibold">Cumul</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {prospective.map((p) => (
               <tr key={p.annee}>
-                <td className="py-1">{p.annee}{p.fins.length > 0 && <span className="ml-1 text-xs text-green-700">● {p.fins.map((f) => `fin ${f.nom} (−${euroRond(f.mensuel)}/mois)`).join(', ')}</span>}</td>
+                <td className="py-1">{p.annee} <span className="text-xs text-slate-400">{p.inflation.toLocaleString('fr-BE')} %</span>{p.fins.length > 0 && <span className="ml-1 text-xs text-green-700">● {p.fins.map((f) => `fin ${f.nom} (−${euroRond(f.mensuel)}/mois)`).join(', ')}</span>}</td>
                 <td className="text-right">{euroRond(p.totalRev)}</td>
-                <td className="text-right">{euroRond(p.totalDep)}</td>
+                <td className="text-right">{euroRond(p.totalFactures)}</td>
+                <td className="text-right">{euroRond(p.vie)}</td>
                 <td className={`text-right font-semibold ${p.solde >= 0 ? 'text-green-700' : 'text-red-600'}`}>{p.solde > 0 ? '+' : ''}{euroRond(p.solde)}</td>
                 <td className="text-right">{euroRond(p.cumul)}</td>
               </tr>
@@ -460,7 +520,7 @@ export default function AnalyseView() {
           </tbody>
         </table>
         <SousTitre>Comment c’est calculé</SousTitre>
-        <Paragraphe>Point de départ : les factures et revenus connus (tarifs, hausses déjà datées, fins de crédits, primes récurrentes). Au-delà de {a.annee}, les factures sont augmentées de l’inflation choisie ; les revenus réguliers aussi s’ils sont indexés (en Belgique, la plupart des salaires suivent l’index). Le cumul est l’épargne maximale théorique, avant les dépenses du quotidien.</Paragraphe>
+        <Paragraphe>Point de départ : les factures et revenus connus (tarifs, hausses déjà datées, fins de crédits, primes récurrentes). Au-delà de {a.annee}, les factures sont augmentées de l’inflation choisie (par défaut : prévisions du Bureau fédéral du Plan, puis {INFLATION_LONG_TERME} %), tout comme la vie quotidienne estimée ; les revenus réguliers aussi s’ils sont indexés (en Belgique, la plupart des salaires suivent l’index, avec un léger décalage). Le cumul est l’épargne estimée, vie quotidienne déduite.</Paragraphe>
       </Fenetre>
 
       <Fenetre ouvert={fen?.type === 'revenus'} onFermer={fermer} titre="Revenus" sousTitre={`${euroRond(rv.totalRev)} en ${bilan.annee} (perçu + à venir)`}>
