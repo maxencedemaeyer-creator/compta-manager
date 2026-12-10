@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BarresDuo, Classement } from '../commun/graphiques.jsx'
-import { Carte, SelecteurPeriode, Stat } from '../commun/composants.jsx'
+import { Carte, MiseEnPage, PlusDAnalyses, SelecteurPeriode, Stat } from '../commun/composants.jsx'
 import { useDepenses } from '../depenses/useDepenses.js'
 import { useRevenus } from '../revenus/useRevenus.js'
 import { estPonctuel, recettesPercues, toutesRecettes } from '../revenus/revenusCalc.js'
@@ -84,7 +84,7 @@ export default function BalanceView() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Revenus du couple" valeur={euroRond(totalRev)} detail={`${euroRond((totalRev - ponctuelsAnnee) / 12)} lissé par mois (réguliers)${ponctuelsAnnee > 0 ? ` · + ${euroRond(ponctuelsAnnee)} primes et divers, non lissés` : ''}`} />
         <Stat label="Dépenses" valeur={euroRond(totalDep)} detail={`${euroRond(totalDep / 12)} lissé par mois (à mettre de côté)`} />
         <Stat
@@ -96,71 +96,77 @@ export default function BalanceView() {
         <Stat label="Dépenses / revenus" valeur={totalRev ? `${Math.round((totalDep / totalRev) * 100)} %` : '—'} detail={totalRev ? (soldeAnnee >= 0 ? 'des revenus est dépensé' : 'on dépense plus qu’on ne gagne') : 'pas de revenu encodé'} />
       </div>
 
-      <Carte titre={`Mois par mois en ${periode}`} aide="Revenus face aux dépenses.">
-        <BarresDuo donnees={mois} nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche un mois pour voir le solde" />
-      </Carte>
-
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Détail mensuel {periode}</h2>
-        </header>
-        <table className="w-full text-sm tabular-nums">
-          <thead>
-            <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-              <th className="px-4 py-2 text-left font-semibold">Mois</th>
-              <th className="px-2 py-2 text-right font-semibold">Revenus</th>
-              <th className="px-2 py-2 text-right font-semibold">Dépenses</th>
-              <th className="px-4 py-2 text-right font-semibold">Solde</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {mois.map((m, i) => (
-              <tr key={m.cle} className={m.prevu ? 'text-slate-400' : 'text-slate-800'}>
-                <td className="px-4 py-1.5 capitalize">{MOIS_LONGS[i].toLowerCase().slice(0, 4)}.</td>
-                <td className="px-2 py-1.5 text-right">{euroRond(m.a)}</td>
-                <td className="px-2 py-1.5 text-right">{euroRond(m.b)}</td>
-                <td className="px-4 py-1.5 text-right">{sansRevenus ? '—' : <Solde v={m.a - m.b} />}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-slate-300 bg-slate-900 text-white">
-              <td className="px-4 py-2 font-semibold">Total</td>
-              <td className="px-2 py-2 text-right font-semibold">{euroRond(totalRev)}</td>
-              <td className="px-2 py-2 text-right font-semibold">{euroRond(totalDep)}</td>
-              <td className="px-4 py-2 text-right font-semibold">{sansRevenus ? '—' : `${soldeAnnee > 0.005 ? '+' : ''}${euroRond(soldeAnnee)}`}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </section>
-
-      {parCategorie.length > 0 && (
-        <Carte titre="Où part l’argent" aide={`Chaque catégorie de dépenses en % des revenus de ${periode}.`}>
-          <Classement lignes={parCategorie} />
-          {totalRev > 0 && (
-            <p className="mt-3 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
-              <span>{soldeAnnee >= 0 ? 'Reste (épargne)' : 'Manque'}</span>
-              <span className="tabular-nums">{euroRond(Math.abs(soldeAnnee))} · {Math.round((Math.abs(soldeAnnee) / totalRev) * 100)} % des revenus</span>
-            </p>
+      <MiseEnPage
+        principal={<>
+    <Carte titre={`Mois par mois en ${periode}`} aide="Revenus face aux dépenses.">
+            <BarresDuo donnees={mois} nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche un mois pour voir le solde" />
+          </Carte>
+        </>}
+        liste={<>
+    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Détail mensuel {periode}</h2>
+            </header>
+            <table className="w-full text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-2 text-left font-semibold">Mois</th>
+                  <th className="px-2 py-2 text-right font-semibold">Revenus</th>
+                  <th className="px-2 py-2 text-right font-semibold">Dépenses</th>
+                  <th className="px-4 py-2 text-right font-semibold">Solde</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {mois.map((m, i) => (
+                  <tr key={m.cle} className={m.prevu ? 'text-slate-400' : 'text-slate-800'}>
+                    <td className="px-4 py-1.5 capitalize">{MOIS_LONGS[i].toLowerCase().slice(0, 4)}.</td>
+                    <td className="px-2 py-1.5 text-right">{euroRond(m.a)}</td>
+                    <td className="px-2 py-1.5 text-right">{euroRond(m.b)}</td>
+                    <td className="px-4 py-1.5 text-right">{sansRevenus ? '—' : <Solde v={m.a - m.b} />}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-slate-300 bg-slate-900 text-white">
+                  <td className="px-4 py-2 font-semibold">Total</td>
+                  <td className="px-2 py-2 text-right font-semibold">{euroRond(totalRev)}</td>
+                  <td className="px-2 py-2 text-right font-semibold">{euroRond(totalDep)}</td>
+                  <td className="px-4 py-2 text-right font-semibold">{sansRevenus ? '—' : `${soldeAnnee > 0.005 ? '+' : ''}${euroRond(soldeAnnee)}`}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </section>
+        </>}
+        analyses={<PlusDAnalyses>
+    {parCategorie.length > 0 && (
+            <Carte titre="Où part l’argent" aide={`Chaque catégorie de dépenses en % des revenus de ${periode}.`}>
+              <Classement lignes={parCategorie} />
+              {totalRev > 0 && (
+                <p className="mt-3 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
+                  <span>{soldeAnnee >= 0 ? 'Reste (épargne)' : 'Manque'}</span>
+                  <span className="tabular-nums">{euroRond(Math.abs(soldeAnnee))} · {Math.round((Math.abs(soldeAnnee) / totalRev) * 100)} % des revenus</span>
+                </p>
+              )}
+            </Carte>
           )}
-        </Carte>
-      )}
 
-      {annees.length > 1 && (
-        <Carte titre="Année après année" aide="L’année en cours et les prévisions : perçu/payé + à venir.">
-          <BarresDuo donnees={donneesAnnees} nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche une année pour voir le solde" />
-          <ul className="mt-2 divide-y divide-slate-100 text-sm">
-            {lignesAnnees.map((l) => (
-              <li key={l.annee} className="flex items-center justify-between py-1.5">
-                <span className="text-slate-600">{l.annee}{l.annee === anneeCourante ? ' (en cours)' : l.annee > anneeCourante ? ' (prévision)' : ''}</span>
-                <span className="tabular-nums text-slate-700">
-                  {l.totalRev === 0 ? <>pas de revenu encodé · dépenses {euroRond(l.totalDep)}</> : <>{euroRond(l.totalRev)} − {euroRond(l.totalDep)} = <Solde v={l.totalRev - l.totalDep} /></>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Carte>
-      )}
+          {annees.length > 1 && (
+            <Carte titre="Année après année" aide="L’année en cours et les prévisions : perçu/payé + à venir.">
+              <BarresDuo donnees={donneesAnnees} nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche une année pour voir le solde" />
+              <ul className="mt-2 divide-y divide-slate-100 text-sm">
+                {lignesAnnees.map((l) => (
+                  <li key={l.annee} className="flex items-center justify-between py-1.5">
+                    <span className="text-slate-600">{l.annee}{l.annee === anneeCourante ? ' (en cours)' : l.annee > anneeCourante ? ' (prévision)' : ''}</span>
+                    <span className="tabular-nums text-slate-700">
+                      {l.totalRev === 0 ? <>pas de revenu encodé · dépenses {euroRond(l.totalDep)}</> : <>{euroRond(l.totalRev)} − {euroRond(l.totalDep)} = <Solde v={l.totalRev - l.totalDep} /></>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Carte>
+          )}
+        </PlusDAnalyses>}
+      />
     </div>
   )
 }

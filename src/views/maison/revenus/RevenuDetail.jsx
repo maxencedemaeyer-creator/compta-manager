@@ -119,74 +119,82 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
         </p>
       </div>
 
-      {ponctuel ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{commence ? 'Montant perçu' : 'Montant à venir'}</p>
-          <p className="mt-1 text-3xl font-semibold tabular-nums text-slate-900">{euro(montant)}</p>
-          <p className="mt-1 text-xs text-slate-400">Comptée dans les revenus du couple en {anneeDe(revenu.debut)}.</p>
+      <div className="space-y-4 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0">
+        <div className="min-w-0 space-y-4">
+          {ponctuel ? (
+            <div className="rounded-lg border border-slate-200 bg-white p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{commence ? 'Montant perçu' : 'Montant à venir'}</p>
+              <p className="mt-1 text-3xl font-semibold tabular-nums text-slate-900">{euro(montant)}</p>
+              <p className="mt-1 text-xs text-slate-400">Comptée dans les revenus du couple en {anneeDe(revenu.debut)}.</p>
+            </div>
+          ) : (
+            <>
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{actif ? 'Montant actuel' : 'Dernier montant'}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-3xl font-semibold tabular-nums text-slate-900">{euro(montant)}</span>
+              <span className="text-sm text-slate-500">{revenu.frequence === 'ponctuel' ? '' : `/ ${nomFrequence(revenu.frequence).toLowerCase().replace('chaque ', '').replace('tous les ', '')}`}</span>
+              <Variation pct={variation} />
+            </p>
+            {variation != null && <p className="mt-1 text-xs text-slate-400">depuis {euro(tarifs[0].montant)} en {anneeDe(tarifs[0].depuis)}</p>}
+            {prochain && <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-600">Prochain versement : <strong className="text-slate-900">{dateLisible(prochain.date)}</strong> · {euro(prochain.montant)}</p>}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Stat label="Total perçu depuis le début" valeur={euroRond(totalPercu)} detail={`${liste.length} versement${liste.length > 1 ? 's' : ''}`} />
+            <Stat label={`Perçu en ${anneeDe(auj)}`} valeur={euroRond(parAnnee[anneeDe(auj)] || 0)} detail="depuis le 1er janvier" />
+            <Stat accent label="Lissé par mois" valeur={anneeEntiere > 0 ? euroRond(anneeEntiere / 12) : '—'} detail={`total ${anneeDe(auj)} ÷ 12`} />
+            <Stat label={`Total ${anneeDe(auj)}`} valeur={anneeEntiere > 0 ? euroRond(anneeEntiere) : '—'} detail="perçu + à venir, année entière" />
+            {evolution.length > 0 && <Stat label="Gain des augmentations" valeur={euroRond(gain)} ton={gain > 0 ? 'text-green-700' : gain < 0 ? 'text-red-600' : undefined} detail="par rapport au montant de départ" />}
+          </div>
+
+          <Carte titre="Évolution du montant" aide="Chaque point = un changement de montant.">
+            <CourbePrix points={pointsPrix(revenu, auj)} fin={actif ? auj : revenu.fin} escalier libelleDate={dateLisible} />
+          </Carte>
+
+          {donneesAnnees.length > 0 && (
+            <Carte titre="Perçu année par année">
+              <Barres donnees={donneesAnnees} titre="Touche une année pour voir le total" />
+            </Carte>
+          )}
+
+            </>
+          )}
         </div>
-      ) : (
-        <>
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{actif ? 'Montant actuel' : 'Dernier montant'}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-3xl font-semibold tabular-nums text-slate-900">{euro(montant)}</span>
-          <span className="text-sm text-slate-500">{revenu.frequence === 'ponctuel' ? '' : `/ ${nomFrequence(revenu.frequence).toLowerCase().replace('chaque ', '').replace('tous les ', '')}`}</span>
-          <Variation pct={variation} />
-        </p>
-        {variation != null && <p className="mt-1 text-xs text-slate-400">depuis {euro(tarifs[0].montant)} en {anneeDe(tarifs[0].depuis)}</p>}
-        {prochain && <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-600">Prochain versement : <strong className="text-slate-900">{dateLisible(prochain.date)}</strong> · {euro(prochain.montant)}</p>}
-      </div>
+        <div className="min-w-0 space-y-4">
+          {!ponctuel && (
+            <Carte titre="Historique des montants">
+              <ul className="divide-y divide-slate-100">
+                {lignes.map((t) => (
+                  <li key={t.id} className="flex items-center gap-3 py-2.5">
+                    <button type="button" onClick={() => setFenetre({ montant: t })} className="min-w-0 flex-1 text-left">
+                      <span className="block font-semibold tabular-nums text-slate-800">{euro(t.montant)}</span>
+                      <span className="block text-xs text-slate-500">{t.premier ? 'Montant de départ' : 'À partir du'} {dateLisible(t.depuis)}</span>
+                    </button>
+                    <Variation pct={t.pct} />
+                    {!t.premier && (
+                      <button type="button" onClick={() => retirer(t)} aria-label="Supprimer ce montant" className="p-1.5 text-slate-300 hover:text-red-500"><Trash2 size={16} /></button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <BoutonPrincipal onClick={() => setFenetre('montant')} className="mt-3 w-full">
+                <span className="inline-flex items-center justify-center gap-2"><TrendingUp size={18} /> Le montant a changé</span>
+              </BoutonPrincipal>
+            </Carte>
+          )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Stat label="Total perçu depuis le début" valeur={euroRond(totalPercu)} detail={`${liste.length} versement${liste.length > 1 ? 's' : ''}`} />
-        <Stat label={`Perçu en ${anneeDe(auj)}`} valeur={euroRond(parAnnee[anneeDe(auj)] || 0)} detail="depuis le 1er janvier" />
-        <Stat accent label="Lissé par mois" valeur={anneeEntiere > 0 ? euroRond(anneeEntiere / 12) : '—'} detail={`total ${anneeDe(auj)} ÷ 12`} />
-        <Stat label={`Total ${anneeDe(auj)}`} valeur={anneeEntiere > 0 ? euroRond(anneeEntiere) : '—'} detail="perçu + à venir, année entière" />
-        {evolution.length > 0 && <Stat label="Gain des augmentations" valeur={euroRond(gain)} ton={gain > 0 ? 'text-green-700' : gain < 0 ? 'text-red-600' : undefined} detail="par rapport au montant de départ" />}
-      </div>
+          {erreur && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>}
 
-      <Carte titre="Évolution du montant" aide="Chaque point = un changement de montant.">
-        <CourbePrix points={pointsPrix(revenu, auj)} fin={actif ? auj : revenu.fin} escalier libelleDate={dateLisible} />
-      </Carte>
-
-      {donneesAnnees.length > 0 && (
-        <Carte titre="Perçu année par année">
-          <Barres donnees={donneesAnnees} titre="Touche une année pour voir le total" />
-        </Carte>
-      )}
-
-      <Carte titre="Historique des montants">
-        <ul className="divide-y divide-slate-100">
-          {lignes.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 py-2.5">
-              <button type="button" onClick={() => setFenetre({ montant: t })} className="min-w-0 flex-1 text-left">
-                <span className="block font-semibold tabular-nums text-slate-800">{euro(t.montant)}</span>
-                <span className="block text-xs text-slate-500">{t.premier ? 'Montant de départ' : 'À partir du'} {dateLisible(t.depuis)}</span>
-              </button>
-              <Variation pct={t.pct} />
-              {!t.premier && (
-                <button type="button" onClick={() => retirer(t)} aria-label="Supprimer ce montant" className="p-1.5 text-slate-300 hover:text-red-500"><Trash2 size={16} /></button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <BoutonPrincipal onClick={() => setFenetre('montant')} className="mt-3 w-full">
-          <span className="inline-flex items-center justify-center gap-2"><TrendingUp size={18} /> Le montant a changé</span>
-        </BoutonPrincipal>
-      </Carte>
-        </>
-      )}
-
-      {erreur && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>}
-
-      <div className="flex flex-wrap gap-2 pt-2">
-        {ponctuel ? null : actif ? (
-          <BoutonSecondaire onClick={() => setFenetre('fin')}><span className="inline-flex items-center gap-1.5"><Power size={15} /> Arrêter ce revenu</span></BoutonSecondaire>
-        ) : (
-          <BoutonSecondaire onClick={() => lancer(() => modifier(revenu.id, { fin: '' }))}><span className="inline-flex items-center gap-1.5"><Power size={15} /> Reprendre</span></BoutonSecondaire>
-        )}
-        <BoutonSecondaire onClick={supprimerRevenu} className="!text-red-600"><span className="inline-flex items-center gap-1.5"><Trash2 size={15} /> Supprimer</span></BoutonSecondaire>
+          <div className="flex flex-wrap gap-2 pt-2">
+            {ponctuel ? null : actif ? (
+              <BoutonSecondaire onClick={() => setFenetre('fin')}><span className="inline-flex items-center gap-1.5"><Power size={15} /> Arrêter ce revenu</span></BoutonSecondaire>
+            ) : (
+              <BoutonSecondaire onClick={() => lancer(() => modifier(revenu.id, { fin: '' }))}><span className="inline-flex items-center gap-1.5"><Power size={15} /> Reprendre</span></BoutonSecondaire>
+            )}
+            <BoutonSecondaire onClick={supprimerRevenu} className="!text-red-600"><span className="inline-flex items-center gap-1.5"><Trash2 size={15} /> Supprimer</span></BoutonSecondaire>
+          </div>
+        </div>
       </div>
 
       <Modal open={fenetre === 'revenu'} onClose={() => setFenetre(null)} title={ponctuel ? 'Modifier la rentrée' : 'Modifier le revenu'}>

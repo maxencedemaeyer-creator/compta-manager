@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Home, Plus, TrendingUp } from 'lu
 import Modal from '../../../components/ui/Modal.jsx'
 import { useDepenses } from './useDepenses.js'
 import { Barres, Classement } from '../commun/graphiques.jsx'
-import { BoutonPrincipal, Carte, SelecteurPeriode, Stat, StatsAnnee } from '../commun/composants.jsx'
+import { BoutonPrincipal, Carte, MiseEnPage, PlusDAnalyses, SelecteurPeriode, Stat, StatsAnnee } from '../commun/composants.jsx'
 import { Pastille } from './Pastille.jsx'
 import { FormulairePoste } from './formulaires.jsx'
 import PosteDetail from './PosteDetail.jsx'
@@ -175,150 +175,156 @@ function Resume({ postes: tousPostes, chemin }) {
         </div>
       )}
 
-      <Carte titre={periode === 'tout' ? 'Année par année' : `Mois par mois en ${anneeG}`} aide={anneeVue ? 'Glisse le graphique pour changer d’année. Barres claires = à venir. Ligne = montant lissé par mois.' : 'Couleurs = catégories.'}>
-        {anneeVue && (
-          <div className="mb-2 flex items-center justify-between">
-            <button type="button" onClick={() => allerAnnee(-1)} disabled={idxG <= 0} aria-label="Année précédente" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronLeft size={18} /></button>
-            <span className="text-sm font-semibold text-slate-800">{anneeG}{anneeG === anneeCourante ? ' (en cours)' : anneeG > anneeCourante ? ' (prévision)' : ''}</span>
-            <button type="button" onClick={() => allerAnnee(1)} disabled={idxG >= anneesGraph.length - 1} aria-label="Année suivante" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronRight size={18} /></button>
-          </div>
-        )}
-        <div style={{ touchAction: 'pan-y' }} onTouchStart={anneeVue ? (e) => setToucheX(e.touches[0].clientX) : undefined} onTouchEnd={anneeVue ? finTouche : undefined}>
-          <Barres key={anneeG || 'tout'} donnees={donneesGraphique} titre="Touche une barre pour voir le détail" reference={anneeVue ? totalGraph / 12 : null} libelleReference="Lissé" />
-        </div>
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          {CATEGORIES.filter((c) => parCategorie.some((l) => l.cle === c.id)).map((c) => (
-            <li key={c.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.couleur }} />{c.nom}
-            </li>
-          ))}
-        </ul>
-      </Carte>
-
-      {parCategorie.length > 0 && (
-        <Carte titre="Où va l’argent ?" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}${anneeVue >= anneeCourante ? ' (payé + à venir)' : ''}.`}>
-          <Classement lignes={parCategorie} />
-        </Carte>
-      )}
-
-      {aDesBeneficiaires && parBeneficiaire.length > 0 && (
-        <Carte repliable titre="À qui je paie" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}${anneeVue >= anneeCourante ? ' (payé + à venir)' : ''}.`}>
-          <Classement lignes={tousPostes_ ? parBeneficiaire : parBeneficiaire.slice(0, 8)} />
-          {parBeneficiaire.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={parBeneficiaire.length - 8} />}
-        </Carte>
-      )}
-
-      {engagements.length > 0 && (
-        <Carte repliable titre="Crédits et engagements en cours" aide="Ce qu’il reste à payer jusqu’à la date de fin.">
-          <ul className="divide-y divide-slate-200">
-            {engagements.map((e) => (
-              <li key={e.p.id}>
-                <button type="button" onClick={() => chemin.ouvrir(e.p.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium text-slate-800">{e.p.nom}</span>
-                    <span className="block text-xs text-slate-500">{e.nombre} paiement{e.nombre > 1 ? 's' : ''} · jusqu’au {dateLisible(e.p.fin)}</span>
-                  </span>
-                  <span className="text-sm font-semibold tabular-nums text-slate-800">{euroRond(e.montant)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
-            <span>Total restant</span><span className="tabular-nums">{euroRond(engagements.reduce((s, e) => s + e.montant, 0))}</span>
-          </p>
-        </Carte>
-      )}
-
-      {classementPostes.length > 0 && (
-        <Carte repliable titre="Ce qui coûte le plus" aide="Touche un poste pour ouvrir sa page.">
-          <Classement lignes={tousPostes_ ? classementPostes : classementPostes.slice(0, 8)} />
-          {classementPostes.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={classementPostes.length - 8} />}
-        </Carte>
-      )}
-
-      {totauxAnnees.length > 1 && (
-        <Carte repliable titre="Vue sur le long terme" aide="Les années à venir sont des prévisions (barres plus claires).">
-          <Barres donnees={donneesAnnees} titre="Total payé chaque année" />
-          <ul className="mt-2 space-y-1 text-sm">
-            {totauxAnnees.map((t, i) => {
-              const prec = i > 0 ? totauxAnnees[i - 1].complet : 0
-              const pct = prec ? ((t.valeur - prec) / prec) * 100 : null
-              return (
-                <li key={t.annee} className="flex items-center justify-between">
-                  <span className="text-slate-600">{t.annee}{t.annee === anneeCourante ? ' (en cours)' : t.prevu ? ' (prévision)' : ''}</span>
-                  <span className="tabular-nums text-slate-800">
-                    {euroRond(t.valeur)}
-                    {pct != null && t.annee !== anneeCourante && <span className={`ml-2 text-xs font-semibold ${pct > 0 ? 'text-red-600' : 'text-green-700'}`}>{pourcent(pct)}</span>}
-                  </span>
+      <MiseEnPage
+        principal={<>
+    <Carte titre={periode === 'tout' ? 'Année par année' : `Mois par mois en ${anneeG}`} aide={anneeVue ? 'Glisse le graphique pour changer d’année. Barres claires = à venir. Ligne = montant lissé par mois.' : 'Couleurs = catégories.'}>
+            {anneeVue && (
+              <div className="mb-2 flex items-center justify-between">
+                <button type="button" onClick={() => allerAnnee(-1)} disabled={idxG <= 0} aria-label="Année précédente" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronLeft size={18} /></button>
+                <span className="text-sm font-semibold text-slate-800">{anneeG}{anneeG === anneeCourante ? ' (en cours)' : anneeG > anneeCourante ? ' (prévision)' : ''}</span>
+                <button type="button" onClick={() => allerAnnee(1)} disabled={idxG >= anneesGraph.length - 1} aria-label="Année suivante" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronRight size={18} /></button>
+              </div>
+            )}
+            <div style={{ touchAction: 'pan-y' }} onTouchStart={anneeVue ? (e) => setToucheX(e.touches[0].clientX) : undefined} onTouchEnd={anneeVue ? finTouche : undefined}>
+              <Barres key={anneeG || 'tout'} donnees={donneesGraphique} titre="Touche une barre pour voir le détail" reference={anneeVue ? totalGraph / 12 : null} libelleReference="Lissé" />
+            </div>
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              {CATEGORIES.filter((c) => parCategorie.some((l) => l.cle === c.id)).map((c) => (
+                <li key={c.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.couleur }} />{c.nom}
                 </li>
+              ))}
+            </ul>
+          </Carte>
+        </>}
+        liste={<>
+    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tous les postes</h2>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lissé par mois · {anneeListe}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">Chaque ligne = total {anneeListe} du poste ÷ 12. Le total en bas est le montant à mettre de côté.</p>
+            </header>
+            {CATEGORIES.map((c) => {
+              const ici = actifs.filter((p) => categoriePrincipale(p) === c.id)
+              if (!ici.length) return null
+              return (
+                <div key={c.id}>
+                  <p className="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-600">
+                    <span className="inline-flex items-center gap-1.5"><Pastille id={c.id} />{c.nom}</span>
+                    <span className="tabular-nums">{euroRond(ici.reduce((s, p) => s + lisse(p), 0))}</span>
+                  </p>
+                  <ul className="divide-y divide-slate-100 border-b border-slate-200">
+                    {ici.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+                  </ul>
+                </div>
               )
             })}
-          </ul>
-        </Carte>
-      )}
+            {aVenir.length > 0 && (
+              <div>
+                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Pas encore commencés</p>
+                <ul className="divide-y divide-slate-100 border-b border-slate-200">
+                  {aVenir.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+                </ul>
+              </div>
+            )}
+            {termines.length > 0 && (
+              <div>
+                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
+                <ul className="divide-y divide-slate-100 border-b border-slate-200">
+                  {termines.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+                </ul>
+              </div>
+            )}
+            <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
+              <span>À mettre de côté par mois ({anneeListe})</span>
+              <span className="tabular-nums">{euroRond(postes.reduce((s, p) => s + lisse(p), 0))}</span>
+            </p>
+          </section>
+        </>}
+        analyses={<PlusDAnalyses>
+    {parCategorie.length > 0 && (
+            <Carte titre="Où va l’argent ?" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}${anneeVue >= anneeCourante ? ' (payé + à venir)' : ''}.`}>
+              <Classement lignes={parCategorie} />
+            </Carte>
+          )}
 
-      {hausses.length > 0 && (
-        <Carte titre="Changements de prix récents" aide="Sur les 12 derniers mois.">
-          <ul className="divide-y divide-slate-200">
-            {hausses.map((h) => (
-              <li key={h.id}>
-                <button type="button" onClick={() => chemin.ouvrir(h.poste.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium text-slate-800">{h.poste.nom}</span>
-                    <span className="block text-xs text-slate-500">{euro(h.avant)} → {euro(h.apres)} · {dateLisible(h.depuis)}</span>
-                  </span>
-                  <span className={`text-sm font-semibold ${h.pct > 0 ? 'text-red-600' : 'text-green-700'}`}>{pourcent(h.pct)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Carte>
-      )}
+          {aDesBeneficiaires && parBeneficiaire.length > 0 && (
+            <Carte repliable titre="À qui je paie" aide={periode === 'tout' ? 'Depuis le début.' : `En ${periode}${anneeVue >= anneeCourante ? ' (payé + à venir)' : ''}.`}>
+              <Classement lignes={tousPostes_ ? parBeneficiaire : parBeneficiaire.slice(0, 8)} />
+              {parBeneficiaire.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={parBeneficiaire.length - 8} />}
+            </Carte>
+          )}
 
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tous les postes</h2>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lissé par mois · {anneeListe}</span>
-          </div>
-          <p className="mt-0.5 text-xs text-slate-500">Chaque ligne = total {anneeListe} du poste ÷ 12. Le total en bas est le montant à mettre de côté.</p>
-        </header>
-        {CATEGORIES.map((c) => {
-          const ici = actifs.filter((p) => categoriePrincipale(p) === c.id)
-          if (!ici.length) return null
-          return (
-            <div key={c.id}>
-              <p className="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-600">
-                <span className="inline-flex items-center gap-1.5"><Pastille id={c.id} />{c.nom}</span>
-                <span className="tabular-nums">{euroRond(ici.reduce((s, p) => s + lisse(p), 0))}</span>
-              </p>
-              <ul className="divide-y divide-slate-100 border-b border-slate-200">
-                {ici.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+          {engagements.length > 0 && (
+            <Carte repliable titre="Crédits et engagements en cours" aide="Ce qu’il reste à payer jusqu’à la date de fin.">
+              <ul className="divide-y divide-slate-200">
+                {engagements.map((e) => (
+                  <li key={e.p.id}>
+                    <button type="button" onClick={() => chemin.ouvrir(e.p.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-slate-800">{e.p.nom}</span>
+                        <span className="block text-xs text-slate-500">{e.nombre} paiement{e.nombre > 1 ? 's' : ''} · jusqu’au {dateLisible(e.p.fin)}</span>
+                      </span>
+                      <span className="text-sm font-semibold tabular-nums text-slate-800">{euroRond(e.montant)}</span>
+                    </button>
+                  </li>
+                ))}
               </ul>
-            </div>
-          )
-        })}
-        {aVenir.length > 0 && (
-          <div>
-            <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Pas encore commencés</p>
-            <ul className="divide-y divide-slate-100 border-b border-slate-200">
-              {aVenir.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
-            </ul>
-          </div>
-        )}
-        {termines.length > 0 && (
-          <div>
-            <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
-            <ul className="divide-y divide-slate-100 border-b border-slate-200">
-              {termines.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
-            </ul>
-          </div>
-        )}
-        <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
-          <span>À mettre de côté par mois ({anneeListe})</span>
-          <span className="tabular-nums">{euroRond(postes.reduce((s, p) => s + lisse(p), 0))}</span>
-        </p>
-      </section>
+              <p className="mt-2 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
+                <span>Total restant</span><span className="tabular-nums">{euroRond(engagements.reduce((s, e) => s + e.montant, 0))}</span>
+              </p>
+            </Carte>
+          )}
+
+          {classementPostes.length > 0 && (
+            <Carte repliable titre="Ce qui coûte le plus" aide="Touche un poste pour ouvrir sa page.">
+              <Classement lignes={tousPostes_ ? classementPostes : classementPostes.slice(0, 8)} />
+              {classementPostes.length > 8 && <VoirTout ouvert={tousPostes_} onClick={() => setTousPostes_((v) => !v)} reste={classementPostes.length - 8} />}
+            </Carte>
+          )}
+
+          {totauxAnnees.length > 1 && (
+            <Carte repliable titre="Vue sur le long terme" aide="Les années à venir sont des prévisions (barres plus claires).">
+              <Barres donnees={donneesAnnees} titre="Total payé chaque année" />
+              <ul className="mt-2 space-y-1 text-sm">
+                {totauxAnnees.map((t, i) => {
+                  const prec = i > 0 ? totauxAnnees[i - 1].complet : 0
+                  const pct = prec ? ((t.valeur - prec) / prec) * 100 : null
+                  return (
+                    <li key={t.annee} className="flex items-center justify-between">
+                      <span className="text-slate-600">{t.annee}{t.annee === anneeCourante ? ' (en cours)' : t.prevu ? ' (prévision)' : ''}</span>
+                      <span className="tabular-nums text-slate-800">
+                        {euroRond(t.valeur)}
+                        {pct != null && t.annee !== anneeCourante && <span className={`ml-2 text-xs font-semibold ${pct > 0 ? 'text-red-600' : 'text-green-700'}`}>{pourcent(pct)}</span>}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Carte>
+          )}
+
+          {hausses.length > 0 && (
+            <Carte titre="Changements de prix récents" aide="Sur les 12 derniers mois.">
+              <ul className="divide-y divide-slate-200">
+                {hausses.map((h) => (
+                  <li key={h.id}>
+                    <button type="button" onClick={() => chemin.ouvrir(h.poste.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-slate-800">{h.poste.nom}</span>
+                        <span className="block text-xs text-slate-500">{euro(h.avant)} → {euro(h.apres)} · {dateLisible(h.depuis)}</span>
+                      </span>
+                      <span className={`text-sm font-semibold ${h.pct > 0 ? 'text-red-600' : 'text-green-700'}`}>{pourcent(h.pct)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Carte>
+          )}
+        </PlusDAnalyses>}
+      />
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, ChevronRight, Plus, Wallet } from 'lucide-react'
 import Modal from '../../../components/ui/Modal.jsx'
 import { Barres, Classement } from '../commun/graphiques.jsx'
-import { BoutonPrincipal, Carte, SelecteurPeriode, Stat, StatsAnnee } from '../commun/composants.jsx'
+import { BoutonPrincipal, Carte, SelecteurPeriode, Stat, StatsAnnee, MiseEnPage, PlusDAnalyses } from '../commun/composants.jsx'
 import { useRevenus } from './useRevenus.js'
 import { FormulaireRevenu } from './formulaires.jsx'
 import RevenuDetail from './RevenuDetail.jsx'
@@ -111,111 +111,117 @@ function Resume({ revenus, ouvrir }) {
         </button>
       )}
 
-      <Carte titre={`Mois par mois en ${periode}`} aide="Couleurs = qui gagne (+ primes et divers). Barres claires = à venir. Ligne = lissé des revenus réguliers.">
-        <Barres donnees={donnees} titre="Touche une barre pour voir le détail" reference={totalAnnee / 12} libelleReference="Lissé" />
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          {PERSONNES.map((p) => (
-            <li key={p.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.couleur }} />{p.nom}</li>
-          ))}
-          {ponctuelsAnnee > 0 && <li className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: COULEUR_PONCTUEL }} />Primes et divers</li>}
-        </ul>
-      </Carte>
+      <MiseEnPage
+        principal={<>
+    <Carte titre={`Mois par mois en ${periode}`} aide="Couleurs = qui gagne (+ primes et divers). Barres claires = à venir. Ligne = lissé des revenus réguliers.">
+            <Barres donnees={donnees} titre="Touche une barre pour voir le détail" reference={totalAnnee / 12} libelleReference="Lissé" />
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              {PERSONNES.map((p) => (
+                <li key={p.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.couleur }} />{p.nom}</li>
+              ))}
+              {ponctuelsAnnee > 0 && <li className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: COULEUR_PONCTUEL }} />Primes et divers</li>}
+            </ul>
+          </Carte>
 
-      {parPersonne.length > 0 && (
-        <Carte titre="Qui gagne" aide={`Sur l’année ${periode}${annee >= anneeCourante ? ' (perçu + à venir)' : ''}. Les revenus à retenir sont ceux du couple : Maxence + Julie + Couple.`}>
-          <Classement lignes={parPersonne} />
-          <p className="mt-3 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
-            <span>Revenus réguliers du couple</span><span className="tabular-nums">{euroRond(totalAnnee)}</span>
-          </p>
-          {ponctuelsAnnee > 0 && <p className="mt-1 text-xs text-slate-500">+ {euroRond(ponctuelsAnnee)} de primes et divers (hors lissé) = {euroRond(totalAnnee + ponctuelsAnnee)} sur l’année</p>}
-        </Carte>
-      )}
-
-      {totaux.length > 1 && (
-        <Carte titre="Vue sur le long terme" aide="Les années à venir sont des prévisions.">
-          <ul className="space-y-1 text-sm">
-            {totaux.map((t, i) => {
-              const prec = i > 0 ? totaux[i - 1].valeur : 0
-              const pct = prec ? ((t.valeur - prec) / prec) * 100 : null
-              return (
-                <li key={t.annee} className="flex items-center justify-between">
-                  <span className="text-slate-600">{t.annee}{t.annee === anneeCourante ? ' (perçu + à venir)' : t.prevu ? ' (prévision)' : ''}</span>
-                  <span className="tabular-nums text-slate-800">
-                    {euroRond(t.valeur)}{t.ponctuel > 0 && <span className="ml-1 text-xs text-slate-500">+ {euroRond(t.ponctuel)} ponctuel</span>}
-                    {pct != null && Math.abs(pct) >= 0.05 && <span className={`ml-2 text-xs font-semibold ${pct > 0 ? 'text-green-700' : 'text-red-600'}`}>{pourcent(pct)}</span>}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        </Carte>
-      )}
-
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Revenus réguliers</h2>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lissé par mois · {annee}</span>
-        </header>
-        {groupes.map((p) => {
-          const ici = enCours.filter((r) => (r.quiGagne || '') === p.id || (!r.quiGagne && p.id === 'autre'))
-          if (!ici.length) return null
-          return (
-            <div key={p.id}>
-              <p className="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-600">
-                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.couleur }} />{p.nom}</span>
-                <span className="tabular-nums">{euroRond(ici.reduce((s, r) => s + lisseRevenu(r), 0))}</span>
+          {parPersonne.length > 0 && (
+            <Carte titre="Qui gagne" aide={`Sur l’année ${periode}${annee >= anneeCourante ? ' (perçu + à venir)' : ''}. Les revenus à retenir sont ceux du couple : Maxence + Julie + Couple.`}>
+              <Classement lignes={parPersonne} />
+              <p className="mt-3 flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-700">
+                <span>Revenus réguliers du couple</span><span className="tabular-nums">{euroRond(totalAnnee)}</span>
               </p>
-              <ul className="divide-y divide-slate-100 border-b border-slate-200">
-                {ici.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} lisse={lisseRevenu(r)} onOuvrir={() => ouvrir(r.id)} />)}
-              </ul>
-            </div>
-          )
-        })}
-        <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
-          <span>Total lissé par mois ({annee}, hors ponctuels)</span>
-          <span className="tabular-nums">{euroRond(totalAnnee / 12)}</span>
-        </p>
-        {aVenir.length > 0 && (
-          <div>
-            <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Pas encore commencés</p>
-            <ul className="divide-y divide-slate-100 border-b border-slate-200">{aVenir.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} onOuvrir={() => ouvrir(r.id)} />)}</ul>
-          </div>
-        )}
-        {termines.length > 0 && (
-          <div>
-            <p className="border-b border-t border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
-            <ul className="divide-y divide-slate-100">{termines.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} onOuvrir={() => ouvrir(r.id)} />)}</ul>
-          </div>
-        )}
-      </section>
-
-      {ponctuels.length > 0 && (
-        <section id="rentrees-ponctuelles" className="scroll-mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Primes et divers · {annee}</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Primes, impôts récupérés, remboursements… Jamais lissés sur l’année.</p>
-          </header>
-          <ul className="divide-y divide-slate-100">
-            {ponctuels.map((r) => {
-              const p = personne(r.quiGagne)
-              const avenir = r.debut > auj
+              {ponctuelsAnnee > 0 && <p className="mt-1 text-xs text-slate-500">+ {euroRond(ponctuelsAnnee)} de primes et divers (hors lissé) = {euroRond(totalAnnee + ponctuelsAnnee)} sur l’année</p>}
+            </Carte>
+          )}
+        </>}
+        liste={<>
+    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Revenus réguliers</h2>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lissé par mois · {annee}</span>
+            </header>
+            {groupes.map((p) => {
+              const ici = enCours.filter((r) => (r.quiGagne || '') === p.id || (!r.quiGagne && p.id === 'autre'))
+              if (!ici.length) return null
               return (
-                <li key={r.id}>
-                  <button type="button" onClick={() => ouvrir(r.id)} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${avenir ? 'opacity-70' : ''}`}>
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.couleur }} title={p.nom} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-slate-900">{r.nom}</span>
-                      <span className="block text-xs text-slate-500">{p.id === 'couple' ? 'Couple' : p.nom} · {dateLisible(r.debut)}{avenir ? ' · à venir' : ''}</span>
-                    </span>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-800">{euro(prixActuel(r, auj))}</span>
-                    <ChevronRight size={16} className="shrink-0 text-slate-300" />
-                  </button>
-                </li>
+                <div key={p.id}>
+                  <p className="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-600">
+                    <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.couleur }} />{p.nom}</span>
+                    <span className="tabular-nums">{euroRond(ici.reduce((s, r) => s + lisseRevenu(r), 0))}</span>
+                  </p>
+                  <ul className="divide-y divide-slate-100 border-b border-slate-200">
+                    {ici.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} lisse={lisseRevenu(r)} onOuvrir={() => ouvrir(r.id)} />)}
+                  </ul>
+                </div>
               )
             })}
-          </ul>
-        </section>
-      )}
+            <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
+              <span>Total lissé par mois ({annee}, hors ponctuels)</span>
+              <span className="tabular-nums">{euroRond(totalAnnee / 12)}</span>
+            </p>
+            {aVenir.length > 0 && (
+              <div>
+                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Pas encore commencés</p>
+                <ul className="divide-y divide-slate-100 border-b border-slate-200">{aVenir.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} onOuvrir={() => ouvrir(r.id)} />)}</ul>
+              </div>
+            )}
+            {termines.length > 0 && (
+              <div>
+                <p className="border-b border-t border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
+                <ul className="divide-y divide-slate-100">{termines.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} onOuvrir={() => ouvrir(r.id)} />)}</ul>
+              </div>
+            )}
+          </section>
+
+          {ponctuels.length > 0 && (
+            <section id="rentrees-ponctuelles" className="scroll-mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <header className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+                <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Primes et divers · {annee}</h2>
+                <p className="mt-0.5 text-xs text-slate-500">Primes, impôts récupérés, remboursements… Jamais lissés sur l’année.</p>
+              </header>
+              <ul className="divide-y divide-slate-100">
+                {ponctuels.map((r) => {
+                  const p = personne(r.quiGagne)
+                  const avenir = r.debut > auj
+                  return (
+                    <li key={r.id}>
+                      <button type="button" onClick={() => ouvrir(r.id)} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${avenir ? 'opacity-70' : ''}`}>
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.couleur }} title={p.nom} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-slate-900">{r.nom}</span>
+                          <span className="block text-xs text-slate-500">{p.id === 'couple' ? 'Couple' : p.nom} · {dateLisible(r.debut)}{avenir ? ' · à venir' : ''}</span>
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-800">{euro(prixActuel(r, auj))}</span>
+                        <ChevronRight size={16} className="shrink-0 text-slate-300" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+        </>}
+        analyses={<PlusDAnalyses>
+    {totaux.length > 1 && (
+            <Carte titre="Vue sur le long terme" aide="Les années à venir sont des prévisions.">
+              <ul className="space-y-1 text-sm">
+                {totaux.map((t, i) => {
+                  const prec = i > 0 ? totaux[i - 1].valeur : 0
+                  const pct = prec ? ((t.valeur - prec) / prec) * 100 : null
+                  return (
+                    <li key={t.annee} className="flex items-center justify-between">
+                      <span className="text-slate-600">{t.annee}{t.annee === anneeCourante ? ' (perçu + à venir)' : t.prevu ? ' (prévision)' : ''}</span>
+                      <span className="tabular-nums text-slate-800">
+                        {euroRond(t.valeur)}{t.ponctuel > 0 && <span className="ml-1 text-xs text-slate-500">+ {euroRond(t.ponctuel)} ponctuel</span>}
+                        {pct != null && Math.abs(pct) >= 0.05 && <span className={`ml-2 text-xs font-semibold ${pct > 0 ? 'text-green-700' : 'text-red-600'}`}>{pourcent(pct)}</span>}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Carte>
+          )}
+        </PlusDAnalyses>}
+      />
     </div>
   )
 }

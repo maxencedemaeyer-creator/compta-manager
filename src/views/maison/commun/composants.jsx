@@ -1,6 +1,39 @@
 // Kit d'interface de Compta Maison : sobre, dense, chiffres alignés
-import { useState } from 'react'
+import { Children, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+
+// ---------- Mise en page (mobile / tablette-ordinateur) ----------
+// Mobile : une seule colonne, simplifiée (principal → liste → analyses repliées).
+// Tablette et ordinateur (md+) : deux colonnes. À gauche le principal puis les analyses,
+// à droite la liste sur toute la hauteur.
+export function MiseEnPage({ principal, liste, analyses }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start lg:gap-6">
+      <div className="min-w-0 space-y-4 md:col-start-1 md:row-start-1">{principal}</div>
+      <div className="min-w-0 space-y-4 md:col-start-2 md:row-start-1 md:row-span-2">{liste}</div>
+      {analyses && <div className="min-w-0 md:col-start-1 md:row-start-2">{analyses}</div>}
+    </div>
+  )
+}
+
+// Analyses secondaires : repliées derrière un bouton sur mobile, toujours visibles en grand écran.
+export function PlusDAnalyses({ children }) {
+  const [ouvert, setOuvert] = useState(false)
+  const blocs = Children.toArray(children)
+  if (!blocs.length) return null
+  return (
+    <div className="space-y-4">
+      <button
+        type="button" onClick={() => setOuvert((v) => !v)} aria-expanded={ouvert}
+        className="flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 md:hidden"
+      >
+        {ouvert ? 'Masquer les analyses' : `Plus d’analyses (${blocs.length})`}
+        <ChevronDown size={16} className={`transition-transform ${ouvert ? 'rotate-180' : ''}`} />
+      </button>
+      <div className={`space-y-4 ${ouvert ? '' : 'hidden'} md:block`}>{blocs}</div>
+    </div>
+  )
+}
 
 export const champClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
@@ -134,7 +167,7 @@ export function StatsAnnee({ annee, anneeCourante, totalAnnee, fait, nom = 'Dép
   const courante = annee === anneeCourante
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid grid-cols-2 gap-3 ${courante ? 'md:grid-cols-4' : ''}`}>
         <Stat
           label={`${nom} ${annee}`} valeur={euro0(totalAnnee)}
           detail={courante ? `${verbeFait} + à venir, année entière` : annee > anneeCourante ? 'prévision de l’année entière' : 'total de l’année'}
