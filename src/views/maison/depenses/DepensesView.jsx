@@ -381,7 +381,7 @@ export default function DepensesView({ posteId }) {
 
   if (posteId) {
     if (chargement) return <p className="text-slate-500">Chargement…</p>
-    if (poste) return <PosteDetail key={poste.id} poste={poste} beneficiaires={beneficiaires} modifier={modifier} supprimer={supprimer} cheminListe={base} onRetour={() => navigate(base)} />
+    if (poste) return <PosteDetail key={poste.id} poste={poste} beneficiaires={beneficiaires} modifier={modifier} supprimer={supprimer} dupliquer={async (champs) => navigate(`${base}/${await ajouter(champs)}`)} cheminListe={base} onRetour={() => navigate(base)} />
     return (
       <div>
         <Link to={base} className="inline-flex items-center gap-1.5 text-sm text-slate-500"><ArrowLeft size={16} /> Dépenses et frais</Link>

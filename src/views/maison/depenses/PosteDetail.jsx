@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Pencil, Plus, Power, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowLeft, Copy, Pencil, Plus, Power, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
 import Modal from '../../../components/ui/Modal.jsx'
 import { Barres, CourbePrix } from '../commun/graphiques.jsx'
 import {BoutonPrincipal, BoutonSecondaire, Carte, Stat} from '../commun/composants.jsx'
@@ -29,8 +29,8 @@ function Variation({ pct }) {
   )
 }
 
-export default function PosteDetail({ poste, beneficiaires, modifier, supprimer, cheminListe, onRetour }) {
-  const [fenetre, setFenetre] = useState(null) // 'poste' | 'tarif' | 'releve' | 'fin' | { tarif } | { releve }
+export default function PosteDetail({ poste, beneficiaires, modifier, supprimer, dupliquer, cheminListe, onRetour }) {
+  const [fenetre, setFenetre] = useState(null) // 'poste' | 'copie' | 'tarif' | 'releve' | 'fin' | { tarif } | { releve }
   const [enCours, setEnCours] = useState(false)
   const [toutesFactures, setToutesFactures] = useState(false)
   const [erreur, setErreur] = useState('')
@@ -259,11 +259,20 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
         ) : (
           <BoutonSecondaire onClick={() => lancer(() => modifier(poste.id, { fin: '' }))}><span className="inline-flex items-center gap-1.5"><Power size={15} /> Reprendre</span></BoutonSecondaire>
         )}
+        <BoutonSecondaire onClick={() => setFenetre('copie')}><span className="inline-flex items-center gap-1.5"><Copy size={15} /> Dupliquer le poste</span></BoutonSecondaire>
         <BoutonSecondaire onClick={supprimerPoste} className="!text-red-600"><span className="inline-flex items-center gap-1.5"><Trash2 size={15} /> Supprimer</span></BoutonSecondaire>
       </div>
 
       <Modal open={fenetre === 'poste'} onClose={() => setFenetre(null)} title="Modifier le poste">
         {fenetre === 'poste' && <FormulairePoste poste={poste} beneficiaires={beneficiaires} onEnregistrer={enregistrerPoste} enCours={enCours} />}
+      </Modal>
+      <Modal open={fenetre === 'copie'} onClose={() => setFenetre(null)} title="Dupliquer le poste">
+        {fenetre === 'copie' && (
+          <>
+            <p className="mb-4 text-sm text-slate-500">Un nouveau poste, pré-rempli à partir de « {poste.nom} ». Modifie ce qui change{fixe ? ' ; il démarre avec le prix indiqué (sans l’historique des tarifs)' : ' ; les factures ne sont pas recopiées'}.</p>
+            <FormulairePoste modele={poste} prixModele={fixe ? prix : null} beneficiaires={beneficiaires} onEnregistrer={(champs) => lancer(() => dupliquer(champs))} enCours={enCours} />
+          </>
+        )}
       </Modal>
       <Modal open={fenetre === 'tarif' || !!fenetre?.tarif} onClose={() => setFenetre(null)} title={fenetre?.tarif ? 'Modifier le tarif' : 'Le prix a changé'}>
         {(fenetre === 'tarif' || fenetre?.tarif) && <FormulaireTarif poste={poste} tarif={fenetre?.tarif} onEnregistrer={enregistrerTarif} enCours={enCours} />}

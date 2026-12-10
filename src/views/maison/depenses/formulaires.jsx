@@ -11,16 +11,18 @@ function Erreur({ texte }) {
 }
 
 // ---------- Créer / modifier un poste ----------
-export function FormulairePoste({ poste, beneficiaires = [], onEnregistrer, enCours }) {
-  const edition = !!poste
-  const [nom, setNom] = useState(poste?.nom || '')
+// `modele` : poste à dupliquer (le formulaire est pré-rempli mais crée un NOUVEAU poste)
+export function FormulairePoste({ poste: existant, modele, prixModele, beneficiaires = [], onEnregistrer, enCours }) {
+  const edition = !!existant
+  const poste = existant || modele
+  const [nom, setNom] = useState(modele ? `${modele.nom} (copie)` : poste?.nom || '')
   const [cats, setCats] = useState(poste ? categoriesDe(poste) : ['abonnements'])
   const [qui, setQui] = useState(poste?.beneficiaire || '')
   const [fin, setFin] = useState(poste?.fin || '')
   const [mode, setMode] = useState(poste?.mode || 'fixe')
   const [freq, setFreq] = useState(poste?.frequence || 'mensuel')
   const [debut, setDebut] = useState(poste?.debut || aujourdhui())
-  const [prix, setPrix] = useState('')
+  const [prix, setPrix] = useState(prixModele != null ? String(prixModele).replace('.', ',') : '')
   const [note, setNote] = useState(poste?.note || '')
   const [erreur, setErreur] = useState('')
 
