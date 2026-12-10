@@ -40,7 +40,7 @@ export const APPS = [
     id: 'atlas',
     to: '/maxence/atlas',
     nom: 'Atlas',
-    description: 'Bibliothèque de cartes de géographie, à projeter',
+    description: 'Bibliothèque de cartes de géographie, à projeter (sans code)',
     icon: CarteIcone,
     couleur: 'from-sky-400 via-cyan-500 to-emerald-500',
   },

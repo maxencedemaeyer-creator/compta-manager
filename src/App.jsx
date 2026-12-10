@@ -310,11 +310,13 @@ export default function App() {
         <Route path="/maxence/projection/ecran" element={<SansPin><ProjectionEcranView /></SansPin>} />
         <Route path="/maxence/projection/galerie" element={<SansPin><ProjectionGalerieView /></SansPin>} />
 
-        {/* Application Atlas : bibliothèque de cartes de géographie (à projeter en classe) */}
-        <Route path="/maxence/atlas" element={<Protege><AtlasView /></Protege>} />
-        <Route path="/maxence/atlas/belgique" element={<Protege><AtlasBelgiqueView /></Protege>} />
-        <Route path="/maxence/atlas/monde" element={<Protege><AtlasMondeView /></Protege>} />
-        <Route path="/maxence/atlas/europe" element={<Protege><AtlasEuropeView /></Protege>} />
+        {/* Application Atlas : bibliothèque de cartes de géographie (à projeter en classe), publique : sans code */}
+        <Route path="/maxence/atlas" element={<SansPin><AtlasView /></SansPin>} />
+        <Route path="/maxence/atlas/belgique" element={<SansPin><AtlasBelgiqueView /></SansPin>} />
+        <Route path="/maxence/atlas/monde" element={<SansPin><AtlasMondeView /></SansPin>} />
+        <Route path="/maxence/atlas/europe" element={<SansPin><AtlasEuropeView /></SansPin>} />
+        {/* Adresse courte : /atlas, /atlas/monde… → /maxence/atlas… */}
+        <Route path="/atlas/*" element={<VersMaxence />} />
 
         {/* Mathématics (publique, sans code) : les applis de maths rangées par catégorie (Abaques, Classer les solides et figures…) */}
         <Route path="/mathematics/*" element={<Suspense fallback={<Chargement />}><MathematicsApp base="/mathematics" retour="/maxence" /></Suspense>} />
