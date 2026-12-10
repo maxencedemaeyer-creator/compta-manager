@@ -6,6 +6,7 @@ import DepensesView from './depenses/DepensesView.jsx'
 import RevenusView from './revenus/RevenusView.jsx'
 import BalanceView from './balance/BalanceView.jsx'
 import AnalyseView from './analyse/AnalyseView.jsx'
+import BoutonExport from './commun/BoutonExport.jsx'
 
 // =============================================================
 //  Compta Maison : les finances de la maison, partagées entre
@@ -46,9 +47,12 @@ export default function MaisonView() {
               <ArrowLeft size={16} />
               {profil?.nom}
             </Link>
-            <header className="mt-3">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Compta Maison</h1>
-              <p className="mt-0.5 text-sm text-slate-500">Maxence & Julie</p>
+            <header className="mt-3 flex items-start justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Compta Maison</h1>
+                <p className="mt-0.5 text-sm text-slate-500">Maxence & Julie</p>
+              </div>
+              <BoutonExport />
             </header>
             <nav className="mb-5 mt-3 flex border-b border-slate-200 md:mb-6" aria-label="Volets">
               {VOLETS.map((v) => (

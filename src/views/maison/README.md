@@ -17,6 +17,7 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 - `depenses/` : `DepensesView.jsx` (résumé + liste des postes), `PosteDetail.jsx`, `formulaires.jsx`, `Pastille.jsx`, `depensesCalc.js` (tous les calculs, testés dans `__tests__/`), `useDepenses.js` (**seul accès aux données dépenses**).
 - `revenus/` : `RevenusView.jsx` (résumé + liste), `RevenuDetail.jsx`, `formulaires.jsx`, `revenusCalc.js` (personnes, recettes), `useRevenus.js` (**seul accès aux données revenus**). Un revenu a la forme d'un poste fixe : le calendrier de `depenses/depensesCalc.js` est réutilisé tel quel.
 - `balance/` : `BalanceView.jsx` : lit dépenses (`useDepenses`) et revenus (`useRevenus`), compare mois par mois et année par année.
+- `commun/exportExcel.js` + `commun/BoutonExport.jsx` : bouton **« Exporter les données »** dans l'en-tête (visible sur les 4 onglets). Excel (.xlsx, fabriqué avec fflate, aucune librairie en plus) avec 9 feuilles : Lisez-moi, Dépenses (postes), Tarifs, Factures variables, Revenus, Historique revenus, Échéances (chaque paiement/versement passé et prévu, jusqu'à l'année prochaine), Mois par mois, Analyse. Ou JSON brut (sauvegarde complète, sans horodatages).
 - `analyse/` : `AnalyseView.jsx` (une page qui tient à l'écran + fenêtres de détail), `visuels.jsx` (fenêtre pop-up, jauge, anneau, barres de solde, prospective), `analyseCalc.js` (tous les calculs, testés dans `__tests__/`). Onglet à part (police Fraunces italique, violet). Contenu :
   - **Santé financière** (score /100 en 6 critères) + 4 indicateurs : poids des factures (factures ÷ revenus), reste à vivre / mois (revenus réguliers lissés − factures lissées), inflation perso (même panier de factures, aujourd'hui vs il y a 12 mois ; repère 2 % = objectif BCE), solde de l'année.
   - **Trajectoire** : solde des 12 mois passés et 12 à venir, mois lourds (> 125 % du lissé).
@@ -43,7 +44,7 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 - Sélecteur de période : année en cours visible ; « Années passées » et « Prévisions » dans deux menus.
 
 ## Dépendances
-- **npm** : react, react-router-dom, firebase, lucide-react (déjà dans le site).
+- **npm** : react, react-router-dom, firebase, lucide-react, fflate (export Excel) (déjà dans le site).
 - **Au site** : `firebase/config.js` (db), `context/PinContext.jsx` (authReady, profilId), `utils/withTimeout.js`, `components/ui/Modal.jsx`, `config/profils.js` (nom du profil).
 - **Branchement** : entrée `maison` (pourTous) dans `src/config/apps.js` + routes `/:profil/maison`, `/:profil/maison/:section`, `/:profil/maison/:section/:posteId` dans `src/App.jsx` (chargement paresseux).
 - **Règles Firestore** : rien à ajouter (accès pour tout utilisateur authentifié).
