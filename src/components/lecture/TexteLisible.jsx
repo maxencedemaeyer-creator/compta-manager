@@ -1,5 +1,6 @@
 import { Fragment, memo, useEffect, useRef } from 'react'
-import { COULEUR_PAR_ID } from '../../utils/phonemes.js'
+import { Morceau } from './Morceau.jsx'
+import Feuille from './Feuille.jsx'
 import { motProche } from '../../utils/motProche.js'
 
 // =============================================================
@@ -21,56 +22,6 @@ import { motProche } from '../../utils/motProche.js'
 //    le mot prononcé en jaune ; en mode Focus, le reste s'estompe.
 //  (surlignages gérés directement dans la page : fluide même sur un long texte)
 // =============================================================
-// Contenu d'un mot : ses lettres, avec les sons en couleur s'il y en a
-function lettresDuMot(texte, segments) {
-  if (!segments) return texte
-  const sortie = []
-  let i = 0
-  segments.forEach(([d, n, id], k) => {
-    if (d > i) sortie.push(texte.slice(i, d))
-    sortie.push(
-      <span key={k} className="son" style={{ color: COULEUR_PAR_ID[id] }}>
-        {texte.slice(d, d + n)}
-      </span>
-    )
-    i = d + n
-  })
-  if (i < texte.length) sortie.push(texte.slice(i))
-  return sortie
-}
-
-// Classes du style d'un morceau (gras 1, italique 2, souligné 4)
-const classesStyle = (st) => (st ? `${st & 1 ? 'st-g ' : ''}${st & 2 ? 'st-i ' : ''}${st & 4 ? 'st-s' : ''}` : '')
-
-// Un morceau du texte (mot ou espace/ponctuation)
-function Morceau({ m, k, morceaux, dansSel, debutSel, finSel, douteux, sonsMots, cache, affiche, simple }) {
-  const style = simple ? '' : classesStyle(m.style)
-  if (!m.mot) {
-    const lie = dansSel(morceaux[k - 1]) && dansSel(morceaux[k + 1])
-    const texte = affiche ?? m.affiche ?? m.texte
-    if (cache || !texte) return null
-    const cls = `${lie ? 'sel ' : ''}${style}`.trim()
-    return (
-      <span data-d={m.debut} className={cls || undefined}>
-        {texte}
-      </span>
-    )
-  }
-  const dedans = dansSel(m)
-  const bord = dedans && (m.index === debutSel || m.index === finSel)
-  return (
-    <span
-      data-i={m.index}
-      data-d={m.debut}
-      className={`mot cursor-pointer rounded-[0.3em] transition-colors duration-150 ${dedans ? (bord ? 'sel sel-bord' : 'sel') : ''} ${style} ${
-        douteux.has(m.texte) ? 'douteux' : ''
-      }`}
-    >
-      {lettresDuMot(m.texte, sonsMots?.get(m.index))}
-    </span>
-  )
-}
-
 const ALIGNS = { centre: 'center', droite: 'right' }
 
 // Une ligne du texte, avec sa mise en page (titre, sous-titre, liste, réplique, texte ;
@@ -188,6 +139,8 @@ export default function TexteLisible({
   sonsMots = null,
   infos = null,
   simple = false,
+  feuille = null, // { blocs, pages } : « Comme la feuille » (voir Feuille.jsx), sinon texte adapté
+  zoom = 1,
 }) {
   const boite = useRef(null)
   const precedent = useRef(null)
@@ -349,7 +302,20 @@ export default function TexteLisible({
       }}
     >
       <style>{STYLES}</style>
-      {simple
+      {feuille ? (
+        <Feuille
+          blocs={feuille.blocs}
+          pages={feuille.pages}
+          debutSel={debutSel}
+          finSel={finSel}
+          douteux={douteux}
+          sonsMots={sonsMots}
+          famille={famille}
+          interligne={interligne}
+          espacement={espacement}
+          zoom={zoom}
+        />
+      ) : simple
         ? // « Texte simple » : un paragraphe par bloc, ses lignes à la suite
           blocsDe(paragraphes, infos).map((bloc, b) => (
             <p key={b} className="mb-[0.9em] last:mb-0">

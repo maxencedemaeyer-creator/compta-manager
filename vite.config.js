@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { INSTALLABLES } from './src/config/installables.js'
+import { fichiersOcr } from './scripts/lecture/modeles-ocr.mjs'
 
 // =============================================================
 //  Numéro de version du site
@@ -37,13 +38,41 @@ function applisInstallables() {
   }
 }
 
+// Lis-moi : modèles du moteur de lecture des photos (PaddleOCR), servis par le site sous /lecture/ocr/
+// (fabriqués à partir des paquets npm : rien de lourd dans Git ; voir scripts/lecture/modeles-ocr.mjs)
+function modelesOcr() {
+  const fichiers = fichiersOcr()
+  const memoire = new Map()
+  const contenu = (nom) => {
+    if (!memoire.has(nom)) memoire.set(nom, fichiers[nom]())
+    return memoire.get(nom)
+  }
+  const types = { tar: 'application/x-tar', mjs: 'text/javascript', wasm: 'application/wasm' }
+  return {
+    name: 'modeles-ocr',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const nom = decodeURIComponent((req.url || '').split('?')[0]).replace(/^\//, '')
+        if (!fichiers[nom]) return next()
+        res.setHeader('Content-Type', types[nom.split('.').pop()] || 'application/octet-stream')
+        res.end(contenu(nom))
+      })
+    },
+    generateBundle() {
+      for (const nom of Object.keys(fichiers)) this.emitFile({ type: 'asset', fileName: nom, source: contenu(nom) })
+    },
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), fichierVersion(), applisInstallables()],
+  plugins: [react(), fichierVersion(), applisInstallables(), modelesOcr()],
   define: {
     __APP_VERSION__: JSON.stringify(VERSION),
   },
   // Les « workers » (calculs en arrière-plan, ex. la voix Piper de Lis-moi)
   // chargent des morceaux à la demande : format ES obligatoire.
   worker: { format: 'es' },
+  // Lis-moi : PaddleOCR crée son propre « worker » à côté de son code → ne pas le pré-empaqueter
+  optimizeDeps: { exclude: ['@paddleocr/paddleocr-js'], include: ['js-yaml', 'clipper-lib', '@techstark/opencv-js'] },
 })

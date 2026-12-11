@@ -71,6 +71,7 @@ async function lirePdf(file, onProgression) {
   const textes = []
   const images = []
   const douteux = new Set()
+  const feuilles = [] // géométrie de chaque page (« Comme la feuille ») : seulement pour les pages scannées
 
   for (let i = 1; i <= n; i++) {
     const page = await pdf.getPage(i)
@@ -86,6 +87,9 @@ async function lirePdf(file, onProgression) {
       const ocr = await reconnaitreImage(dessin, (p) => onProgression((i - 1 + p * 0.95) / n, etape))
       texte = ocr.texte
       ocr.douteux.forEach((m) => douteux.add(m))
+      feuilles.push(ocr.page || null)
+    } else {
+      feuilles.push(null)
     }
     images.push(dessin)
     textes.push(texte.trim())
@@ -98,6 +102,8 @@ async function lirePdf(file, onProgression) {
     texte: textes.filter(Boolean).join('\n\n') + (coupe ? `\n\n(Seules les ${n} premières pages ont été gardées.)` : ''),
     images,
     douteux: [...douteux],
+    // toutes les pages ont leur géométrie (PDF entièrement scanné) : la page peut être refaite à l'identique
+    feuille: !coupe && feuilles.length && feuilles.every(Boolean) ? { v: 1, pages: feuilles } : null,
   }
 }
 
@@ -170,7 +176,7 @@ export async function lireDocument(file, onProgression = () => {}) {
 
   let texte = resultat.texte.trim()
   if (texte.length > TEXTE_MAX) texte = texte.slice(0, TEXTE_MAX) + '…\n\n(Document trop long, coupé.)'
-  return { texte, images: resultat.images, douteux: resultat.douteux, source: type }
+  return { texte, images: resultat.images, douteux: resultat.douteux, source: type, feuille: resultat.feuille || null }
 }
 
 // Dessin (canvas) → fichier image, pour le ranger comme une photo

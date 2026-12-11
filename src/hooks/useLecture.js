@@ -26,7 +26,9 @@ import { definirCorrections } from '../utils/phonemes.js'
 //  Données de l'appli « Lis-moi » (Firebase) — historique de la classe
 //  - lectures/{id}             : titre, texte, miniature, pages, source
 //                                (photo | pdf | word | texte), nomFichier, dates,
-//                                douteux (mots mal reconnus probables, à vérifier)
+//                                douteux (mots mal reconnus probables, à vérifier),
+//                                feuille ({ v, pages: [{ hauteur, corps, blocs }] } : géométrie
+//                                des pages photographiées, pour « Comme la feuille » ; voir analysePage.js)
 //  - lectures_images/{id}_{n}  : la photo de la page n (n = 0, 1, …)
 // =============================================================
 const LECTURES = 'lectures'
@@ -34,13 +36,18 @@ const IMAGES = 'lectures_images'
 
 export const PAS_DE_TEXTE = 'PAS_DE_TEXTE'
 
+// Photo gardée pour l'élève (« Voir la photo ») : nette sur une tablette, mais légère pour
+// ménager le stockage gratuit de Firebase (≈ 150 à 350 Ko au lieu de ≈ 600 à 900 Ko)
+const PHOTO_LECTURE = { coteMax: 1600, qualites: [0.8, 0.72, 0.64, 0.56] }
+
 // Photo → texte reconnu + image prête pour Firebase (redressée si besoin)
 async function traiterPhoto(file, onProgression) {
   const ocr = await reconnaitreTexte(file, onProgression)
   pasDeTexte(ocr.texte)
-  let photo = await preparerPhotoProjection(file)
-  if (ocr.rotation) photo = await pivoterImage(photo.image, ocr.rotation)
-  return { texte: ocr.texte, photo, douteux: ocr.douteux || [] }
+  let photo = await preparerPhotoProjection(file, PHOTO_LECTURE)
+  if (ocr.rotation === 2) photo = await pivoterImage((await pivoterImage(photo.image, 1)).image, 1)
+  else if (ocr.rotation) photo = await pivoterImage(photo.image, ocr.rotation)
+  return { texte: ocr.texte, photo, douteux: ocr.douteux || [], page: ocr.page || null }
 }
 
 const MESSAGE_LENT = "L'enregistrement prend trop de temps. Vérifie la connexion et réessaie."
@@ -59,12 +66,14 @@ export async function creerLecture(file, onProgression) {
   let photos = []
   let douteux = []
   let source = 'photo'
+  let feuille = null // géométrie des pages (« Comme la feuille »)
 
   if (estImage) {
     const r = await traiterPhoto(file, onProgression)
     texte = r.texte
     photos = [r.photo]
     douteux = r.douteux
+    if (r.page) feuille = { v: 1, pages: [r.page] }
   } else {
     // le texte compte pour 90 % de la progression, les images des pages pour le reste
     const lu = await lireDocument(file, (p, etape) => onProgression(p * 0.9, etape))
@@ -72,8 +81,9 @@ export async function creerLecture(file, onProgression) {
     texte = lu.texte
     source = lu.source
     douteux = lu.douteux || []
+    feuille = lu.feuille || null
     onProgression(0.92, 'Je range les pages…')
-    for (const canvas of lu.images) photos.push(await preparerPhotoProjection(await canvasEnFichier(canvas)))
+    for (const canvas of lu.images) photos.push(await preparerPhotoProjection(await canvasEnFichier(canvas), PHOTO_LECTURE))
   }
   onProgression(0.97, 'J’enregistre…')
 
@@ -94,6 +104,7 @@ export async function creerLecture(file, onProgression) {
       pages: photos.length,
       douteux,
       source,
+      feuille,
       nomFichier: estImage ? null : file.name || null,
       creeLe: serverTimestamp(),
       majLe: serverTimestamp(),
@@ -105,7 +116,7 @@ export async function creerLecture(file, onProgression) {
 }
 
 export async function ajouterPage(lecture, file, onProgression) {
-  const { texte, photo, douteux } = await traiterPhoto(file, onProgression)
+  const { texte, photo, douteux, page } = await traiterPhoto(file, onProgression)
   const n = typeof lecture.pages === 'number' ? lecture.pages : 1
   const batch = writeBatch(db)
   batch.set(doc(db, IMAGES, `${lecture.id}_${n}`), { data: photo.image, largeur: photo.largeur, hauteur: photo.hauteur })
@@ -114,6 +125,8 @@ export async function ajouterPage(lecture, file, onProgression) {
     pages: n + 1,
     douteux: [...new Set([...(lecture.douteux || []), ...douteux])],
     ...(n === 0 ? { miniature: photo.miniature } : {}),
+    // la nouvelle page garde sa géométrie si toute la lecture l'a (sinon : « Texte adapté »)
+    feuille: page && lecture.feuille?.pages?.length ? { v: 1, pages: [...lecture.feuille.pages, page] } : null,
     majLe: serverTimestamp(),
   })
   await withTimeout(batch.commit(), 60000, "L'enregistrement prend trop de temps. Vérifie la connexion et réessaie.")

@@ -35,10 +35,11 @@ export function titreDepuis(texte) {
   // le texte commence par un titre (« # Le loup et l'agneau ») : on le prend
   const titre = /^\s*(?:(?:\^\^|>>)\s+)?#+\s+([^\n]+)/.exec(texte || '')
   if (titre) {
-    const t = sansMarques(titre[1]).trim()
+    const t = sansMarques(titre[1]).replace(/\u2028/g, ' ').trim()
     return t.length > 48 ? t.slice(0, 46) + '…' : t
   }
   const mots = sansMarques(texte)
+    .replace(/\u2028/g, ' ')
     .replace(/^\s*(?:[•●▪◦■□➢►▶✓✔*·]|\d{1,2}[.)]|[-–—])\s+/gm, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -174,7 +175,7 @@ export function decouperPourVoix(texte, debut, fin, { premier = 220, suivants = 
       .replace(/(^|\n)([ \t]*)(\^\^|>>)(?=\s)/g, (t, a, b, c) => a + b + '  ') // alignement
       .replace(/(^|\n)([ \t]*)(#+|[•●▪◦■□➢►▶✓✔·]|[-–—])/g, (t, a, b, c) => a + b + ' '.repeat(c.length))
       .replace(/[*_]/g, ' ') // gras, italique, souligné, lignes à compléter
-      .replace(/\n/g, ' ')
+      .replace(/[\n\u2028]/g, ' ') // retours à la ligne (y compris ceux de la feuille, au milieu d'une phrase)
     const avant = brut.length - brut.trimStart().length
     const propre = brut.trim()
     if (/[\p{L}\p{N}]/u.test(propre)) morceaux.push({ debut: courant.debut + avant, texte: propre })
@@ -296,4 +297,51 @@ export function estimerMots(texte, dureeSecondes) {
     cumul += poids[i].parle + poids[i].pause
     return { ms, debut: m.index, longueur: m[0].length }
   })
+}
+
+// =============================================================
+//  « Corriger tout » et les lignes de la feuille (photo analysée par PaddleOCR)
+//  Dans le texte, « \u2028 » = retour à la ligne de la feuille au milieu d'une phrase
+//  (voir analysePage.js). Une zone de texte ne l'affiche pas : dans l'éditeur, chaque
+//  ligne de la feuille devient une vraie ligne. À l'enregistrement, on retrouve la sorte
+//  de chaque retour : celle du texte d'origine si les deux lignes n'ont pas changé, sinon
+//  « milieu de phrase » quand la ligne suivante continue la phrase.
+// =============================================================
+const SEP = '\u2028'
+export const aLignesFeuille = (texte) => (texte || '').includes(SEP)
+
+export function texteVersEdition(texte) {
+  return (texte || '').replace(/\u2028/g, '\n')
+}
+
+export function editionVersTexte(edition, origine = '') {
+  if (!aLignesFeuille(origine)) return edition
+  // sorte de chaque retour du texte d'origine, entre deux lignes données
+  const sortes = new Map()
+  const re = /([^\n\u2028]*)([\n\u2028])(?=([^\n\u2028]*))/g
+  let m
+  while ((m = re.exec(origine))) {
+    if (m[1].trim() && m[3].trim()) sortes.set(`${m[1].trim()}\u0000${m[3].trim()}`, m[2])
+    if (re.lastIndex === m.index) re.lastIndex++
+  }
+  return edition
+    .replace(/\r/g, '')
+    .split(/\n\s*\n/)
+    .map((bloc) => {
+      const lignes = bloc.split('\n')
+      let sortie = lignes[0]
+      for (let i = 1; i < lignes.length; i++) {
+        const a = lignes[i - 1].trim()
+        const b = lignes[i].trim()
+        let sep = sortes.get(`${a}\u0000${b}`)
+        if (!sep) {
+          // la ligne suivante continue la phrase (pas de titre, de liste ni de réplique)
+          const continue_ = typeLigne(lignes[i]).type === 'texte' && typeLigne(lignes[i - 1]).type !== 'titre' && !/[.!?…:»"]\s*$/.test(a)
+          sep = continue_ ? SEP : '\n'
+        }
+        sortie += sep + lignes[i]
+      }
+      return sortie
+    })
+    .join('\n\n')
 }

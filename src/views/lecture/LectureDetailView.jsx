@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, FilePlus2, Pencil, Pointer, Trash2, Type, X } from 'lucide-react'
 import { ajouterPage, majLecture, modifierTexte, supprimerLecture, useCorrectionsSons, useLecture } from '../../hooks/useLecture.js'
-import { decouperMots, motALaPosition, phraseAutour, remplacerMot } from '../../utils/lecture.js'
+import { decouperMots, editionVersTexte, motALaPosition, phraseAutour, remplacerMot, texteVersEdition } from '../../utils/lecture.js'
 import { VITESSES, VOIX_DEFAUT } from '../../config/lectureVoix.js'
 import TexteLisible from '../../components/lecture/TexteLisible.jsx'
+import { preparerFeuille } from '../../components/lecture/Feuille.jsx'
 import BarreLecture from '../../components/lecture/BarreLecture.jsx'
 import BulleMot from '../../components/lecture/BulleMot.jsx'
 import PanneauAffichage from '../../components/lecture/PanneauAffichage.jsx'
@@ -53,7 +54,7 @@ export default function LectureDetailView() {
   const { lectureId } = useParams()
   const navigate = useNavigate()
   const lecture = useLecture(lectureId)
-  const { reglages, changer, taillePx, police, interligne, espacement, fond } = useReglages()
+  const { reglages, changer, taillePx, police, interligne, espacement, fond, zoom } = useReglages()
   const [selection, setSelection] = useState(SANS_SELECTION)
   const [bulle, setBulle] = useState(null) // { index, element }
   const [panneau, setPanneau] = useState(false)
@@ -76,6 +77,10 @@ export default function LectureDetailView() {
 
   const texte = lecture?.texte || ''
   const { paragraphes, infos, mots } = useMemo(() => decouperMots(texte), [texte])
+  // « Comme la feuille » : géométrie de la page photographiée, si elle correspond encore au texte
+  const geoFeuille = lecture?.feuille
+  const blocsFeuille = useMemo(() => preparerFeuille(paragraphes, infos, geoFeuille), [paragraphes, infos, geoFeuille])
+  const commeFeuille = !!blocsFeuille && reglages.disposition !== 'adapte'
   const lecteur = useLecteur(texte)
   const enLecture = lecteur.position >= 0
   const motActif = !enLecture || mots.length === 0 ? -1 : motALaPosition(mots, lecteur.position)
@@ -265,7 +270,7 @@ export default function LectureDetailView() {
   const enregistrer = async () => {
     setEnregistrement(true)
     try {
-      await modifierTexte(lecture.id, edition.trim())
+      await modifierTexte(lecture.id, editionVersTexte(edition.trim(), texte))
       setEdition(null)
     } catch (e) {
       alert(e.message)
@@ -340,7 +345,7 @@ export default function LectureDetailView() {
                 onClick={() => {
                   lecteur.arreter()
                   setBulle(null)
-                  setEdition(texte)
+                  setEdition(texteVersEdition(texte))
                 }}
               >
                 <Pencil size={18} />
@@ -382,7 +387,7 @@ export default function LectureDetailView() {
 
       {/* Le texte, au centre : c'est LÀ qu'on choisit ce qu'on lit. La photo d'origine
           n'est qu'un rappel (petite vignette « Voir la photo »). */}
-      <main className="mx-auto max-w-3xl px-3 pt-4 sm:px-5">
+      <main className={`mx-auto px-3 pt-4 sm:px-5 ${commeFeuille && edition === null ? 'max-w-6xl' : 'max-w-3xl'}`}>
         <section
           className="mb-48 rounded-[2rem] px-5 py-6 shadow-sm ring-1 ring-indigo-950/5 transition-colors sm:px-9 sm:py-8"
           style={{ background: fond.carte }}
@@ -448,6 +453,8 @@ export default function LectureDetailView() {
               paragraphes={paragraphes}
               infos={infos}
               simple={!!reglages.texteSimple}
+              feuille={commeFeuille ? { blocs: blocsFeuille, pages: geoFeuille.pages } : null}
+              zoom={zoom}
               selection={selection}
               motActif={motActif}
               phraseActive={phraseActive}
@@ -502,6 +509,7 @@ export default function LectureDetailView() {
           onFermer={() => setPanneau(false)}
           onChangerVitesse={changerVitesse}
           sonsChargement={chargementSons}
+          feuilleDispo={!!blocsFeuille}
         />
       )}
 

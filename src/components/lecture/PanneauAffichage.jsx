@@ -28,7 +28,8 @@ function Segments({ options, valeur, onChange }) {
   )
 }
 
-export default function PanneauAffichage({ reglages, changer, onFermer, onChangerVitesse, sonsChargement = false }) {
+export default function PanneauAffichage({ reglages, changer, onFermer, onChangerVitesse, sonsChargement = false, feuilleDispo = false }) {
+  const commeFeuille = feuilleDispo && reglages.disposition !== 'adapte'
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center p-3 sm:items-center" onClick={onFermer}>
       <div
@@ -41,6 +42,22 @@ export default function PanneauAffichage({ reglages, changer, onFermer, onChange
             <X size={20} />
           </button>
         </div>
+
+        {feuilleDispo && (
+          <>
+            <Titre>Disposition</Titre>
+            <Segments
+              options={{ feuille: { nom: 'Comme la feuille' }, adapte: { nom: 'Texte adapté' } }}
+              valeur={commeFeuille ? 'feuille' : 'adapte'}
+              onChange={(id) => changer({ disposition: id })}
+            />
+            <p className="mt-1.5 px-1 text-xs text-indigo-950/50">
+              {commeFeuille
+                ? 'Les mêmes lignes et la même place que sur la feuille. « Taille » = zoom de la page.'
+                : 'Le texte en grand, qui va à la ligne selon l’écran.'}
+            </p>
+          </>
+        )}
 
         <Titre>Police</Titre>
         <div className="grid grid-cols-3 gap-2">
@@ -75,7 +92,7 @@ export default function PanneauAffichage({ reglages, changer, onFermer, onChange
           ))}
         </div>
 
-        <Titre>Taille</Titre>
+        <Titre>{commeFeuille ? 'Taille (zoom de la page)' : 'Taille'}</Titre>
         <div className="flex items-center gap-3 rounded-2xl bg-indigo-50/80 p-1.5">
           <button
             onClick={() => changer({ taille: Math.max(0, reglages.taille - 1) })}
@@ -101,6 +118,10 @@ export default function PanneauAffichage({ reglages, changer, onFermer, onChange
             <Plus size={20} />
           </button>
         </div>
+
+        {commeFeuille && reglages.taille >= 2 && (
+          <p className="mt-2 px-1 text-sm text-indigo-900/70">La page est plus large que l’écran : fais-la glisser sur le côté. Pour un très grand texte, choisis « Texte adapté ».</p>
+        )}
 
         <Titre>Espace entre les lignes</Titre>
         <Segments options={INTERLIGNES} valeur={reglages.interligne} onChange={(id) => changer({ interligne: id })} />
@@ -164,7 +185,8 @@ export default function PanneauAffichage({ reglages, changer, onFermer, onChange
           </span>
         </button>
 
-        <Titre>Mise en page</Titre>
+        {!commeFeuille && <Titre>Mise en page</Titre>}
+        {!commeFeuille && (
         <button
           onClick={() => changer({ texteSimple: !reglages.texteSimple })}
           className="flex w-full items-center gap-3 rounded-2xl bg-indigo-50/80 px-4 py-3 text-left"
@@ -177,6 +199,7 @@ export default function PanneauAffichage({ reglages, changer, onFermer, onChange
             <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${reglages.texteSimple ? 'left-6' : 'left-1'}`} />
           </span>
         </button>
+        )}
       </div>
     </div>
   )

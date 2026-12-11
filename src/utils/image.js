@@ -77,15 +77,15 @@ function encoder(canvas, qualite) {
   return canvas.toDataURL('image/jpeg', qualite)
 }
 
-export async function preparerPhotoProjection(file) {
+export async function preparerPhotoProjection(file, { coteMax: cote = 1920, qualites = [0.88, 0.8, 0.72, 0.64] } = {}) {
   const img = await chargerImage(file)
 
-  let coteMax = 1920
+  let coteMax = cote
   let image = null
   let canvas = null
   while (!image && coteMax >= 800) {
     canvas = dessiner(img, coteMax)
-    for (const q of [0.88, 0.8, 0.72, 0.64]) {
+    for (const q of qualites) {
       const essai = encoder(canvas, q)
       if (essai.length <= LIMITE_FIREBASE) {
         image = essai

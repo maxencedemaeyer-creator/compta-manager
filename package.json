@@ -16,6 +16,7 @@
     "@fontsource/lexend": "^5.3.0",
     "@mediapipe/tasks-vision": "^0.10.21",
     "@mintplex-labs/piper-tts-web": "^1.0.5",
+    "@paddleocr/paddleocr-js": "^0.4.2",
     "d3-geo": "^3.1.1",
     "d3-geo-projection": "^4.0.0",
     "fflate": "^0.8.2",
@@ -31,14 +32,19 @@
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "@deepailab/ocr-detector": "^3.10.0",
+    "@deepailab/ocr-recognizer": "^3.10.0",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",
+    "ort-paddle": "npm:onnxruntime-web@^1.24.3",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
     "vite": "^5.4.10",
     "vitest": "^2.1.9"
   },
   "overrides": {
-    "onnxruntime-web": "1.18.0"
+    "@mintplex-labs/piper-tts-web": {
+      "onnxruntime-web": "1.18.0"
+    }
   }
 }

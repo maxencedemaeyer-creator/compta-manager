@@ -127,7 +127,11 @@ export default function LectureView() {
         {/* Les deux choix */}
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
           <GrandChoix
-            onClick={() => setMenuPhoto(true)}
+            onClick={() => {
+              setMenuPhoto(true)
+              // le lecteur de texte se prépare pendant que l'élève cadre sa photo
+              import('../../utils/ocrPaddle.js').then((m) => m.prechargerPaddle()).catch(() => {})
+            }}
             icone={Camera}
             titre="Photo"
             detail="Prendre une photo ou choisir dans la galerie"

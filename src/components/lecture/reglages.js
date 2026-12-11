@@ -30,6 +30,7 @@ const DEFAUT = {
   focus: false,
   couleursSons: false, // « Sons en couleur » : éteint à chaque ouverture, jamais mémorisé
   texteSimple: false, // « Texte simple » : sans la mise en page (titres, listes)
+  disposition: 'feuille', // photo analysée : « Comme la feuille » (feuille) ou « Texte adapté » (adapte)
 }
 
 // « Sons en couleur » n'est jamais mémorisé : à chaque ouverture d'une lecture il est éteint,
@@ -79,6 +80,9 @@ export const FONDS = {
   gris: { nom: 'Gris doux', page: '#e9e9e7', carte: '#f3f3f1', texte: '#24242a' },
 }
 
+// « Comme la feuille » : la taille devient un zoom de la page
+export const ZOOMS = [0.85, 1, 1.25, 1.5, 1.8]
+
 export function useReglages() {
   const [reglages, setReglages] = useState(lire)
 
@@ -102,6 +106,7 @@ export function useReglages() {
     interligne: (INTERLIGNES[reglages.interligne] || INTERLIGNES.large).valeur,
     espacement: ESPACEMENTS[reglages.espacement] || ESPACEMENTS.confort,
     fond: FONDS[reglages.fond] || FONDS.creme,
+    zoom: ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, reglages.taille))],
   }
 }
 
