@@ -175,6 +175,7 @@ export function decouperPourVoix(texte, debut, fin, { premier = 220, suivants = 
       .replace(/(^|\n)([ \t]*)(\^\^|>>)(?=\s)/g, (t, a, b, c) => a + b + '  ') // alignement
       .replace(/(^|\n)([ \t]*)(#+|[•●▪◦■□➢►▶✓✔·]|[-–—])/g, (t, a, b, c) => a + b + ' '.repeat(c.length))
       .replace(/[*_]/g, ' ') // gras, italique, souligné, lignes à compléter
+      .replace(/\.{4,}|…{2,}|☐/g, (t) => ' '.repeat(t.length)) // pointillés et cases à compléter : silence
       .replace(/[\n\u2028]/g, ' ') // retours à la ligne (y compris ceux de la feuille, au milieu d'une phrase)
     const avant = brut.length - brut.trimStart().length
     const propre = brut.trim()

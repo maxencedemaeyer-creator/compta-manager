@@ -5,6 +5,7 @@ import TexteLisible from '/src/components/lecture/TexteLisible.jsx'
 import { preparerFeuille } from '/src/components/lecture/Feuille.jsx'
 import { decouperMots } from '/src/utils/lecture.js'
 import { analyserPage } from '/src/utils/analysePage.js'
+import { ajouterBlancs } from '/src/utils/blancs.js'
 import { ESPACEMENTS, FONDS, INTERLIGNES, POLICES, ZOOMS } from '/src/components/lecture/reglages.js'
 import { TAILLES_TEXTE } from '/src/config/lectureVoix.js'
 
@@ -43,7 +44,15 @@ function Apercu({ ocr }) {
     </div>
   )
 }
-fetch(`/scripts/lecture/banc-ocr/sortie/${photo}.paddle.json`).then((r) => r.json()).then((ocr) => {
+// lignes à compléter : cherchées dans l'image gardée par cache.mjs (comme dans l'appli)
+const avecBlancs = async (ocr) => {
+  const r = await fetch(`/scripts/lecture/banc-ocr/sortie/${photo}.gris`)
+  if (!r.ok) return ocr
+  const b = new Uint8Array(await r.arrayBuffer())
+  const v = new DataView(b.buffer)
+  return ajouterBlancs({ largeur: v.getUint32(0, true), hauteur: v.getUint32(4, true), gris: b.subarray(8) }, ocr)
+}
+fetch(`/scripts/lecture/banc-ocr/sortie/${photo}.paddle.json`).then((r) => r.json()).then(avecBlancs).then((ocr) => {
   createRoot(document.getElementById('racine')).render(<Apercu ocr={ocr} />)
   setTimeout(() => (window.apercuPret = true), 1500)
 })

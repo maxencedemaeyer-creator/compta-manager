@@ -36,7 +36,21 @@ numéros de ligne, page voisine).
 | Nouveau (PaddleOCR + analyse), jeu de réglage | 0,5 % | 97 % | 0 / 78 |
 | Nouveau, jeu de validation | 0,2 % | 97 % | 0 / 48 |
 
-Les tests automatiques (`src/utils/__tests__/lectureAnalysePage.test.js`) rejouent
+### Fiches d'exercices (lignes à compléter, pointillés, cases, puces)
+
+PaddleOCR ne lit que des lettres : les `______`, les `.........`, les cases ☐ et les puces
+dessinées (◦, ●) disparaissaient. `src/utils/blancs.js` les retrouve dans l'image (en niveaux
+de gris) et les remet dans le texte avant l'analyse de la page. Pages `exercices` (réglage) et
+`v_lacunes` (validation) ; le cache garde une image `.gris` de chaque photo pour rejouer ce
+repérage (`analyser.mjs --sansblancs` pour s'en passer).
+
+| | erreurs de lettres | lignes identiques | parasites restants |
+|---|---|---|---|
+| Fiches d'exercices, sans repérage des blancs | 20,4 % | 53 % | 0 / 12 |
+| Fiches d'exercices, avec | 3,0 % (≈ 1 % sur photo nette) | 93 % | 0 / 12 |
+| Autres pages (contrôle : aucun faux blanc) | 0,4 % | 97 % | 0 / 126 |
+
+Les tests automatiques (`src/utils/__tests__/lectureAnalysePage.test.js`, `lectureBlancs.test.js`) rejouent
 quelques résultats PaddleOCR gardés (`fixtures/`) pour que l'analyse ne régresse pas.
 
 ## Dépendances

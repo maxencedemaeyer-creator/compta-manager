@@ -4,6 +4,14 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { SORTIE } from './outils.mjs'
 import { mesurer } from './mesures.mjs'
 import { analyserPage } from '../../../src/utils/analysePage.js'
+import { ajouterBlancs } from '../../../src/utils/blancs.js'
+import { existsSync } from 'node:fs'
+// --sansblancs : sans la recherche des lignes à compléter (pour comparer)
+const avecBlancs = !process.argv.includes('--sansblancs')
+const lireGris = (f) => {
+  const b = readFileSync(f)
+  return { largeur: b.readUInt32LE(0), hauteur: b.readUInt32LE(4), gris: new Uint8Array(b.buffer, b.byteOffset + 8, b.length - 8) }
+}
 const filtre = new RegExp(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '.')
 const montrer = process.argv.includes('--texte')
 // dictionnaire français de l'appli (mots des « sons en couleur »)
@@ -14,7 +22,9 @@ for (const f of fichiers) {
   const photo = f.replace('.paddle.json', '')
   const [id, cond] = photo.replace('.jpg', '').split('__')
   const verite = JSON.parse(readFileSync(`${SORTIE}${id}.json`, 'utf8'))
-  const ocr = JSON.parse(readFileSync(SORTIE + f, 'utf8'))
+  let ocr = JSON.parse(readFileSync(SORTIE + f, 'utf8'))
+  const fGris = SORTIE + photo + '.gris'
+  if (avecBlancs && existsSync(fGris)) ocr = ajouterBlancs(lireGris(fGris), ocr)
   const r = analyserPage(ocr, { dico })
   const texte = r.texte.replace(/\u2028/g, '\n')
   const m = mesurer(verite, texte)
@@ -44,7 +54,7 @@ for (const f of fichiers) {
   if (m.fautesBlocs.length && process.argv.includes('--blocs')) console.log(m.fautesBlocs.map((f) => '      ⊘ ' + f).join('\n'))
   if (montrer) {
     console.log(texte.replace(/^/gm, '    │ '))
-    const norm = (t) => t.replace(/^\s*(?:#+|\^\^|>>|•)\s+/, '').replace(/\u00A0/g, ' ').replace(/[’]/g, "'").replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim()
+    const norm = (t) => t.replace(/^\s*(?:#+|\^\^|>>|•)\s+/, '').replace(/\u00A0/g, ' ').replace(/[’]/g, "'").replace(/[–—]/g, '-').replace(/_{3,}/g, '___').replace(/(?:[.…]\s?){4,}|…{2,}/g, '…… ').replace(/\s+/g, ' ').trim()
     const sortieL = new Set(texte.split('\n').map(norm))
     const manquent = verite.blocs.flatMap((b) => b.lignes.map((l) => norm(l.texte))).filter((l) => !sortieL.has(l))
     if (manquent.length) console.log('    lignes attendues absentes :\n' + manquent.map((l) => '      ✗ ' + l).join('\n'))

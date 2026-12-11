@@ -25,6 +25,9 @@ const mediane = (v) => {
 }
 const nbLettres = (t) => (t.match(/\p{L}/gu) || []).length
 const nbMots = (t) => (t.match(/[\p{L}\p{N}]+/gu) || []).length
+// à compléter : « ______ », « ......... », « ……… », case à cocher
+const A_COMPLETER = /_{3,}|\.{4,}|…{2,}|☐/
+const sansACompleter = (t) => t.replace(/_{3,}|\.{4,}|…{2,}|☐/g, ' ')
 
 // ---------- 1. Lignes : géométrie redressée ----------
 function geometrie(lignes, largeur, hauteur) {
@@ -57,6 +60,7 @@ function geometrie(lignes, largeur, hauteur) {
       return {
         id: i,
         texte: l.texte,
+        blanc: l.blanc,
         longueur: l.longueur,
         n: Math.max(1, [...l.texte.trim()].length),
         nMorceaux: 1,
@@ -301,7 +305,20 @@ export function ordreDeLecture(elements, hauteurLigne = 0) {
   if (elements.length <= 1) return [...elements]
   // 1) colonnes sur toute la hauteur
   const colonnes = couper(elements, 'x', 0, h * 0.25)
-  if (colonnes.length > 1) return colonnes.flatMap((c) => ordreDeLecture(c, h))
+  // (« Classe : ...... » seul à droite, sur la même rangée que la première — ou la dernière —
+  //  ligne du reste : ce n'est pas une colonne, mais l'autre moitié de cette rangée)
+  const aCote = (c) =>
+    c.length <= 2 &&
+    colonnes.some((o) => o !== c && o.length >= 3) &&
+    colonnes.every((o) => {
+      if (o === c) return true
+      const y0 = Math.min(...c.map((e) => e.y0))
+      const y1 = Math.max(...c.map((e) => e.y1))
+      const tri = [...o].sort((a, b) => a.y0 - b.y0)
+      const chev = tri.filter((e) => e.y0 < y1 && e.y1 > y0)
+      return chev.length === 0 ? o.length <= 2 : chev.length === 1 && (chev[0] === tri[0] || chev[0] === tri[tri.length - 1])
+    })
+  if (colonnes.length > 1 && !colonnes.some(aCote)) return colonnes.flatMap((c) => ordreDeLecture(c, h))
   // 2) bandes horizontales, puis on regroupe les bandes qui partagent les mêmes colonnes
   //    (sinon on lirait d'une colonne à l'autre, ligne par ligne)
   const bandes = couper(elements, 'y', -h * 0.2)
@@ -328,6 +345,8 @@ export function ordreDeLecture(elements, hauteurLigne = 0) {
     groupes.push({ elements: [...bande], gouttieres: gouttieres(bande, h), n: 1 })
   }
   return groupes.flatMap((g) => {
+    // (tout est resté d'un seul groupe : on lit colonne par colonne, sans recommencer à l'infini)
+    if (g.elements.length === elements.length && colonnes.length > 1) return colonnes.flatMap((c) => ordreDeLecture(c, h))
     if (g.n > 1 && couper(g.elements, 'x', 0, h * 0.25).length > 1) return ordreDeLecture(g.elements, h)
     if (g.n > 1) return [...g.elements].sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0)
     const cols = couper(g.elements, 'x', 0, h * 0.25)
@@ -390,6 +409,9 @@ const RE_PIED = /©|copyright|reproduction|photocopi|éditions?\b|www\.|https?:|
 function retirerParasites(liste, { largeur, hauteur }) {
   const retires = []
   const retirer = (b, raison) => {
+    // « Nom : ______ », « Date : ........ » en haut de la feuille : à garder (sauf sur la page voisine ;
+    //  un trait ou des pointillés seuls, eux, peuvent être le filet d'un en-tête ou d'un pied de page)
+    if (!raison.startsWith('page voisine') && b.lignes.some((l) => /[\p{L}]\s*:\s*(?:_{3,}|\.{4,}|…{2,})/u.test(l.texte))) return
     b.retire = raison
     retires.push({ raison, texte: b.lignes.map((l) => l.texte).join(' / ') })
   }
@@ -435,9 +457,11 @@ function retirerParasites(liste, { largeur, hauteur }) {
     const t = b.lignes.map((l) => l.texte).join(' ')
     const lettres = nbLettres(t)
     const score = mediane(b.lignes.map((l) => l.score))
+    // lignes à compléter (trouvées dans l'image par blancs.js, ou lues par le moteur) : gardées
+    if (A_COMPLETER.test(t) || b.lignes.every((l) => l.blanc)) continue
     if (lettres === 0 && !/\d/.test(t)) retirer(b, 'tache')
     else if (score < 0.55 && lettres < 6) retirer(b, 'tache')
-    else if (lettres > 0 && lettres / t.replace(/\s/g, '').length < 0.35 && !/\d/.test(t) && !/_{3,}/.test(t)) retirer(b, 'tache')
+    else if (lettres > 0 && lettres / t.replace(/\s/g, '').length < 0.35 && !/\d/.test(t)) retirer(b, 'tache')
   }
   const restants = () => liste.filter((b) => !b.retire)
   const gros = restants().filter((b) => b.lignes.length >= 2 || nbMots(b.lignes[0].texte) >= 4)
@@ -517,7 +541,7 @@ function retirerParasites(liste, { largeur, hauteur }) {
 
 // ---------- 6. Texte de chaque bloc ----------
 const PUCES = '•●▪◦■□➢►▶✓✔·'
-const FAUSSE_PUCE = /^\s*(?:[eoc©®°·*]|«|»)\s+(?=\p{L})/u
+const FAUSSE_PUCE = /^\s*(?:(?:[eoc©®°·*]|«|»)\s+|。\s*)(?=\p{L})/u
 const RE_PUCE = new RegExp(`^\\s*[${PUCES}]\\s*`, 'u')
 const RE_NUMERO = /^\s*(?:\d{1,2}[.)]|[a-z]\))\s+/
 const RE_TIRET = /^\s*[-–—]\s*(?=\S)/
@@ -525,7 +549,9 @@ const RE_TIRET = /^\s*[-–—]\s*(?=\S)/
 function nettoyer(t) {
   return (t || '')
     .replace(/[|¦~^`]+/g, ' ')
-    .replace(/_{3,}/g, (u) => '_'.repeat(Math.min(u.length, 14)))
+    .replace(/_{3,}/g, (u) => '_'.repeat(Math.min(u.length, 30)))
+    .replace(/\.{4,}/g, (u) => '.'.repeat(Math.min(u.length, 50)))
+    .replace(/…{2,}/g, (u) => '…'.repeat(Math.min(u.length, 16)))
     .replace(/(?<!_)_(?!_)/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/œe/g, 'œ') // « œeufs » (le moteur lit parfois œ puis e)
@@ -568,6 +594,9 @@ function coupeDeMot(fin, debut, dico) {
 function estTitre(b, chasse) {
   if (b.cellule) return false
   const t = b.lignes.map((l) => l.texte).join(' ')
+  // une ligne à compléter n'est jamais un titre, ni une liste (« - je », « • Paul lit… »)
+  if (A_COMPLETER.test(t)) return false
+  if (b.lignes.every((l) => /^\s*(?:[•●▪◦■□➢►▶✓✔·*。]|[-–—]\s*\p{L}|[a-z]\))/u.test(l.texte))) return false
   // « Prénom : », « Date : » (à compléter) ; ou une consigne suivie d'une autre phrase : pas un titre
   if (/:\s*$/.test(t.trim()) || b.lignes.slice(0, -1).some((l) => /[.!?:;…]\s*$/.test(l.texte.trim()))) return false
   if (b.titreCourt) return nbMots(t) <= 10 && nbLettres(t) >= 2
@@ -587,15 +616,17 @@ function typeDeLigne(t) {
 }
 
 function texteDuBloc(b, chasse, cMax, dico) {
-  const lignes = b.lignes.map((l) => ({ ...l, brut: l.texte, texte: nettoyer(l.texte) })).filter((l) => /[\p{L}\p{N}_]/u.test(l.texte))
+  const lignes = b.lignes.map((l) => ({ ...l, brut: l.texte, texte: nettoyer(l.texte) })).filter((l) => /[\p{L}\p{N}_☐]/u.test(l.texte) || A_COMPLETER.test(l.texte))
   if (!lignes.length) return null
   // puces mal lues (« e », « © »…) au début de lignes voisines
   const fausses = lignes.map((l) => FAUSSE_PUCE.test(l.texte) && !/^\s*[eoc]\s+\p{Ll}/u.test(l.texte))
   lignes.forEach((l, i) => {
     const voisin = fausses[i - 1] || fausses[i + 1] || lignes.length === 1
-    if (fausses[i] && (voisin || /^[©®°·*]/.test(l.texte.trim()))) l.texte = l.texte.replace(FAUSSE_PUCE, '• ')
+    if (fausses[i] && (voisin || /^[©®°·*。]/.test(l.texte.trim()))) l.texte = l.texte.replace(FAUSSE_PUCE, '• ')
     l.texte = l.texte.replace(new RegExp(`^\\s*[${PUCES}]\\s*`, 'u'), '• ')
   })
+  // liste à tirets, dialogue : « -je » (espace avalée par le moteur) → « - je »
+  lignes.forEach((l) => (l.texte = l.texte.replace(/^\s*([-–—])(?=\p{L})/u, '$1 ')))
   // puce perdue par le moteur au milieu d'une liste : la ligne commence là où commence le texte
   // après la puce des lignes voisines
   const avecPuce = lignes.filter((l) => /^• /.test(l.texte))
@@ -684,7 +715,7 @@ export function analyserPage(ocr, { dico = null } = {}) {
   for (const b of gardes) b.hRel = b.h / corps
   // titre court seul sur sa ligne (« Expérience » en tête d'un encadré) : lettres plus hautes
   for (const b of gardes)
-    if (b.lignes.length === 1 && !estTitre(b, chasse) && b.lignes[0].n < 40 && b.h >= corps * 1.12 && !/[.,;:!?…»]$/.test(b.lignes[0].texte.trim())) b.titreCourt = true
+    if (b.lignes.length === 1 && !estTitre(b, chasse) && !A_COMPLETER.test(b.lignes[0].texte) && b.lignes[0].n < 40 && b.h >= corps * 1.12 && !/[.,;:!?…»]$/.test(b.lignes[0].texte.trim())) b.titreCourt = true
   const ordre = lireTableaux(ordreDeLecture(gardes, corps), corps)
   const cMax = Math.max(0, ...ordre.filter((b) => !b.titreCourt && estTitre(b, chasse)).map((b) => b.chasse))
 

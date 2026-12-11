@@ -149,6 +149,35 @@ export const PAGES = [
        </div>`
     ),
   },
+  {
+    // fiche de grammaire : lignes à compléter en Times, tirets « - », puces « • » et « ◦ »,
+    // numéros « 1) », points de suspension « … », réponse sur deux lignes « ____ »
+    id: 'v_lacunes',
+    html: page(
+      `.page { font-family: 'Liberation Serif'; font-size: 30px; line-height: 1.55; padding: 120px 120px 0 }
+       h1 { font-family: 'Liberation Sans'; font-size: 40px; margin-bottom: 8px }
+       .sous { font-size: 24px; color: #444; margin-bottom: 36px }
+       .consigne { font-family: 'Liberation Sans'; font-weight: 700; font-size: 27px; margin: 26px 0 10px }
+       p { margin-bottom: 8px }
+       ul { list-style: none; margin-left: 36px }
+       .ligne { margin-top: 18px; white-space: nowrap; overflow: hidden }
+       .pied { position: absolute; bottom: 60px; left: 120px; font-size: 19px; color: #666 }`,
+      `<h1 data-bloc>Conjugaison : le présent</h1>
+       <div class="sous" data-bloc>Prénom : ……………………… Date : ………………</div>
+       <p class="consigne" data-bloc>1) Conjugue le verbe entre parenthèses.</p>
+       <p data-bloc>Nous ____________ (chanter) une chanson.</p>
+       <p data-bloc>Tu ____________ (finir) ton travail avant de jouer.</p>
+       <p data-bloc>Les oiseaux ____________ (voler) au-dessus du lac.</p>
+       <p class="consigne" data-bloc>2) Souligne les verbes :</p>
+       <ul data-bloc><li>• Le soleil brille.</li><li>• Paul lit un livre.</li><li>◦ Nous allons au parc.</li></ul>
+       <p class="consigne" data-bloc>3) Relie le sujet et le verbe.</p>
+       <ul data-bloc><li>- je</li><li>- vous</li><li>- elles</li></ul>
+       <p class="consigne" data-bloc>4) Écris une phrase au présent.</p>
+       <p class="ligne" data-bloc>__________________________________________________________</p>
+       <p class="ligne" data-bloc>__________________________________________________________</p>
+       <div class="pied" data-parasite="pied">Français – fiche 21</div>`
+    ),
+  },
 ]
 
 // coins d'une feuille tournée de « degres » autour du centre de la photo

@@ -185,4 +185,36 @@ export const PAGES = [
        </div>`
     ),
   },
+  {
+    // fiche d'exercices : lignes à compléter « ____ » et « ....... », numéros, lettres,
+    // tirets, puces, cases à cocher
+    id: 'exercices',
+    html: page(
+      `.page { font-family: 'Liberation Sans'; font-size: 28px; line-height: 1.6; padding: 90px 110px 0 }
+       .haut { display: flex; justify-content: space-between; margin-bottom: 34px }
+       h1 { font-size: 42px; text-align: center; margin-bottom: 30px }
+       .consigne { font-weight: 700; margin: 24px 0 10px }
+       p { margin-bottom: 8px }
+       ul { list-style: none; margin-left: 40px }
+       .reponse { margin: 14px 0 0; white-space: nowrap; overflow: hidden }
+       .num { position: absolute; bottom: 55px; right: 110px; font-size: 20px; color: #777 }`,
+      `<div class="haut" data-bloc><span>Nom : ____________________</span><span>Classe : ..................</span></div>
+       <h1 data-bloc>Les déterminants</h1>
+       <p class="consigne" data-bloc>1. Complète avec le, la ou les.</p>
+       <p data-bloc>Le chat mange ________ souris.</p>
+       <p data-bloc>________ enfants jouent dans ________ cour.</p>
+       <p data-bloc>Maman prépare ________ gâteau pour ________ fête.</p>
+       <p class="consigne" data-bloc>2. Écris le pluriel.</p>
+       <p data-bloc>a) un cheval → des ..............................</p>
+       <p data-bloc>b) un journal → des ..............................</p>
+       <p class="consigne" data-bloc>3. Range ton cartable :</p>
+       <ul data-bloc><li>– une trousse</li><li>– deux cahiers</li><li>– un livre de lecture</li></ul>
+       <p class="consigne" data-bloc>4. Vrai ou faux ? Coche la bonne case.</p>
+       <p data-bloc>Le chat est un animal sauvage. ☐ vrai ☐ faux</p>
+       <p class="consigne" data-bloc>5. Pourquoi le chat dort-il beaucoup ?</p>
+       <p class="reponse" data-bloc>.......................................................................................</p>
+       <p class="reponse" data-bloc>.......................................................................................</p>
+       <div class="num" data-parasite="page">12</div>`
+    ),
+  },
 ]

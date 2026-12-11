@@ -12,6 +12,16 @@ async function canvasDepuisUrl(url) {
 }
 window.banc = {
   canvasDepuisUrl,
+  // luminance de la photo (pour rejouer la recherche des lignes à compléter sans navigateur)
+  async gris(url) {
+    const c = await canvasDepuisUrl(url)
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+    const g = new Uint8Array(c.width * c.height)
+    for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8
+    let s = ''
+    for (let i = 0; i < g.length; i += 0x8000) s += String.fromCharCode(...g.subarray(i, i + 0x8000))
+    return { largeur: c.width, hauteur: c.height, b64: btoa(s) }
+  },
   // l'appli telle quelle (ocr.js : PaddleOCR, redressement automatique, analyse ; Tesseract en
   // secours). tourner : photo prise de côté (1 = quart de tour, -1, 2 = à l'envers)
   async appli(url, { tourner = 0 } = {}) {

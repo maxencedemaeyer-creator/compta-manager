@@ -1,9 +1,12 @@
 // Banc d'essai OCR : mesures de qualité
 const normaliser = (t) =>
   (t || '')
+    // lignes à compléter : seule leur présence compte, pas le nombre de traits ou de points
+    .replace(/_{3,}/g, ' ‗ ')
+    .replace(/(?:[.…]\s?){4,}|…{2,}/g, ' …… ')
     .replace(/^\s*(?:\^\^|>>)\s+/gm, '')
     .replace(/^\s*#+\s+/gm, '')
-    .replace(/^\s*[•·]\s*/gm, '')
+    .replace(/^\s*[•·◦]\s*/gm, '')
     .replace(/\*\*|__/g, '')
     .replace(/[’`]/g, "'")
     .replace(/[“”]/g, '"')

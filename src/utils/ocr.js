@@ -12,6 +12,7 @@
 import { nettoyerTexte } from './lecture.js'
 import { texteDepuisOcr } from './miseEnPage.js'
 import { analyserPage } from './analysePage.js'
+import { ajouterBlancs, grisDepuisRGBA } from './blancs.js'
 import { chargerPaddle, lirePaddle, paddleDejaGarde } from './ocrPaddle.js'
 import { chargerDictionnaireSons } from './phonemes.js'
 
@@ -121,23 +122,38 @@ async function reconnaitrePaddle(canvas, onProgression) {
     avancer(debutLecture, 0.9, 'Je lis le texte')
     let ocr = await lirePaddle(canvas)
     let rotation = 0
+    let lue = canvas // l'image dans le sens où elle a été lue (pour les lignes à compléter)
     if (couchee(ocr)) {
       avancer(debutLecture, 0.92, 'La photo est couchée : je la tourne')
       const essais = []
-      for (const sens of [1, -1]) essais.push({ sens, ocr: await lirePaddle(tournerCanvas(canvas, sens)) })
+      for (const sens of [1, -1]) {
+        const c = tournerCanvas(canvas, sens)
+        essais.push({ sens, c, ocr: await lirePaddle(c) })
+      }
       const meilleur = essais.sort((a, b) => scoreDe(b.ocr) * lettresDe(b.ocr) - scoreDe(a.ocr) * lettresDe(a.ocr))[0]
       ocr = meilleur.ocr
       rotation = meilleur.sens
+      lue = meilleur.c
     } else if (lettresDe(ocr) > 10 && scoreDe(ocr) < 0.72) {
       // peut-être à l'envers
       avancer(debutLecture, 0.92, 'Texte difficile : j’essaie la photo à l’envers')
-      const envers = await lirePaddle(tournerCanvas(canvas, 2))
+      const c = tournerCanvas(canvas, 2)
+      const envers = await lirePaddle(c)
       if (scoreDe(envers) > scoreDe(ocr) + 0.1) {
         ocr = envers
         rotation = 2
+        lue = c
       }
     }
     avancer(0.94, 0.99, 'Je remets la page en forme', 800)
+    // lignes à compléter « ____ », pointillés, cases à cocher : le moteur ne les lit pas,
+    // on les cherche dans l'image elle-même (si ça rate, on garde la lecture telle quelle)
+    try {
+      const d = lue.getContext('2d').getImageData(0, 0, lue.width, lue.height).data
+      ocr = ajouterBlancs({ gris: grisDepuisRGBA(d, lue.width, lue.height), largeur: lue.width, hauteur: lue.height }, ocr)
+    } catch (e) {
+      console.warn('Lignes à compléter non cherchées :', e)
+    }
     const r = analyserPage(ocr, { dico: await dico })
     return { texte: r.texte, confiance: scoreDe(ocr) * 100, douteux: r.douteux, rotation, page: r.page, retires: r.retires, moteur: 'paddle' }
   } finally {

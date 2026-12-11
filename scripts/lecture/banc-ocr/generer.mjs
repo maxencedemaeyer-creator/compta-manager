@@ -3,12 +3,17 @@
 //  node scripts/lecture/banc-ocr/generer.mjs
 //  → sortie/<page>__<condition>.jpg et sortie/<page>.json (texte attendu)
 // =============================================================
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import * as principal from './pages.mjs'
 import * as conditions from './conditions.mjs'
 import * as validation from './validation.mjs'
 // --validation : jeu de pages et de conditions jamais utilisé pour régler l'analyse
-const { PAGES, CONDITIONS } = process.argv.includes('--validation') ? validation : { PAGES: principal.PAGES, CONDITIONS: conditions.CONDITIONS }
+const jeu = process.argv.includes('--validation') ? validation : { PAGES: principal.PAGES, CONDITIONS: conditions.CONDITIONS }
+// --pages=exercices,fiche : ne refaire que ces pages (les autres gardent leurs photos)
+const seules = process.argv.find((a) => a.startsWith('--pages='))?.slice(8).split(',')
+const { CONDITIONS } = jeu
+const PAGES_TOUTES = jeu.PAGES
+const PAGES = seules ? PAGES_TOUTES.filter((p) => seules.includes(p.id)) : PAGES_TOUTES
 import { SORTIE, demarrer, pageBanc } from './outils.mjs'
 
 mkdirSync(SORTIE, { recursive: true })
@@ -89,12 +94,16 @@ for (const pg of PAGES) {
   images[pg.id] = `data:image/png;base64,${png.toString('base64')}`
 }
 
+// page voisine déjà rendue lors d'un passage précédent (avec --pages=…)
+const imageDe = (id) => `data:image/png;base64,${readFileSync(`${SORTIE}${id}__parfaite.png`).toString('base64')}`
+
 // 2) Les « photos » : chaque page dans chaque condition
 const banc = await pageBanc(contexte, adresse)
-const ids = PAGES.map((p) => p.id)
-for (const [k, pg] of PAGES.entries()) {
+const ids = PAGES_TOUTES.map((p) => p.id)
+for (const pg of PAGES) {
+  const k = ids.indexOf(pg.id)
   for (const cond of CONDITIONS) {
-    const voisine = cond.voisine ? images[ids[(k + 1) % ids.length]] : null
+    const voisine = cond.voisine ? images[ids[(k + 1) % ids.length]] ?? imageDe(ids[(k + 1) % ids.length]) : null
     const jpeg = await banc.evaluate(
       async ([url, p, v]) => (await import('/scripts/lecture/banc-ocr/photo.js')).simulerPhoto(url, p, v),
       [images[pg.id], { ...cond.params, graine: k * 31 + 7 }, voisine]

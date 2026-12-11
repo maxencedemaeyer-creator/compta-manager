@@ -9,7 +9,7 @@ for (const ph of photos) {
   p.on('pageerror', (e) => console.log('[erreur]', e.message))
   await p.goto(`${adresse}/scripts/lecture/banc-ocr/apercu.html?photo=${ph}&${params}`)
   await p.waitForFunction(() => window.apercuPret, null, { timeout: 60000 })
-  await p.waitForTimeout(500)
+  await p.waitForTimeout(2500)
   console.log(ph, JSON.stringify(await p.evaluate(() => ({ blocs: window.apercuInfo.blocs, exact: window.apercuInfo.exact }))))
   const nom = `${SORTIE}capture__${ph.replace('.jpg', '')}__${params.replace(/[^a-z0-9]+/gi, '_') || 'defaut'}.png`
   await p.screenshot({ path: nom, fullPage: true })
