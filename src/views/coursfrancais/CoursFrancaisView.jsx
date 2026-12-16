@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpenText, Lock, Maximize, Minimize, PencilLine, Rocket, Search, Sparkles } from 'lucide-react'
+import { BookOpenText, Hourglass, Lock, Maximize, Minimize, PencilLine, Rocket, Search, Sparkles } from 'lucide-react'
 
 // =============================================================
 //  Application « Français » : le dossier des petits jeux pour les
@@ -32,6 +32,14 @@ const JEUX = [
     couleur: 'from-cyan-300 via-sky-400 to-indigo-500',
     icon: Rocket,
     to: '/cours-francais/conjugaison',
+  },
+  {
+    id: 'temps',
+    titre: 'TEMPS SIMPLE ET TEMPS COMPOSÉ',
+    texte: 'Auxiliaires être et avoir, participe passé, nom des temps',
+    couleur: 'from-pink-300 via-fuchsia-400 to-lime-400',
+    icon: Hourglass,
+    to: '/cours-francais/temps',
   },
   {
     id: 'savoir-ecrire',

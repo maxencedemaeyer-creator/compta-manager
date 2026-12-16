@@ -60,6 +60,7 @@ const SavoirEcrireView = lazy(() => import('./views/SavoirEcrireView.jsx'))
 const CoursFrancaisView = lazy(() => import('./views/coursfrancais/CoursFrancaisView.jsx'))
 const CCView = lazy(() => import('./views/coursfrancais/cc/CCView.jsx'))
 const ConjugaisonView = lazy(() => import('./views/coursfrancais/conjugaison/ConjugaisonView.jsx'))
+const TempsView = lazy(() => import('./views/coursfrancais/temps/TempsView.jsx'))
 const fondFrancais = <div style={{ minHeight: '100dvh', background: '#14103a' }} />
 const LectureView = lazy(() => import('./views/lecture/LectureView.jsx'))
 const LectureDetailView = lazy(() => import('./views/lecture/LectureDetailView.jsx'))
@@ -268,6 +269,8 @@ export default function App() {
         {/* Les CC (compléments circonstanciels) : « Enquête au manoir », public, 4 volets : retrouve / trie / complete / atelier */}
         <Route path="/cours-francais/cc/:volet?" element={<Suspense fallback={fondFrancais}><CCView /></Suspense>} />
         <Route path="/cours-francais/conjugaison/:volet?" element={<Suspense fallback={fondFrancais}><ConjugaisonView /></Suspense>} />
+        {/* Temps simple et temps composé (P6) : public, 4 jeux + mémo : tri / auxiliaire / participe / quel-temps / memo */}
+        <Route path="/cours-francais/temps/:volet?" element={<Suspense fallback={fondFrancais}><TempsView /></Suspense>} />
         {/* Savoir écrire : idées d'écriture (programme P5-P6), rangé dans l'app Français, avec le code PIN de Maxence */}
         <Route path="/cours-francais/savoir-ecrire" element={<Protege verrou={VERROU_SAVOIR_ECRIRE}><Suspense fallback={<Chargement />}><SavoirEcrireView /></Suspense></Protege>} />
 
