@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  apercuEcheances, prochaineEcheance, anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents, totalAnnee, situationAnnee, prixPourAnnee, infoDates,
+  apercuEcheances, prochaineEcheance, anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents, totalAnnee, situationAnnee, prixPourAnnee, infoDates, prixAffiche, effetTarif,
 } from '../depensesCalc.js'
 
 const verisure = {
@@ -202,5 +202,33 @@ describe('liste par année (situationAnnee, prixPourAnnee)', () => {
   it('dates dites par rapport à aujourd’hui', () => {
     expect(infoDates(telecomFin2026, auj)).toBe(' · arrêté en 12/2026')
     expect(infoDates(nouveau2027, auj)).toBe(' · dès le 5 janvier 2027')
+  })
+})
+
+describe('prix affichés et changement de montant (primes)', () => {
+  const auj = '2026-12-16'
+  // prime annuelle versée le 1er décembre ; montant corrigé « aujourd'hui » (16/12)
+  const prime = { id: 'p', mode: 'fixe', frequence: 'annuel', debut: '2025-12-01', tarifs: [{ id: 'a', depuis: '2025-12-01', montant: 1000 }, { id: 'b', depuis: auj, montant: 1200 }] }
+
+  it('un montant daté après le versement ne touche pas ce versement', () => {
+    expect(totalAnnee(prime, 2026, auj)).toBe(1000)
+    expect(totalAnnee(prime, 2027, auj)).toBe(1200)
+  })
+
+  it('le formulaire signale le versement qui garde l’ancien montant', () => {
+    const e = effetTarif(prime, auj)
+    expect(e.avant.date).toBe('2026-12-01')
+    expect(e.premier.date).toBe('2027-12-01')
+    // « appliquer aussi à ce versement » = dater le montant du versement
+    const corrigee = { ...prime, tarifs: [prime.tarifs[0], { id: 'b', depuis: '2026-12-01', montant: 1200 }] }
+    expect(totalAnnee(corrigee, 2026, auj)).toBe(1200)
+  })
+
+  it('prix affiché ramené à la vie du poste', () => {
+    const unique = { mode: 'fixe', frequence: 'ponctuel', debut: '2026-03-01', tarifs: [{ id: 'a', depuis: '2026-03-01', montant: 500 }, { id: 'b', depuis: '2026-12-16', montant: 700 }] }
+    expect(prixAffiche(unique, auj)).toBe(500) // le seul versement, celui qui est compté
+    const termine = { mode: 'fixe', frequence: 'mensuel', debut: '2024-01-01', fin: '2025-06-01', tarifs: [{ id: 'a', depuis: '2024-01-01', montant: 20 }, { id: 'b', depuis: '2026-01-01', montant: 25 }] }
+    expect(prixAffiche(termine, auj)).toBe(20)
+    expect(prixAffiche(prime, auj)).toBe(1200)
   })
 })

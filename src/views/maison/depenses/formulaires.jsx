@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CATEGORIES, FREQUENCES, apercuEcheances, aujourdhui, categoriesDe, dateLisible, euro } from './depensesCalc.js'
+import { CATEGORIES, FREQUENCES, apercuEcheances, aujourdhui, categoriesDe, dateLisible, effetTarif, euro } from './depensesCalc.js'
 import { BoutonPrincipal, Champ, champClass, lireMontant } from '../commun/composants.jsx'
 
 // =============================================================
@@ -184,8 +184,32 @@ export function FormulaireTarif({ poste, tarif, onEnregistrer, enCours, revenu =
       <Champ label="À partir du">
         <input type="date" className={champClass} value={depuis} onChange={(e) => setDepuis(e.target.value)} />
       </Champ>
+      <EffetTarif poste={poste} depuis={depuis} revenu={revenu} onChoisir={setDepuis} />
       <Erreur texte={erreur} />
       <BoutonPrincipal onClick={valider} disabled={enCours} className="w-full">Enregistrer</BoutonPrincipal>
+    </div>
+  )
+}
+
+// Montre noir sur blanc quel paiement prend le nouveau montant, et lequel le garde ancien
+// (piège fréquent : une prime reçue le 1er, montant corrigé le 16 → la prime déjà reçue gardait l'ancien montant)
+function EffetTarif({ poste, depuis, revenu, onChoisir }) {
+  const { premier, avant } = effetTarif(poste, depuis)
+  const mot = revenu ? 'versement' : 'paiement'
+  if (!premier && !avant) return null
+  return (
+    <div className="space-y-2 rounded-md bg-slate-50 px-3 py-2.5 text-sm text-slate-600 ring-1 ring-slate-200">
+      {premier
+        ? <p>Premier {mot} au nouveau montant : <strong className="text-slate-900">{dateLisible(premier.date)}</strong>.</p>
+        : <p>Aucun {mot} après cette date : le nouveau montant ne servira pas.</p>}
+      {avant && (
+        <div>
+          <p>Le {mot} du <strong className="text-slate-900">{dateLisible(avant.date)}</strong> ({euro(avant.montant)}) garde l’ancien montant.</p>
+          <button type="button" onClick={() => onChoisir(avant.date)} className="mt-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50">
+            Appliquer aussi au {mot} du {dateLisible(avant.date)}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

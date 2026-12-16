@@ -8,7 +8,7 @@ import { Pastille } from './Pastille.jsx'
 import { FormulaireFin, FormulairePoste, FormulaireReleve, FormulaireTarif } from './formulaires.jsx'
 import {
   anneeDe, aujourdhui, avecReleve, avecTarif, categorie, categoriesDe, categoriePrincipale, restantAPayer, changements, totalAnnee, dateLisible, depenses,
-  estActif, estEnCours, aCommence, prochaineEcheance, euro, euroRond, grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prixActuel, sansReleve, sansTarif, surcout, tarifsTries,
+  estActif, estEnCours, aCommence, prochaineEcheance, euro, euroRond, grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prixAffiche, sansReleve, sansTarif, surcout, tarifsTries,
   total, variationTotale,
 } from './depensesCalc.js'
 
@@ -52,7 +52,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
   const variation = variationTotale(poste, auj)
   const extra = surcout(poste, auj)
   const evolution = changements(poste)
-  const prix = prixActuel(poste, auj)
+  const prix = prixAffiche(poste, auj) // ramené à la vie du poste (terminé → dernier tarif payé)
   const points = pointsPrix(poste, auj)
   const anneeCourante = anneeDe(auj)
   const anneeEntiere = totalAnnee(poste, anneeCourante, auj) // payé + à venir, année entière
@@ -160,6 +160,7 @@ export default function PosteDetail({ poste, beneficiaires, modifier, supprimer,
                 <Variation pct={variation} />
               </p>
               {variation != null && <p className="mt-1 text-xs text-slate-400">depuis {euro(tarifs[0].montant)} en {anneeDe(tarifs[0].depuis)}</p>}
+              {liste.length > 0 && Math.abs(liste[liste.length - 1].montant - prix) > 0.005 && <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-600">Dernier paiement : <strong className="text-slate-900">{dateLisible(liste[liste.length - 1].date)}</strong> · {euro(liste[liste.length - 1].montant)} <span className="text-xs text-slate-400">(avant le changement de prix)</span></p>}
               {prochaine && <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-600">Prochain paiement : <strong className="text-slate-900">{dateLisible(prochaine.date)}</strong> · {euro(prochaine.montant)}</p>}
             </div>
           )}

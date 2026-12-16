@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FREQUENCES, aujourdhui } from '../depenses/depensesCalc.js'
+import { FREQUENCES, aujourdhui, prixA } from '../depenses/depensesCalc.js'
 import { ApercuDates } from '../depenses/formulaires.jsx'
 import { BoutonPrincipal, Champ, champClass, lireMontant } from '../commun/composants.jsx'
 import { PERSONNES, estPonctuel, estUnique } from './revenusCalc.js'
@@ -18,7 +18,8 @@ export function FormulaireRevenu({ revenu, onEnregistrer, enCours }) {
   const [nom, setNom] = useState(revenu?.nom || '')
   const [freq, setFreq] = useState(revenu?.frequence && revenu.frequence !== 'ponctuel' ? revenu.frequence : 'mensuel')
   const [debut, setDebut] = useState(revenu?.debut || aujourdhui())
-  const [montant, setMontant] = useState('')
+  // une rentrée « une seule fois » n'a qu'un montant : il se modifie ici (pas d'historique de montants)
+  const [montant, setMontant] = useState(edition ? String(prixA(revenu, revenu.debut)).replace('.', ',') : '')
   const [fin, setFin] = useState(revenu?.fin || '')
   const [note, setNote] = useState(revenu?.note || '')
   const [erreur, setErreur] = useState('')
@@ -37,6 +38,11 @@ export function FormulaireRevenu({ revenu, onEnregistrer, enCours }) {
     if (!unique && fin && fin < debut) return setErreur('La date de fin est avant le premier versement.')
     const champs = { nom: nom.trim(), quiGagne: qui, prime: isPonctuel, frequence: unique ? 'ponctuel' : freq, debut, fin: unique ? '' : fin, note: note.trim() }
     if (!edition) {
+      const m = lireMontant(montant)
+      if (!(m >= 0)) return setErreur('Indique le montant (ex. 2 450).')
+      champs.tarifs = [{ id: 'depart', depuis: debut, montant: m }]
+    } else if (unique) {
+      // un seul versement : un seul montant, à la date de la rentrée
       const m = lireMontant(montant)
       if (!(m >= 0)) return setErreur('Indique le montant (ex. 2 450).')
       champs.tarifs = [{ id: 'depart', depuis: debut, montant: m }]
@@ -110,7 +116,7 @@ export function FormulaireRevenu({ revenu, onEnregistrer, enCours }) {
         <input type="date" className={champClass} value={debut} onChange={(e) => setDebut(e.target.value)} />
       </Champ>
 
-      {!edition && (
+      {(!edition || unique) && (
         <Champ label={unique ? 'Montant' : 'Montant à ce moment-là'} aide={unique ? undefined : "Plus tard, quand le montant change (augmentation, index…), tu ajoutes un nouveau montant : les versements passés gardent le leur."}>
           <div className="relative">
             <input className={`${champClass} pr-10`} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="2 450" />

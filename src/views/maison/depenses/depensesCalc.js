@@ -64,6 +64,16 @@ export function prixA(poste, date) {
 
 export const prixActuel = (poste, aujourdhuiISO = aujourdhui()) => prixA(poste, aujourdhuiISO)
 
+// Prix à AFFICHER pour un poste à une date : la date est ramenée dans la vie du poste
+// (« une seule fois » → sa date ; pas encore commencé → 1er paiement ; terminé → dernier paiement).
+// Évite d'afficher un tarif qui ne s'applique à aucun paiement réel.
+export function prixAffiche(poste, dateISO = aujourdhui()) {
+  let ref = dateISO
+  if (poste.debut && (poste.frequence === 'ponctuel' || ref < poste.debut)) ref = poste.debut
+  else if (poste.fin && ref > poste.fin) ref = poste.fin
+  return prixA(poste, ref)
+}
+
 // ---------- Dépenses ----------
 // Toutes les dépenses d'un poste jusqu'à une date : [{ date, montant }]
 export function depenses(poste, jusquau = aujourdhui()) {
@@ -128,9 +138,9 @@ export function situationAnnee(poste, annee) {
 // Montant d'une échéance pour l'année affichée : tarif d'aujourd'hui pour l'année en cours,
 // sinon celui du dernier paiement de l'année (hausses déjà datées comprises)
 export function prixPourAnnee(poste, annee, aujourdhuiISO = aujourdhui()) {
-  if (annee === anneeDe(aujourdhuiISO)) return prixA(poste, aujourdhuiISO)
+  if (annee === anneeDe(aujourdhuiISO)) return prixAffiche(poste, aujourdhuiISO)
   const dansAnnee = depenses(poste, `${annee}-12-31`).filter((d) => anneeDe(d.date) === annee)
-  return dansAnnee.length ? dansAnnee[dansAnnee.length - 1].montant : prixA(poste, `${annee}-12-31`)
+  return dansAnnee.length ? dansAnnee[dansAnnee.length - 1].montant : prixAffiche(poste, `${annee}-12-31`)
 }
 
 // Coût mensuel « de croisière » aujourd'hui (0 pour un poste terminé ou ponctuel)
@@ -220,6 +230,17 @@ export function apercuEcheances({ frequence: freq, debut, fin, montant }) {
   const liste = depenses(poste, fin)
   if (!liste.length) return { jour, pas, nombre: 0, premiere: debut, derniere: null, total: 0 }
   return { jour, pas, nombre: liste.length, premiere: liste[0].date, derniere: liste[liste.length - 1].date, total: total(liste) }
+}
+
+// Effet d'un nouveau tarif daté « depuis » (formulaire « le montant a changé ») :
+//  premier = premier paiement qui prendra le nouveau montant
+//  avant   = paiement juste avant cette date (il garde l'ancien montant), s'il y en a un
+export function effetTarif(poste, depuis) {
+  if (poste.mode === 'variable' || !poste.debut || !depuis) return { premier: null, avant: null }
+  const liste = depenses(poste, ajouterMois(depuis, 25))
+  const premier = liste.find((d) => d.date >= depuis) || null
+  const avants = liste.filter((d) => d.date < depuis)
+  return { premier, avant: avants.length ? avants[avants.length - 1] : null }
 }
 
 // Engagement à durée limitée (crédit…) : ce qu'il reste à payer jusqu'à la date de fin

@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
 import {
   CATEGORIES, anneeDe, anneesCouvertes, aujourdhui, categorie, categoriesDe, coutMensuelActuel, depensesPrevues, estEnCours, nomFrequence,
-  prixActuel, tarifsTries, totalAnnee,
+  prixAffiche, tarifsTries, totalAnnee,
 } from '../depenses/depensesCalc.js'
 import { estPonctuel, personne } from '../revenus/revenusCalc.js'
 import { analyseComplete } from '../analyse/analyseCalc.js'
@@ -76,7 +76,7 @@ export function construireFeuilles(postes, revenus, auj = aujourdhui()) {
   for (const p of ps) {
     dep.push([p.id, p.nom || '', categorie(categoriesDe(p)[0]).nom, nomsCategories(p), p.beneficiaire || '', p.mode === 'variable' ? 'variable (factures réelles)' : 'fixe',
       p.mode === 'variable' ? '' : nomFrequence(p.frequence), p.debut || '', p.fin || '', statut(p),
-      p.mode === 'variable' ? null : r2(prixActuel(p, auj)), r2(coutMensuelActuel(p, auj)), r2(totalAnnee(p, annee, auj)), r2(totalAnnee(p, annee + 1, auj)),
+      p.mode === 'variable' ? null : r2(prixAffiche(p, auj)), r2(coutMensuelActuel(p, auj)), r2(totalAnnee(p, annee, auj)), r2(totalAnnee(p, annee + 1, auj)),
       (p.tarifs || []).length, (p.releves || []).length, p.note || ''])
   }
 
@@ -97,7 +97,7 @@ export function construireFeuilles(postes, revenus, auj = aujourdhui()) {
   const rev = [['ID', 'Nom', 'Qui gagne', 'Type', 'Fréquence', 'Début', 'Fin (dernier versement)', 'Statut', 'Montant actuel par versement (€)', `Total ${annee} (perçu + à venir, €)`, `Total ${annee + 1} prévu (€)`, 'Note']]
   for (const r of rs) {
     rev.push([r.id, r.nom || '', personne(r.quiGagne).nom, estPonctuel(r) ? 'prime / divers (non lissé)' : 'régulier', nomFrequence(r.frequence), r.debut || '', r.fin || '', statut(r),
-      r2(prixActuel(r, auj)), r2(totalAnnee(r, annee, auj)), r2(totalAnnee(r, annee + 1, auj)), r.note || ''])
+      r2(prixAffiche(r, auj)), r2(totalAnnee(r, annee, auj)), r2(totalAnnee(r, annee + 1, auj)), r.note || ''])
   }
 
   const histoRev = [['ID revenu', 'Revenu', 'Qui gagne', 'À partir du', 'Montant par versement (€)']]

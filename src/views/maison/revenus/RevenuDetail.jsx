@@ -9,7 +9,7 @@ import { FormulaireRevenu } from './formulaires.jsx'
 import { estPonctuel, estUnique, personne, toutesRecettes } from './revenusCalc.js'
 import {
   anneeDe, aujourdhui, aCommence, avecTarif, changements, dateLisible, depenses, estActif, euro, euroRond,
-  grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prochaineEcheance, prixActuel, sansTarif, surcout, tarifsTries, total, variationTotale,
+  grouper, moisEntre, nomFrequence, pointsPrix, pourcent, prochaineEcheance, prixAffiche, sansTarif, surcout, tarifsTries, total, variationTotale,
 } from '../depenses/depensesCalc.js'
 
 // =============================================================
@@ -47,7 +47,9 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
   const moisSuivis = premiere ? moisEntre(premiere, revenu.fin && revenu.fin < auj ? revenu.fin : auj) + 1 : 0
   const parMois = moisSuivis > 0 ? totalPercu / moisSuivis : 0
   const anneeEntiere = total(toutesRecettes([revenu], anneeDe(auj), auj)) // perçu + à venir, année entière
-  const montant = prixActuel(revenu, auj)
+  // ramené à la vie du revenu (rentrée unique → sa date ; terminé → dernier montant versé)
+  const montant = prixAffiche(revenu, auj)
+  const dernier = liste[liste.length - 1] // dernier versement reçu
   const variation = variationTotale(revenu, auj)
   const gain = surcout(revenu, auj)
   const evolution = changements(revenu)
@@ -72,8 +74,8 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
 
   const enregistrerRevenu = (champs) =>
     lancer(() => {
-      // le premier montant suit la date de début si on la déplace
-      if (champs.debut !== revenu.debut && tarifs[0]?.depuis === revenu.debut) champs.tarifs = tarifs.map((x, i) => (i === 0 ? { ...x, depuis: champs.debut } : x))
+      // le premier montant suit la date de début si on la déplace (sauf rentrée unique : son montant vient du formulaire)
+      if (!champs.tarifs && champs.debut !== revenu.debut && tarifs[0]?.depuis === revenu.debut) champs.tarifs = tarifs.map((x, i) => (i === 0 ? { ...x, depuis: champs.debut } : x))
       return modifier(revenu.id, champs)
     })
   const enregistrerMontant = ({ id, depuis, montant: m }) =>
@@ -138,6 +140,7 @@ export default function RevenuDetail({ revenu, modifier, supprimer, cheminListe,
               <Variation pct={variation} />
             </p>
             {variation != null && <p className="mt-1 text-xs text-slate-400">depuis {euro(tarifs[0].montant)} en {anneeDe(tarifs[0].depuis)}</p>}
+            {dernier && Math.abs(dernier.montant - montant) > 0.005 && <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-600">Dernier versement reçu : <strong className="text-slate-900">{dateLisible(dernier.date)}</strong> · {euro(dernier.montant)} <span className="text-xs text-slate-400">(avant le changement de montant)</span></p>}
             {prochain && <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-600">Prochain versement : <strong className="text-slate-900">{dateLisible(prochain.date)}</strong> · {euro(prochain.montant)}</p>}
           </div>
 
