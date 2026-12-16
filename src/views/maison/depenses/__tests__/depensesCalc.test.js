@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  apercuEcheances, prochaineEcheance, anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents, totalAnnee,
+  apercuEcheances, prochaineEcheance, anneesFutures, depensesPrevues, beneficiairesConnus, categoriesDe, restantAPayer, ajouterMois, avecTarif, changements, coutMensuelActuel, depenses, grouper, prixA, surcout, total, variationTotale, changementsRecents, totalAnnee, situationAnnee, prixPourAnnee, infoDates,
 } from '../depensesCalc.js'
 
 const verisure = {
@@ -166,5 +166,41 @@ describe('totalAnnee / montant lissé', () => {
     expect(totalAnnee(poste, 2026, '2026-03-15') / 12).toBe(130)
     // même valeur quelle que soit la date d'aujourd'hui dans l'année
     expect(totalAnnee(poste, 2026, '2026-11-20')).toBe(1560)
+  })
+})
+
+describe('liste par année (situationAnnee, prixPourAnnee)', () => {
+  const telecomFin2026 = { id: 't', mode: 'fixe', frequence: 'mensuel', debut: '2024-02-10', fin: '2026-12-10', tarifs: [{ id: 'a', depuis: '2024-02-10', montant: 40 }] }
+  const nouveau2027 = { id: 'n', mode: 'fixe', frequence: 'mensuel', debut: '2027-01-05', tarifs: [{ id: 'a', depuis: '2027-01-05', montant: 25 }] }
+  const auj = '2026-12-16'
+
+  it('un poste qui s’arrête en 2026 ne compte pas en 2027', () => {
+    expect(situationAnnee(telecomFin2026, 2026)).toBe('annee')
+    expect(situationAnnee(telecomFin2026, 2027)).toBe('termine')
+    expect(totalAnnee(telecomFin2026, 2027, auj)).toBe(0)
+  })
+
+  it('un poste qui commence en 2027 compte en 2027, pas en 2026', () => {
+    expect(situationAnnee(nouveau2027, 2026)).toBe('futur')
+    expect(situationAnnee(nouveau2027, 2027)).toBe('annee')
+    expect(totalAnnee(nouveau2027, 2027, auj)).toBe(300)
+    expect(totalAnnee(nouveau2027, 2026, auj)).toBe(0)
+  })
+
+  it('variable : début = première facture si pas de date de début', () => {
+    expect(situationAnnee({ mode: 'variable', releves: [{ date: '2028-02-01', montant: 10 }] }, 2027)).toBe('futur')
+    expect(situationAnnee({ mode: 'variable', releves: [] }, 2027)).toBe('annee')
+  })
+
+  it('prix affiché = celui de l’année vue', () => {
+    const hausse = { ...verisure, tarifs: [...verisure.tarifs, { id: 'c', depuis: '2027-04-01', montant: 40 }] }
+    expect(prixPourAnnee(hausse, 2026, auj)).toBe(36)
+    expect(prixPourAnnee(hausse, 2027, auj)).toBe(40)
+    expect(prixPourAnnee(hausse, 2024, auj)).toBe(30)
+  })
+
+  it('dates dites par rapport à aujourd’hui', () => {
+    expect(infoDates(telecomFin2026, auj)).toBe(' · arrêté en 12/2026')
+    expect(infoDates(nouveau2027, auj)).toBe(' · dès le 5 janvier 2027')
   })
 })

@@ -9,8 +9,8 @@ import { Pastille } from './Pastille.jsx'
 import { FormulairePoste } from './formulaires.jsx'
 import PosteDetail from './PosteDetail.jsx'
 import {
-  CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, toutesDepensesPrevues, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, totalAnnee, dateLisible, estActif, estEnCours, aCommence, euro,
-  euroRond, grouper, moisDe, nomFrequence, pourcent, prixActuel, toutesDepenses, total, variationTotale,
+  CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, toutesDepensesPrevues, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, totalAnnee, dateLisible, situationAnnee, prixPourAnnee, infoDates, euro,
+  euroRond, grouper, moisDe, nomFrequence, pourcent, toutesDepenses, total, variationTotale,
 } from './depensesCalc.js'
 
 // =============================================================
@@ -132,10 +132,12 @@ function Resume({ postes: tousPostes, chemin }) {
   // Montant lissé d'un poste : son total de l'année entière ÷ 12 (même règle que partout)
   const lisse = (p) => totalAnnee(p, anneeListe, auj) / 12
 
-  // Liste des postes par catégorie
-  const actifs = postes.filter((p) => estEnCours(p, auj))
-  const aVenir = postes.filter((p) => estActif(p, auj) && !aCommence(p, auj))
-  const termines = postes.filter((p) => !estActif(p, auj))
+  // Liste des postes par catégorie, selon l'ANNÉE affichée (pas selon aujourd'hui) :
+  // un poste qui s'arrête en 2026 n'apparaît plus dans les catégories de 2027, un poste qui
+  // commence en 2027 y apparaît. Les postes hors de l'année sont listés à part, sans montant.
+  const actifs = postes.filter((p) => situationAnnee(p, anneeListe) === 'annee')
+  const aVenir = postes.filter((p) => situationAnnee(p, anneeListe) === 'futur')
+  const termines = postes.filter((p) => situationAnnee(p, anneeListe) === 'termine')
 
   return (
     <div className="space-y-4">
@@ -204,7 +206,7 @@ function Resume({ postes: tousPostes, chemin }) {
                 <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tous les postes</h2>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lissé par mois · {anneeListe}</span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">Chaque ligne = total {anneeListe} du poste ÷ 12. Le total en bas est le montant à mettre de côté.</p>
+              <p className="mt-0.5 text-xs text-slate-500">Chaque ligne = total {anneeListe} du poste ÷ 12 (un poste qui commence ou s’arrête en cours d’année ne compte que ses paiements de {anneeListe}). Le total en bas est le montant à mettre de côté. Les postes « hors {anneeListe} » plus bas ne comptent pas.</p>
             </header>
             {CATEGORIES.map((c) => {
               const ici = actifs.filter((p) => categoriePrincipale(p) === c.id)
@@ -216,30 +218,30 @@ function Resume({ postes: tousPostes, chemin }) {
                     <span className="tabular-nums">{euroRond(ici.reduce((s, p) => s + lisse(p), 0))}</span>
                   </p>
                   <ul className="divide-y divide-slate-100 border-b border-slate-200">
-                    {ici.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+                    {ici.map((p) => <LignePoste key={p.id} poste={p} auj={auj} annee={anneeListe} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
                   </ul>
                 </div>
               )
             })}
             {aVenir.length > 0 && (
               <div>
-                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Pas encore commencés</p>
+                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Commencent après {anneeListe} · pas comptés</p>
                 <ul className="divide-y divide-slate-100 border-b border-slate-200">
-                  {aVenir.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+                  {aVenir.map((p) => <LignePoste key={p.id} poste={p} auj={auj} annee={anneeListe} horsAnnee onOuvrir={() => chemin.ouvrir(p.id)} />)}
                 </ul>
               </div>
             )}
             {termines.length > 0 && (
               <div>
-                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
+                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés avant {anneeListe} · pas comptés</p>
                 <ul className="divide-y divide-slate-100 border-b border-slate-200">
-                  {termines.map((p) => <LignePoste key={p.id} poste={p} auj={auj} lisse={lisse(p)} onOuvrir={() => chemin.ouvrir(p.id)} />)}
+                  {termines.map((p) => <LignePoste key={p.id} poste={p} auj={auj} annee={anneeListe} horsAnnee onOuvrir={() => chemin.ouvrir(p.id)} />)}
                 </ul>
               </div>
             )}
             <p className="flex items-center justify-between bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
               <span>À mettre de côté par mois ({anneeListe})</span>
-              <span className="tabular-nums">{euroRond(postes.reduce((s, p) => s + lisse(p), 0))}</span>
+              <span className="tabular-nums">{euroRond(actifs.reduce((s, p) => s + lisse(p), 0))}</span>
             </p>
           </section>
         </>}
@@ -337,22 +339,23 @@ function VoirTout({ ouvert, onClick, reste }) {
   )
 }
 
-function LignePoste({ poste, auj, lisse, onOuvrir }) {
+function LignePoste({ poste, auj, annee, lisse, horsAnnee = false, onOuvrir }) {
   const fixe = poste.mode === 'fixe'
   const v = variationTotale(poste, auj)
+  const compte = !horsAnnee && lisse > 0.005
   return (
     <li>
-      <button type="button" onClick={onOuvrir} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${estEnCours(poste, auj) ? '' : 'opacity-60'}`}>
+      <button type="button" onClick={onOuvrir} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${compte ? '' : 'opacity-60'}`}>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-slate-900">{poste.nom}</span>
           <span className="block text-xs text-slate-500">
             {poste.beneficiaire ? `${poste.beneficiaire} · ` : ''}
-            {fixe ? `${euro(prixActuel(poste, auj))} · ${nomFrequence(poste.frequence).toLowerCase()}` : 'Factures variables'}
-            {!aCommence(poste, auj) ? ` · dès le ${dateLisible(poste.debut)}` : poste.fin && estActif(poste, auj) ? ` · jusqu’en ${poste.fin.slice(5, 7)}/${poste.fin.slice(0, 4)}` : ''}
+            {fixe ? `${euro(prixPourAnnee(poste, annee, auj))} · ${nomFrequence(poste.frequence).toLowerCase()}` : 'Factures variables'}
+            {infoDates(poste, auj)}
             {fixe && v != null && Math.abs(v) >= 0.05 && <span className={v > 0 ? ' text-red-600' : ' text-green-700'}> · {pourcent(v)} depuis le début</span>}
           </span>
         </span>
-        <span className="shrink-0 text-sm tabular-nums text-slate-600">{lisse > 0.005 ? euroRond(lisse) : '—'}</span>
+        <span className="shrink-0 text-sm tabular-nums text-slate-600">{compte ? euroRond(lisse) : '—'}</span>
         <ChevronRight size={16} className="shrink-0 text-slate-300" />
       </button>
     </li>

@@ -9,8 +9,8 @@ import { FormulaireRevenu } from './formulaires.jsx'
 import RevenuDetail from './RevenuDetail.jsx'
 import { PERSONNES, estPonctuel, estUnique, personne, recettesPercues, toutesRecettes } from './revenusCalc.js'
 import {
-  aCommence, anneeDe, anneesFutures, aujourdhui, dateLisible, estActif, estEnCours, euro, euroRond, grouper, nomFrequence,
-  pourcent, prixActuel, total, variationTotale,
+  anneeDe, anneesFutures, aujourdhui, dateLisible, euro, euroRond, grouper, infoDates, nomFrequence,
+  pourcent, prixPourAnnee, situationAnnee, total, variationTotale,
 } from '../depenses/depensesCalc.js'
 
 // =============================================================
@@ -80,9 +80,10 @@ function Resume({ revenus, ouvrir }) {
     .map((r) => ({ r, lignes: ponctuelsLignes.filter((d) => d.revenu === r.id) }))
     .filter((x) => x.lignes.length)
     .sort((a, b) => b.lignes[0].date.localeCompare(a.lignes[0].date))
-  const enCours = reguliers.filter((r) => estEnCours(r, auj))
-  const aVenir = reguliers.filter((r) => estActif(r, auj) && !aCommence(r, auj))
-  const termines = reguliers.filter((r) => !estActif(r, auj))
+  // selon l'ANNÉE affichée : un revenu qui commence ou s'arrête en cours d'année compte dans cette année
+  const enCours = reguliers.filter((r) => situationAnnee(r, annee) === 'annee')
+  const aVenir = reguliers.filter((r) => situationAnnee(r, annee) === 'futur')
+  const termines = reguliers.filter((r) => situationAnnee(r, annee) === 'termine')
   const groupes = [...PERSONNES, ...[...new Set(enCours.map((r) => r.quiGagne))].filter((id) => !PERSONNES.some((p) => p.id === id)).map(personne)]
 
   return (
@@ -154,7 +155,7 @@ function Resume({ revenus, ouvrir }) {
                     <span className="tabular-nums">{euroRond(ici.reduce((s, r) => s + lisseRevenu(r), 0))}</span>
                   </p>
                   <ul className="divide-y divide-slate-100 border-b border-slate-200">
-                    {ici.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} lisse={lisseRevenu(r)} onOuvrir={() => ouvrir(r.id)} />)}
+                    {ici.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} annee={annee} lisse={lisseRevenu(r)} onOuvrir={() => ouvrir(r.id)} />)}
                   </ul>
                 </div>
               )
@@ -165,14 +166,14 @@ function Resume({ revenus, ouvrir }) {
             </p>
             {aVenir.length > 0 && (
               <div>
-                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Pas encore commencés</p>
-                <ul className="divide-y divide-slate-100 border-b border-slate-200">{aVenir.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} onOuvrir={() => ouvrir(r.id)} />)}</ul>
+                <p className="border-b border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Commencent après {annee} · pas comptés</p>
+                <ul className="divide-y divide-slate-100 border-b border-slate-200">{aVenir.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} annee={annee} onOuvrir={() => ouvrir(r.id)} />)}</ul>
               </div>
             )}
             {termines.length > 0 && (
               <div>
-                <p className="border-b border-t border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés</p>
-                <ul className="divide-y divide-slate-100">{termines.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} onOuvrir={() => ouvrir(r.id)} />)}</ul>
+                <p className="border-b border-t border-slate-200 bg-slate-50/60 px-4 py-1.5 text-xs font-semibold text-slate-500">Terminés avant {annee} · pas comptés</p>
+                <ul className="divide-y divide-slate-100">{termines.map((r) => <LigneRevenu key={r.id} revenu={r} auj={auj} annee={annee} onOuvrir={() => ouvrir(r.id)} />)}</ul>
               </div>
             )}
           </section>
@@ -232,18 +233,18 @@ function Resume({ revenus, ouvrir }) {
   )
 }
 
-function LigneRevenu({ revenu, auj, lisse, onOuvrir }) {
+function LigneRevenu({ revenu, auj, annee, lisse, onOuvrir }) {
   const v = variationTotale(revenu, auj)
-  const en = estEnCours(revenu, auj)
+  const en = lisse != null && lisse > 0.005
   return (
     <li>
       <button type="button" onClick={onOuvrir} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${en ? '' : 'opacity-60'}`}>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-slate-900">{revenu.nom}</span>
           <span className="block text-xs text-slate-500">
-            {euro(prixActuel(revenu, auj))} · {nomFrequence(revenu.frequence).toLowerCase()}
+            {euro(prixPourAnnee(revenu, annee, auj))} · {nomFrequence(revenu.frequence).toLowerCase()}
             {v != null && Math.abs(v) >= 0.05 && <span className={v > 0 ? ' text-green-700' : ' text-red-600'}> · {pourcent(v)} depuis le début</span>}
-            {!aCommence(revenu, auj) ? ` · dès le ${dateLisible(revenu.debut)}` : revenu.fin && estActif(revenu, auj) ? ` · jusqu’en ${revenu.fin.slice(5, 7)}/${revenu.fin.slice(0, 4)}` : ''}
+            {infoDates(revenu, auj)}
           </span>
         </span>
         {en && lisse != null && <span className="shrink-0 text-sm tabular-nums text-slate-600">{euroRond(lisse)}</span>}

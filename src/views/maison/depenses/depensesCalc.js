@@ -14,7 +14,7 @@
 //  fréquence et de l'historique de tarifs. Dates = 'AAAA-MM-JJ'.
 // =============================================================
 
-import { aujourdhui, anneeDe, moisDe, ajouterMois, moisEntre, arrondi, pad } from '../commun/format.js'
+import { aujourdhui, anneeDe, moisDe, ajouterMois, moisEntre, arrondi, pad, dateLisible } from '../commun/format.js'
 // Les outils communs restent accessibles depuis ce fichier (anciens imports)
 export { aujourdhui, anneeDe, moisDe, ajouterMois, moisEntre, euro, euroRond, pourcent, nomMois, dateLisible, moisAnnee } from '../commun/format.js'
 
@@ -112,6 +112,27 @@ export const estActif = (poste, aujourdhuiISO = aujourdhui()) => !poste.fin || p
 export const aCommence = (poste, aujourdhuiISO = aujourdhui()) => poste.mode === 'variable' || !poste.debut || poste.debut <= aujourdhuiISO
 export const estEnCours = (poste, aujourdhuiISO = aujourdhui()) => estActif(poste, aujourdhuiISO) && aCommence(poste, aujourdhuiISO)
 
+// Place d'un poste (ou d'un revenu) dans une ANNÉE donnée, pour la liste « lissé par mois » de cette année :
+//  'termine' = dernier paiement avant le 1er janvier (rien compté cette année-là)
+//  'futur'   = premier paiement après le 31 décembre (rien compté cette année-là)
+//  'annee'   = le poste compte cette année-là (même s'il commence ou s'arrête en cours d'année)
+export function situationAnnee(poste, annee) {
+  if (poste.fin && anneeDe(poste.fin) < annee) return 'termine'
+  const debut = poste.mode === 'variable'
+    ? poste.debut || [...(poste.releves || [])].map((r) => r.date).sort()[0] || ''
+    : poste.debut
+  if (debut && anneeDe(debut) > annee) return 'futur'
+  return 'annee'
+}
+
+// Montant d'une échéance pour l'année affichée : tarif d'aujourd'hui pour l'année en cours,
+// sinon celui du dernier paiement de l'année (hausses déjà datées comprises)
+export function prixPourAnnee(poste, annee, aujourdhuiISO = aujourdhui()) {
+  if (annee === anneeDe(aujourdhuiISO)) return prixA(poste, aujourdhuiISO)
+  const dansAnnee = depenses(poste, `${annee}-12-31`).filter((d) => anneeDe(d.date) === annee)
+  return dansAnnee.length ? dansAnnee[dansAnnee.length - 1].montant : prixA(poste, `${annee}-12-31`)
+}
+
 // Coût mensuel « de croisière » aujourd'hui (0 pour un poste terminé ou ponctuel)
 export function coutMensuelActuel(poste, aujourdhuiISO = aujourdhui()) {
   if (!estEnCours(poste, aujourdhuiISO)) return 0
@@ -129,6 +150,14 @@ export function coutMensuelActuel(poste, aujourdhuiISO = aujourdhui()) {
 }
 
 export const coutAnnuelActuel = (poste, aujourdhuiISO = aujourdhui()) => coutMensuelActuel(poste, aujourdhuiISO) * 12
+
+// Dates de début et de fin d'un poste, dites par rapport à aujourd'hui
+export function infoDates(poste, auj = aujourdhui()) {
+  const mmaa = (d) => `${d.slice(5, 7)}/${d.slice(0, 4)}`
+  if (poste.mode !== 'variable' && poste.debut && poste.debut > auj) return ` · dès le ${dateLisible(poste.debut)}${poste.fin ? `, jusqu’en ${mmaa(poste.fin)}` : ''}`
+  if (poste.fin) return poste.fin >= auj ? ` · jusqu’en ${mmaa(poste.fin)}` : ` · arrêté en ${mmaa(poste.fin)}`
+  return ''
+}
 
 // ---------- Prévisions (années à venir) ----------
 // Toutes les dépenses d'un poste sur une année entière, y compris celles pas encore payées :

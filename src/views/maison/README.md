@@ -42,6 +42,7 @@ Appli autonome, transposable sur un autre site compta-manager. Trois volets inte
 - Les paiements d'un poste fixe tombent le même jour du mois que le premier paiement (fin de mois si le mois est plus court). Début et fin (dernier paiement) sont **inclus**.
 - « Payé / perçu » = date ≤ aujourd'hui ; tout ce qui est daté plus tard est « à venir » (barres claires), y compris les factures variables datées plus tard.
 - Un poste dont le premier paiement est dans le futur n'est pas compté dans le coût mensuel actuel (rubrique « Pas encore commencés »).
+- **Liste « lissé par mois » d'une année** (Dépenses et Revenus) : les postes sont rangés selon l'**année affichée**, pas selon aujourd'hui (`situationAnnee`). Un poste qui a au moins un paiement possible dans l'année est dans sa catégorie (même s'il commence ou s'arrête en cours d'année : seuls ses paiements de l'année comptent) ; ceux qui se terminent avant ou commencent après sont listés à part (« Terminés avant AAAA » / « Commencent après AAAA », pas comptés). Les sous-totaux par catégorie s'additionnent donc exactement au total en bas. Le prix affiché sur la ligne est celui de l'année vue (`prixPourAnnee`).
 - Le formulaire affiche le calendrier calculé (nombre de paiements, premier et dernier) pour vérifier les dates.
 - Sélecteur de période : année en cours visible ; « Années passées » et « Prévisions » dans deux menus.
 
