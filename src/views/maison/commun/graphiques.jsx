@@ -26,8 +26,13 @@ const compact = (x) => (x >= 1000 ? `${(x / 1000).toLocaleString('fr-BE', { maxi
 
 // ---------- Barres verticales, éventuellement empilées par catégorie ----------
 // donnees : [{ cle, label, total, segments: [{ couleur, nom, valeur }] }]
-export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190, reference = null, libelleReference = 'Lissé' }) {
-  const [choix, setChoix] = useState(selectionInitiale)
+// choix / onChoisir (facultatifs) : mois sélectionné piloté de l'extérieur (vue en grand)
+// valeurs : écrit le total au-dessus de chaque barre (vue en grand)
+export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190, reference = null, libelleReference = 'Lissé', choix: choixExterne, onChoisir, valeurs = false }) {
+  const [interne, setInterne] = useState(selectionInitiale)
+  const pilote = choixExterne !== undefined
+  const choix = pilote ? choixExterne : interne
+  const setChoix = (c) => { setInterne(c); onChoisir?.(c) }
   const W = 600
   const H = hauteur
   const g = { h: 22, b: 30, l: 44, r: 6 }
@@ -95,11 +100,12 @@ export function Barres({ donnees, titre, selectionInitiale = null, hauteur = 190
                 const chemin = `M${x0},${yHaut + h} V${yHaut + r} Q${x0},${yHaut} ${x0 + r},${yHaut} H${x1 - r} Q${x1},${yHaut} ${x1},${yHaut + r} V${yHaut + h} Z`
                 return <path key={k} d={chemin} fill={s.couleur} fillOpacity={d.prevu || s.prevu ? 0.4 : 1} stroke={d.prevu || s.prevu ? s.couleur : FOND} strokeWidth="1.5" strokeDasharray={d.prevu || s.prevu ? '4 3' : undefined} />
               })}
+              {valeurs && d.total > 0 && <text x={cx} y={y(d.total) - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155">{compact(d.total)}</text>}
               <text x={cx} y={H - 8} textAnchor="middle" fontSize="13" fill={TEXTE}>{d.court || d.label}</text>
               <rect
                 x={g.l + larg * i} y={0} width={larg} height={H}
                 fill="transparent" className="cursor-pointer"
-                onMouseEnter={() => setChoix(d.cle)} onClick={() => setChoix(choix === d.cle ? null : d.cle)}
+                onMouseEnter={pilote ? undefined : () => setInterne(d.cle)} onClick={() => setChoix(choix === d.cle ? null : d.cle)}
               />
             </g>
           )
@@ -204,27 +210,39 @@ export function Classement({ lignes, format = euroRond }) {
 
 // ---------- Deux barres côte à côte (ex. revenus et dépenses) ----------
 // donnees : [{ cle, label, court, a, b, prevu }]
-export function BarresDuo({ donnees, nomA, nomB, couleurA, couleurB, titre, hauteur = 190 }) {
-  const [choix, setChoix] = useState(null)
+// ligneSolde : ajoute une ligne avec un point par période = a − b (ce qui reste en poche) ;
+//              l'axe descend sous zéro si une période est négative.
+export function BarresDuo({ donnees, nomA, nomB, couleurA, couleurB, titre, hauteur = 190, ligneSolde = false, nomSolde = 'Solde', choix: choixExterne, onChoisir, valeurs = false }) {
+  const [interne, setInterne] = useState(null)
+  const pilote = choixExterne !== undefined
+  const choix = pilote ? choixExterne : interne
+  const setChoix = (c) => { setInterne(c); onChoisir?.(c) }
   const W = 600
   const H = hauteur
   const g = { h: 22, b: 30, l: 44, r: 6 }
-  const maxVal = Math.max(0, ...donnees.flatMap((d) => [d.a, d.b]))
-  const { max, pas } = echelle(maxVal)
+  const soldes = donnees.map((d) => d.a - d.b)
+  const hautVal = Math.max(0, ...donnees.flatMap((d) => [d.a, d.b]), ...(ligneSolde ? soldes : []))
+  const basVal = ligneSolde ? Math.min(0, ...soldes) : 0
+  const { pas } = echelle(hautVal - basVal)
+  const max = pas * Math.ceil(hautVal / pas) || pas
+  // partie négative juste assez haute pour le mois le plus bas (pas une graduation entière de vide)
+  const bas = basVal < 0 ? basVal - (max - basVal) * 0.1 : 0
   const zoneH = H - g.h - g.b
   const larg = (W - g.l - g.r) / Math.max(1, donnees.length)
-  const barL = Math.min(18, larg * 0.36)
-  const y = (v) => g.h + zoneH - (v / max) * zoneH
+  const barL = Math.min(valeurs ? 24 : 18, larg * 0.36)
+  const y = (v) => g.h + zoneH - ((v - bas) / (max - bas)) * zoneH
   const ticks = []
-  for (let v = 0; v <= max + 1e-9; v += pas) ticks.push(v)
+  for (let v = -pas * Math.floor(-bas / pas); v <= max + 1e-9; v += pas) ticks.push(Math.round(v * 100) / 100)
   const actif = donnees.find((d) => d.cle === choix) || null
   const solde = actif ? actif.a - actif.b : 0
+  const cx = (i) => g.l + larg * i + larg / 2
+  const COULEUR_SOLDE = '#0f172a'
 
   const barre = (d, x, v, couleur) => {
-    const h = (v / max) * zoneH
-    if (h <= 0) return null
-    const r = Math.min(3, h / 2, barL / 2)
+    if (v <= 0) return null
     const yh = y(v)
+    const h = y(0) - yh
+    const r = Math.min(3, h / 2, barL / 2)
     return (
       <path
         d={`M${x},${yh + h} V${yh + r} Q${x},${yh} ${x + r},${yh} H${x + barL - r} Q${x + barL},${yh} ${x + barL},${yh + r} V${yh + h} Z`}
@@ -232,6 +250,8 @@ export function BarresDuo({ donnees, nomA, nomB, couleurA, couleurB, titre, haut
       />
     )
   }
+  // ligne du solde : trait plein sur le passé, pointillé sur les périodes à venir
+  const segmentsSolde = donnees.slice(1).map((d, k) => ({ x1: cx(k), y1: y(soldes[k]), x2: cx(k + 1), y2: y(soldes[k + 1]), prevu: d.prevu }))
 
   return (
     <div>
@@ -242,7 +262,7 @@ export function BarresDuo({ donnees, nomA, nomB, couleurA, couleurB, titre, haut
             <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
               <span>{nomA} {euroRond(actif.a)}</span>
               <span>{nomB} {euroRond(actif.b)}</span>
-              <span className={`font-semibold ${solde >= 0 ? 'text-green-700' : 'text-red-600'}`}>Solde {solde > 0 ? '+' : ''}{euroRond(solde)}</span>
+              <span className={`font-semibold ${solde >= 0 ? 'text-green-700' : 'text-red-600'}`}>{nomSolde} {solde > 0 ? '+' : ''}{euroRond(solde)}</span>
             </span>
           </>
         ) : (
@@ -252,25 +272,52 @@ export function BarresDuo({ donnees, nomA, nomB, couleurA, couleurB, titre, haut
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={titre}>
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={g.l} x2={W - g.r} y1={y(v)} y2={y(v)} stroke={GRILLE} strokeWidth="1" />
-            <text x={g.l - 6} y={y(v) + 4} textAnchor="end" fontSize="13" fill={TEXTE}>{compact(v)}</text>
+            <line x1={g.l} x2={W - g.r} y1={y(v)} y2={y(v)} stroke={v === 0 && bas < 0 ? '#94a3b8' : GRILLE} strokeWidth="1" />
+            <text x={g.l - 6} y={y(v) + 4} textAnchor="end" fontSize="13" fill={TEXTE}>{v < 0 ? `−${compact(-v)}` : compact(v)}</text>
           </g>
         ))}
-        {donnees.map((d, i) => {
-          const cx = g.l + larg * i + larg / 2
-          return (
-            <g key={d.cle} opacity={choix && choix !== d.cle ? 0.45 : 1}>
-              {barre(d, cx - barL - 1, d.a, couleurA)}
-              {barre(d, cx + 1, d.b, couleurB)}
-              <text x={cx} y={H - 8} textAnchor="middle" fontSize="13" fill={TEXTE}>{d.court || d.label}</text>
-              <rect x={g.l + larg * i} y={0} width={larg} height={H} fill="transparent" className="cursor-pointer" onMouseEnter={() => setChoix(d.cle)} onClick={() => setChoix(choix === d.cle ? null : d.cle)} />
-            </g>
-          )
-        })}
+        {donnees.map((d, i) => (
+          <g key={d.cle} opacity={choix && choix !== d.cle ? 0.45 : 1}>
+            {barre(d, cx(i) - barL - 1, d.a, couleurA)}
+            {barre(d, cx(i) + 1, d.b, couleurB)}
+            <text x={cx(i)} y={H - 8} textAnchor="middle" fontSize="13" fill={TEXTE}>{d.court || d.label}</text>
+          </g>
+        ))}
+        {ligneSolde && donnees.length > 0 && (
+          <g pointerEvents="none">
+            {segmentsSolde.map((sg, k) => (
+              <line key={k} x1={sg.x1} y1={sg.y1} x2={sg.x2} y2={sg.y2} stroke={COULEUR_SOLDE} strokeWidth="2" strokeOpacity={sg.prevu ? 0.55 : 0.9} strokeDasharray={sg.prevu ? '5 4' : undefined} />
+            ))}
+            {donnees.map((d, i) => {
+              const v = soldes[i]
+              const couleur = v >= 0 ? '#16a34a' : '#dc2626'
+              const sel = choix === d.cle
+              return (
+                <g key={d.cle} opacity={choix && !sel ? 0.5 : 1}>
+                  <circle cx={cx(i)} cy={y(v)} r={sel ? 6.5 : 5} fill={d.prevu ? '#fff' : couleur} stroke={couleur} strokeWidth="2.5" />
+                  {(valeurs || sel) && (
+                    <text x={cx(i)} y={v >= 0 ? y(v) - 10 : y(v) + 20} textAnchor="middle" fontSize="11" fontWeight="700" fill={couleur} stroke="#fff" strokeWidth="3" paintOrder="stroke">
+                      {v > 0 ? '+' : v < 0 ? '−' : ''}{compact(Math.abs(v))}
+                    </text>
+                  )}
+                </g>
+              )
+            })}
+          </g>
+        )}
+        {donnees.map((d, i) => (
+          <rect key={d.cle} x={g.l + larg * i} y={0} width={larg} height={H} fill="transparent" className="cursor-pointer" onMouseEnter={pilote ? undefined : () => setInterne(d.cle)} onClick={() => setChoix(choix === d.cle ? null : d.cle)} />
+        ))}
       </svg>
       <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
         <li className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleurA }} />{nomA}</li>
         <li className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleurB }} />{nomB}</li>
+        {ligneSolde && (
+          <li className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+            <svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke={COULEUR_SOLDE} strokeWidth="2" /><circle cx="11" cy="5" r="3.5" fill="#16a34a" /></svg>
+            {nomSolde} (vert = en plus, rouge = en moins)
+          </li>
+        )}
       </ul>
     </div>
   )

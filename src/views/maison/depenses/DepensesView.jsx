@@ -8,6 +8,7 @@ import { BoutonPrincipal, Carte, MiseEnPage, PlusDAnalyses, SelecteurPeriode, St
 import { Pastille } from './Pastille.jsx'
 import { FormulairePoste } from './formulaires.jsx'
 import PosteDetail from './PosteDetail.jsx'
+import { MoisEnGrand, extremes } from '../commun/MoisEnGrand.jsx'
 import {
   CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, toutesDepensesPrevues, aujourdhui, beneficiairesConnus, categorie, categoriePrincipale, categoriesDe, restantAPayer, changementsRecents, totalAnnee, dateLisible, situationAnnee, prixPourAnnee, infoDates, euro,
   euroRond, grouper, moisDe, nomFrequence, pourcent, toutesDepenses, total, variationTotale,
@@ -62,6 +63,7 @@ function Resume({ postes: tousPostes, chemin }) {
     if (Math.abs(dx) > 50) allerAnnee(dx < 0 ? 1 : -1)
   }
   const totalPeriode = total(dansPeriode)
+  const [enGrand, setEnGrand] = useState(false) // « Mois par mois » en grand (fenêtre)
   const dejaPaye = total(entiereVue.filter((d) => !d.prevu))
   const anneeListe = anneeVue || anneeCourante // année du montant lissé affiché dans la liste des postes
 
@@ -139,6 +141,25 @@ function Resume({ postes: tousPostes, chemin }) {
   const aVenir = postes.filter((p) => situationAnnee(p, anneeListe) === 'futur')
   const termines = postes.filter((p) => situationAnnee(p, anneeListe) === 'termine')
 
+  // ---- « Mois par mois » en grand : chaque mois, ce qui est payé / à venir, et chaque paiement
+  const nomsPostes = Object.fromEntries(postes.map((p) => [p.id, p]))
+  const lisseGraph = totalGraph / 12
+  const moisGrand = donneesGraphique.length === 12 && anneeG ? donneesGraphique.map((d, i) => {
+    const liste = entiereGraph.filter((x) => x.date.startsWith(d.cle))
+    const paye = total(liste.filter((x) => !x.prevu))
+    const tot = total(liste)
+    return {
+      cle: d.cle, label: MOIS_LONGS[i], prevu: liste.length > 0 && liste.every((x) => x.prevu),
+      valeurs: { paye, aVenir: tot - paye, total: tot, ecart: lisseGraph - tot },
+      elements: [...liste].sort((a, b) => a.date.localeCompare(b.date) || b.montant - a.montant).map((x, k) => ({
+        cle: `${x.poste}-${x.date}-${k}`, date: x.date, montant: x.montant, prevu: x.prevu,
+        nom: nomsPostes[x.poste]?.nom || 'Poste', couleur: categorie(x.categorie).couleur,
+        sous: [categorie(x.categorie).nom, x.beneficiaire].filter(Boolean).join(' · '),
+      })),
+    }
+  }) : []
+  const ext = extremes(moisGrand, 'total')
+
   return (
     <div className="space-y-4">
       <SelecteurPeriode
@@ -179,7 +200,7 @@ function Resume({ postes: tousPostes, chemin }) {
 
       <MiseEnPage
         principal={<>
-    <Carte titre={periode === 'tout' ? 'Année par année' : `Mois par mois en ${anneeG}`} aide={anneeVue ? 'Glisse le graphique pour changer d’année. Barres claires = à venir. Ligne = montant lissé par mois.' : 'Couleurs = catégories.'}>
+    <Carte onAgrandir={anneeVue ? () => setEnGrand(true) : null} titre={periode === 'tout' ? 'Année par année' : `Mois par mois en ${anneeG}`} aide={anneeVue ? 'Glisse le graphique pour changer d’année. Barres claires = à venir. Ligne = montant lissé par mois.' : 'Couleurs = catégories.'}>
             {anneeVue && (
               <div className="mb-2 flex items-center justify-between">
                 <button type="button" onClick={() => allerAnnee(-1)} disabled={idxG <= 0} aria-label="Année précédente" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronLeft size={18} /></button>
@@ -327,6 +348,45 @@ function Resume({ postes: tousPostes, chemin }) {
           )}
         </PlusDAnalyses>}
       />
+
+      {anneeVue && (
+        <MoisEnGrand
+          ouvert={enGrand} onFermer={() => setEnGrand(false)}
+          titre={`Dépenses mois par mois · ${anneeG}`}
+          sousTitre={`${anneeG === anneeCourante ? 'Payé + à venir' : anneeG > anneeCourante ? 'Prévision' : 'Réel'}${filtre !== 'toutes' ? ` · catégorie ${categorie(filtre).nom}` : ''} · ligne pointillée = lissé par mois`}
+          entete={(
+            <span className="inline-flex items-center gap-1">
+              <button type="button" onClick={() => allerAnnee(-1)} disabled={idxG <= 0} aria-label="Année précédente" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronLeft size={18} /></button>
+              <button type="button" onClick={() => allerAnnee(1)} disabled={idxG >= anneesGraph.length - 1} aria-label="Année suivante" className="rounded-md p-1 text-slate-600 ring-1 ring-slate-200 disabled:opacity-30"><ChevronRight size={18} /></button>
+            </span>
+          )}
+          graphique={({ choix, onChoisir }) => (
+            <>
+              <Barres key={anneeG} donnees={donneesGraphique} hauteur={320} valeurs choix={choix} onChoisir={onChoisir} titre="Touche une barre : le mois s’ouvre dans le tableau" reference={lisseGraph} libelleReference="Lissé" />
+              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                {CATEGORIES.filter((c) => entiereGraph.some((x) => x.categorie === c.id)).map((c) => (
+                  <li key={c.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.couleur }} />{c.nom}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          resume={[
+            { label: `Total ${anneeG}`, valeur: euroRond(totalGraph), detail: anneeG === anneeCourante ? `${euroRond(total(entiereGraph.filter((x) => !x.prevu)))} déjà payé` : undefined },
+            { label: 'Lissé par mois', valeur: euroRond(lisseGraph), detail: 'à mettre de côté' },
+            { label: 'Mois le plus lourd', valeur: ext.haut ? euroRond(ext.haut.valeurs.total) : '—', detail: ext.haut?.label, ton: 'text-red-600' },
+            { label: 'Mois le plus léger', valeur: ext.bas ? euroRond(ext.bas.valeurs.total) : '—', detail: ext.bas?.label, ton: 'text-green-700' },
+          ]}
+          colonnes={[
+            { id: 'paye', nom: 'Payé' },
+            { id: 'aVenir', nom: 'À venir' },
+            { id: 'total', nom: 'Total' },
+            { id: 'ecart', nom: 'Vs lissé', signe: true },
+          ]}
+          mois={moisGrand}
+          pied={{ paye: total(entiereGraph.filter((x) => !x.prevu)), aVenir: total(entiereGraph.filter((x) => x.prevu)), total: totalGraph, ecart: null }}
+          aide="Vs lissé : vert = mois plus léger que le lissé (l’argent mis de côté s’accumule), rouge = mois plus lourd (on puise dans la réserve). Touche un mois pour voir chaque paiement."
+        />
+      )}
     </div>
   )
 }

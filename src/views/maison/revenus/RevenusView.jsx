@@ -7,6 +7,7 @@ import { BoutonPrincipal, Carte, SelecteurPeriode, Stat, StatsAnnee, MiseEnPage,
 import { useRevenus } from './useRevenus.js'
 import { FormulaireRevenu } from './formulaires.jsx'
 import RevenuDetail from './RevenuDetail.jsx'
+import { MoisEnGrand, extremes } from '../commun/MoisEnGrand.jsx'
 import { PERSONNES, estPonctuel, estUnique, personne, recettesPercues, toutesRecettes } from './revenusCalc.js'
 import {
   anneeDe, anneesFutures, aujourdhui, dateLisible, euro, euroRond, grouper, infoDates, nomFrequence,
@@ -84,6 +85,29 @@ function Resume({ revenus, ouvrir }) {
   const enCours = reguliers.filter((r) => situationAnnee(r, annee) === 'annee')
   const aVenir = reguliers.filter((r) => situationAnnee(r, annee) === 'futur')
   const termines = reguliers.filter((r) => situationAnnee(r, annee) === 'termine')
+  // ---- « Mois par mois » en grand
+  const [enGrand, setEnGrand] = useState(false)
+  const nomsRevenus = Object.fromEntries(revenus.map((r) => [r.id, r]))
+  const personnesAnnee = PERSONNES.filter((p) => reguliersAnnee.some((d) => d.personne === p.id))
+  const moisGrand = donnees.map((d, i) => {
+    const liste = entiere.filter((x) => x.date.startsWith(d.cle))
+    const valeurs = { primes: total(liste.filter((x) => idsPonctuels.has(x.revenu))), total: total(liste) }
+    for (const p of personnesAnnee) valeurs[p.id] = total(liste.filter((x) => x.personne === p.id && !idsPonctuels.has(x.revenu)))
+    return {
+      cle: d.cle, label: MOIS_LONGS[i], prevu: liste.length > 0 && liste.every((x) => x.prevu), valeurs,
+      elements: [...liste].sort((a, b) => a.date.localeCompare(b.date) || b.montant - a.montant).map((x, k) => {
+        const prime = idsPonctuels.has(x.revenu)
+        const p = personne(x.personne)
+        return {
+          cle: `${x.revenu}-${x.date}-${k}`, date: x.date, montant: x.montant, prevu: x.prevu,
+          nom: nomsRevenus[x.revenu]?.nom || 'Revenu', couleur: prime ? COULEUR_PONCTUEL : p.couleur,
+          sous: `${p.id === 'couple' ? 'Couple' : p.nom}${prime ? ' · prime / divers' : ''}`,
+        }
+      }),
+    }
+  })
+  const extR = extremes(moisGrand, 'total')
+
   const groupes = [...PERSONNES, ...[...new Set(enCours.map((r) => r.quiGagne))].filter((id) => !PERSONNES.some((p) => p.id === id)).map(personne)]
 
   return (
@@ -119,7 +143,7 @@ function Resume({ revenus, ouvrir }) {
 
       <MiseEnPage
         principal={<>
-    <Carte titre={`Mois par mois en ${periode}`} aide="Couleurs = qui gagne (+ primes et divers). Barres claires = à venir. Ligne = lissé des revenus réguliers.">
+    <Carte onAgrandir={() => setEnGrand(true)} titre={`Mois par mois en ${periode}`} aide="Couleurs = qui gagne (+ primes et divers). Barres claires = à venir. Ligne = lissé des revenus réguliers.">
             <Barres donnees={donnees} titre="Touche une barre pour voir le détail" reference={totalAnnee / 12} libelleReference="Lissé" />
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
               {PERSONNES.map((p) => (
@@ -228,6 +252,40 @@ function Resume({ revenus, ouvrir }) {
             </Carte>
           )}
         </PlusDAnalyses>}
+      />
+
+      <MoisEnGrand
+        ouvert={enGrand} onFermer={() => setEnGrand(false)}
+        titre={`Revenus mois par mois · ${annee}`}
+        sousTitre={`${annee === anneeCourante ? 'Perçu + à venir' : prevision ? 'Prévision' : 'Réel'} · ligne pointillée = lissé des revenus réguliers`}
+        graphique={({ choix, onChoisir }) => (
+          <>
+            <Barres donnees={donnees} hauteur={320} valeurs choix={choix} onChoisir={onChoisir} titre="Touche une barre : le mois s’ouvre dans le tableau" reference={totalAnnee / 12} libelleReference="Lissé" />
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              {personnesAnnee.map((p) => (
+                <li key={p.id} className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.couleur }} />{p.nom}</li>
+              ))}
+              {ponctuelsAnnee > 0 && <li className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: COULEUR_PONCTUEL }} />Primes et divers</li>}
+            </ul>
+          </>
+        )}
+        resume={[
+          { label: `Total ${annee}`, valeur: euroRond(totalAnnee + ponctuelsAnnee), detail: ponctuelsAnnee > 0 ? `dont ${euroRond(ponctuelsAnnee)} de primes` : 'revenus réguliers' },
+          { label: 'Lissé par mois', valeur: euroRond(totalAnnee / 12), detail: 'revenus réguliers ÷ 12' },
+          { label: 'Meilleur mois', valeur: extR.haut ? euroRond(extR.haut.valeurs.total) : '—', detail: extR.haut?.label, ton: 'text-green-700' },
+          { label: 'Mois le plus bas', valeur: extR.bas ? euroRond(extR.bas.valeurs.total) : '—', detail: extR.bas?.label },
+        ]}
+        colonnes={[
+          ...personnesAnnee.map((p) => ({ id: p.id, nom: p.nom, couleur: p.couleur })),
+          ...(ponctuelsAnnee > 0 ? [{ id: 'primes', nom: 'Primes', couleur: COULEUR_PONCTUEL }] : []),
+          { id: 'total', nom: 'Total' },
+        ]}
+        mois={moisGrand}
+        pied={{
+          ...Object.fromEntries(personnesAnnee.map((p) => [p.id, total(reguliersAnnee.filter((x) => x.personne === p.id))])),
+          primes: ponctuelsAnnee, total: totalAnnee + ponctuelsAnnee,
+        }}
+        aide="Touche un mois pour voir chaque versement (salaires, primes…). En gris : à venir."
       />
     </div>
   )

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { BarresDuo, Classement } from '../commun/graphiques.jsx'
 import { Carte, MiseEnPage, PlusDAnalyses, SelecteurPeriode, Stat } from '../commun/composants.jsx'
+import { MoisEnGrand, Signe } from '../commun/MoisEnGrand.jsx'
 import { useDepenses } from '../depenses/useDepenses.js'
 import { useRevenus } from '../revenus/useRevenus.js'
 import { estPonctuel, recettesPercues, toutesRecettes } from '../revenus/revenusCalc.js'
 import {
-  CATEGORIES, anneeDe, anneesCouvertes, anneesFutures, aujourdhui, euroRond, grouper, pourcent, toutesDepensesPrevues, total,
+  CATEGORIES, anneeDe, categorie, anneesCouvertes, anneesFutures, aujourdhui, euroRond, grouper, pourcent, toutesDepensesPrevues, total,
 } from '../depenses/depensesCalc.js'
 
 // =============================================================
@@ -29,6 +30,7 @@ export default function BalanceView() {
   const auj = aujourdhui()
   const anneeCourante = anneeDe(auj)
   const [periode, setPeriode] = useState(String(anneeCourante))
+  const [enGrand, setEnGrand] = useState(false) // « Mois par mois » en grand
   const annee = Number(periode)
 
   const { passees, futures } = useMemo(() => {
@@ -56,6 +58,26 @@ export default function BalanceView() {
     const cle = `${periode}-${String(i + 1).padStart(2, '0')}`
     return { cle, label: `${MOIS_LONGS[i]} ${periode}`, court: MOIS_COURTS[i], a: parMoisRev[cle] || 0, b: parMoisDep[cle] || 0, prevu: cle > auj.slice(0, 7) }
   })
+
+  // ---- « Mois par mois » en grand : revenus, dépenses, ce qui reste en poche, cumul depuis janvier
+  const noms = Object.fromEntries([...postes, ...revenus].map((x) => [x.id, x.nom]))
+  let cumul = 0
+  const moisGrand = mois.map((m, i) => {
+    const solde = m.a - m.b
+    cumul += solde
+    const r = rev.filter((x) => x.date.startsWith(m.cle))
+    const d = dep.filter((x) => x.date.startsWith(m.cle))
+    return {
+      cle: m.cle, label: MOIS_LONGS[i], prevu: m.prevu,
+      valeurs: { rev: m.a, dep: m.b, solde, cumul },
+      elements: [
+        ...r.map((x, k) => ({ cle: `r${k}`, date: x.date, montant: x.montant, prevu: x.prevu, signe: true, nom: noms[x.revenu] || 'Revenu', couleur: COULEUR_REVENUS, sous: idsPonctuels.has(x.revenu) ? 'prime / divers' : 'revenu' })),
+        ...d.map((x, k) => ({ cle: `d${k}`, date: x.date, montant: -x.montant, prevu: x.prevu, signe: true, nom: noms[x.poste] || 'Dépense', couleur: categorie(x.categorie).couleur, sous: categorie(x.categorie).nom })),
+      ].sort((a, b) => a.date.localeCompare(b.date) || b.montant - a.montant),
+    }
+  })
+  const moisPositifs = moisGrand.filter((m) => m.valeurs.solde > 0.005).length
+  const triSolde = [...moisGrand].sort((a, b) => b.valeurs.solde - a.valeurs.solde)
 
   const parCategorie = CATEGORIES.map((c) => ({ cle: c.id, nom: c.nom, couleur: c.couleur, valeur: total(dep.filter((d) => d.categorie === c.id)) }))
     .filter((l) => l.valeur > 0)
@@ -98,8 +120,8 @@ export default function BalanceView() {
 
       <MiseEnPage
         principal={<>
-    <Carte titre={`Mois par mois en ${periode}`} aide="Revenus face aux dépenses.">
-            <BarresDuo donnees={mois} nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche un mois pour voir le solde" />
+    <Carte onAgrandir={() => setEnGrand(true)} titre={`Mois par mois en ${periode}`} aide="Revenus face aux dépenses. Points = ce qui reste en poche (ou manque) chaque mois.">
+            <BarresDuo donnees={mois} ligneSolde={!sansRevenus} nomSolde="En poche" nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche un mois pour voir le solde" />
           </Carte>
         </>}
         liste={<>
@@ -152,7 +174,7 @@ export default function BalanceView() {
 
           {annees.length > 1 && (
             <Carte titre="Année après année" aide="L’année en cours et les prévisions : perçu/payé + à venir.">
-              <BarresDuo donnees={donneesAnnees} nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche une année pour voir le solde" />
+              <BarresDuo donnees={donneesAnnees} ligneSolde nomSolde="En poche" nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche une année pour voir le solde" />
               <ul className="mt-2 divide-y divide-slate-100 text-sm">
                 {lignesAnnees.map((l) => (
                   <li key={l.annee} className="flex items-center justify-between py-1.5">
@@ -166,6 +188,33 @@ export default function BalanceView() {
             </Carte>
           )}
         </PlusDAnalyses>}
+      />
+
+      <MoisEnGrand
+        ouvert={enGrand} onFermer={() => setEnGrand(false)}
+        titre={`Balance mois par mois · ${periode}`}
+        sousTitre={`${annee === anneeCourante ? 'Passé + prévu' : annee > anneeCourante ? 'Prévision' : 'Réel'} · points = revenus − dépenses du mois`}
+        graphique={({ choix, onChoisir }) => (
+          <BarresDuo
+            donnees={mois} ligneSolde={!sansRevenus} nomSolde="En poche" valeurs hauteur={340} choix={choix} onChoisir={onChoisir}
+            nomA="Revenus" nomB="Dépenses" couleurA={COULEUR_REVENUS} couleurB={COULEUR_DEPENSES} titre="Touche un mois : il s’ouvre dans le tableau"
+          />
+        )}
+        resume={sansRevenus ? [] : [
+          { label: `Solde ${periode}`, valeur: <Signe v={soldeAnnee} />, detail: `${euroRond(totalRev)} − ${euroRond(totalDep)}` },
+          { label: 'En moyenne / mois', valeur: <Signe v={soldeAnnee / 12} />, detail: soldeAnnee >= 0 ? 'mis de côté' : 'qui manque' },
+          { label: 'Mois dans le vert', valeur: `${moisPositifs} / 12`, detail: 'revenus > dépenses' },
+          { label: 'Mois le plus serré', valeur: triSolde.length ? <Signe v={triSolde[triSolde.length - 1].valeurs.solde} /> : '—', detail: triSolde[triSolde.length - 1]?.label },
+        ]}
+        colonnes={[
+          { id: 'rev', nom: 'Revenus', couleur: COULEUR_REVENUS },
+          { id: 'dep', nom: 'Dépenses', couleur: COULEUR_DEPENSES },
+          { id: 'solde', nom: 'En poche', signe: true },
+          { id: 'cumul', nom: 'Cumul', signe: true },
+        ]}
+        mois={moisGrand}
+        pied={{ rev: totalRev, dep: totalDep, solde: soldeAnnee, cumul: null }}
+        aide="En poche = revenus − dépenses du mois. Cumul = depuis le 1er janvier (ce qui s’accumule sur le compte). Touche un mois pour voir chaque rentrée (+) et dépense (−)."
       />
     </div>
   )

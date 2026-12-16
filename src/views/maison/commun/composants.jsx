@@ -1,6 +1,6 @@
 // Kit d'interface de Compta Maison : sobre, dense, chiffres alignés
 import { Children, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Maximize2 } from 'lucide-react'
 
 // ---------- Mise en page (mobile / tablette-ordinateur) ----------
 // Mobile : une seule colonne, simplifiée (principal → liste → analyses repliées).
@@ -38,7 +38,7 @@ export function PlusDAnalyses({ children }) {
 export const champClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
 
-export function Carte({ titre, aide, children, className = '', repliable = false, replieParDefaut = true }) {
+export function Carte({ titre, aide, children, className = '', repliable = false, replieParDefaut = true, onAgrandir = null }) {
   const [ouvert, setOuvert] = useState(!replieParDefaut)
   const visible = !repliable || ouvert
   return (
@@ -52,6 +52,17 @@ export function Carte({ titre, aide, children, className = '', repliable = false
                 {visible && aide && <span className="mt-0.5 block text-xs normal-case text-slate-500">{aide}</span>}
               </span>
               <ChevronDown size={16} className={`shrink-0 text-slate-500 transition-transform ${ouvert ? 'rotate-180' : ''}`} />
+            </button>
+          ) : onAgrandir ? (
+            // titre cliquable : ouvre la vue en grand (fenêtre dédiée)
+            <button type="button" onClick={onAgrandir} className="group flex w-full items-center justify-between gap-2 text-left" aria-label={`${titre} : voir en grand`}>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 group-hover:text-slate-900">{titre}</span>
+                {aide && <span className="mt-0.5 block text-xs normal-case text-slate-500">{aide}</span>}
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white px-2 py-1 text-xs font-semibold text-blue-700 ring-1 ring-slate-200 group-hover:ring-blue-300">
+                <Maximize2 size={13} /> En grand
+              </span>
             </button>
           ) : (
             <>
