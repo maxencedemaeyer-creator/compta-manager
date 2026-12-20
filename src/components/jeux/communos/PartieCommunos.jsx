@@ -166,6 +166,7 @@ export default function PartieCommunos({ carte, cle, cible, zone, idsEssaisFireb
           className={`mt-4 relative ${tremble ? 'cm-tremble' : ''}`}
           onSubmit={(e) => {
             e.preventDefault()
+            champ.current?.blur() // ferme le clavier natif sur mobile
             proposer(propositions.length === 1 ? propositions[0] : null)
           }}
         >
@@ -192,7 +193,7 @@ export default function PartieCommunos({ carte, cle, cible, zone, idsEssaisFireb
                 <li key={c.id}>
                   <button
                     type="button"
-                    onClick={() => { proposer(c); champ.current?.focus() }}
+                    onClick={() => { champ.current?.blur(); proposer(c) }}
                     className="w-full text-left px-4 py-2.5 hover:bg-white/10 active:bg-white/15 flex items-baseline gap-2"
                   >
                     <span className="font-semibold">{nom(c)}</span>

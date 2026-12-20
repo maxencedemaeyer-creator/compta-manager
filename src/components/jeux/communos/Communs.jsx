@@ -257,6 +257,8 @@ export function Index({ communes, essais, cible, fini, echelle, onChoisir, onFer
         <input
           value={filtre}
           onChange={(e) => setFiltre(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          enterKeyHint="search"
           placeholder="Filtrer (français ou néerlandais)"
           autoComplete="off"
           className="w-full rounded-2xl bg-white/[0.07] border border-white/15 pl-9 pr-3 py-2.5 text-base placeholder:text-white/35 outline-none focus:border-fuchsia-400/70"
