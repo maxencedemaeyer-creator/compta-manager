@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { HelpCircle, ChevronRight, Shuffle } from 'lucide-react'
 import Chargement from '../../components/Chargement.jsx'
 import { AnneauConnaissance, BarreDetail, couleurConnaissance } from '../../components/jeux/communos/Connaissance.jsx'
-import { BoutonIcone, EnTete, FondPage, OngletsModes, Regles, Silhouette, useCarte } from '../../components/jeux/communos/Communs.jsx'
+import { BoutonIcone, EnTete, FondPage, Regles, Silhouette, useCarte } from '../../components/jeux/communos/Communs.jsx'
 import { useCommunos, useCommunosLibres } from '../../hooks/useCommunos.js'
 import { connaissanceProvince, listeProvinces, niveauConnaissance } from '../../utils/communos.js'
 
@@ -34,10 +34,9 @@ export default function CommunosProvincesView() {
 
   return (
     <FondPage>
-      <EnTete retour="/maxence/jeux" sousTitre="ENTRAÎNEMENT PAR PROVINCE">
+      <EnTete retour="/maxence/jeux/communos" sousTitre="ENTRAÎNEMENT PAR PROVINCE">
         <BoutonIcone label="Règles" onClick={() => setRegles(true)}><HelpCircle size={18} /></BoutonIcone>
       </EnTete>
-      <OngletsModes actif="provinces" />
 
       {/* Connaissance globale + carte des provinces colorées */}
       <div className="mt-4 rounded-3xl p-[1.5px] bg-gradient-to-br from-fuchsia-500/60 via-indigo-500/30 to-cyan-400/60">

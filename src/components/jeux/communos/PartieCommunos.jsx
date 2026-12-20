@@ -174,6 +174,9 @@ export default function PartieCommunos({ carte, cle, cible, zone, idsEssaisFireb
             <input
               ref={champ}
               data-saisie=""
+              type="search"
+              name="communos-recherche"
+              aria-label="Commune proposée"
               value={saisie}
               onChange={(e) => { setSaisie(e.target.value); setMessage(null) }}
               placeholder={essais.length ? 'Une autre commune…' : zone ? `Une commune · ${zone.court}` : 'Nom d’une commune belge'}
@@ -181,7 +184,7 @@ export default function PartieCommunos({ carte, cle, cible, zone, idsEssaisFireb
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="go"
-              className="flex-1 min-w-0 rounded-2xl bg-white/[0.07] border border-white/15 px-4 py-3 text-base placeholder:text-white/35 outline-none focus:border-fuchsia-400/70 focus:ring-2 focus:ring-fuchsia-500/30 transition"
+              className="[&::-webkit-search-cancel-button]:hidden flex-1 min-w-0 rounded-2xl bg-white/[0.07] border border-white/15 px-4 py-3 text-base placeholder:text-white/35 outline-none focus:border-fuchsia-400/70 focus:ring-2 focus:ring-fuchsia-500/30 transition"
             />
             <button type="submit" className="rounded-2xl px-5 font-bold bg-gradient-to-r from-fuchsia-500 to-indigo-500 shadow-lg shadow-fuchsia-500/30 active:scale-95 transition">
               Valider

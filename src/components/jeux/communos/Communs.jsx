@@ -139,27 +139,24 @@ export function EnTete({ retour, sousTitre, children }) {
   )
 }
 
-// Choix du mode de jeu
+// Choix du mode de jeu (compact, une seule ligne ; affiché uniquement sur l'accueil de Communos)
 export function OngletsModes({ actif }) {
   const onglets = [
-    { id: 'belgique', to: '/maxence/jeux/communos', titre: 'Belgique', sous: 'Défi du jour', emoji: '🇧🇪' },
-    { id: 'provinces', to: '/maxence/jeux/communos/provinces', titre: 'Provinces', sous: 'Entraînement', emoji: '🗺️' },
+    { id: 'belgique', to: '/maxence/jeux/communos', titre: 'Défi du jour', emoji: '🇧🇪' },
+    { id: 'provinces', to: '/maxence/jeux/communos/provinces', titre: 'Provinces', emoji: '🗺️' },
   ]
   return (
-    <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-2xl bg-white/[0.05] border border-white/10 p-1.5">
+    <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/[0.05] border border-white/10 p-1">
       {onglets.map((o) => (
         <Link
           key={o.id}
           to={o.to}
-          className={`rounded-xl px-3 py-2 flex items-center gap-2 transition ${
-            actif === o.id ? 'bg-gradient-to-r from-fuchsia-500/90 to-indigo-500/90 shadow-lg shadow-fuchsia-500/20' : 'hover:bg-white/[0.06] text-white/60'
+          className={`rounded-full px-3 py-1 flex items-center justify-center gap-1.5 text-xs font-bold transition ${
+            actif === o.id ? 'bg-gradient-to-r from-fuchsia-500/90 to-indigo-500/90 shadow shadow-fuchsia-500/20' : 'hover:bg-white/[0.06] text-white/55'
           }`}
         >
-          <span className="text-lg">{o.emoji}</span>
-          <span className="leading-tight min-w-0">
-            <span className="block font-bold text-sm">{o.titre}</span>
-            <span className={`block text-[11px] ${actif === o.id ? 'text-white/80' : 'text-white/40'}`}>{o.sous}</span>
-          </span>
+          <span>{o.emoji}</span>
+          <span>{o.titre}</span>
         </Link>
       ))}
     </div>
