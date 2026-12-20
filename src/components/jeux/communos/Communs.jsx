@@ -326,7 +326,10 @@ export function FondPage({ children, jeu = false }) {
       hMax = Math.max(hMax, h)
       const clavier = h < hMax - 120
       el.style.height = `${h}px`
-      el.style.transform = `translateY(${vv ? vv.offsetTop : 0}px)`
+      // On ne recolle la page à la zone visible que clavier ouvert : clavier fermé,
+      // suivre visualViewport.offsetTop pendant un glissé faisait défiler la page
+      // à l'envers (Safari iPhone).
+      el.style.transform = clavier && vv?.offsetTop ? `translateY(${vv.offsetTop}px)` : ''
       el.style.setProperty('--cm-hcarte', `${Math.round(hMax * 0.62)}px`) // taille inchangée, clavier ouvert ou non
       el.dataset.clavier = clavier ? '1' : '0'
     }
@@ -338,7 +341,15 @@ export function FondPage({ children, jeu = false }) {
       }
     }
 
+    // Clavier refermé (Valider / Entrée) : Safari laisse parfois la page décalée
+    const surBlur = (e) => {
+      if (e.target?.dataset?.saisie !== undefined) {
+        setTimeout(() => { window.scrollTo(0, 0); ajuster() }, 300)
+      }
+    }
+
     ajuster()
+    el.addEventListener('focusout', surBlur)
     vv?.addEventListener('resize', ajuster)
     vv?.addEventListener('scroll', ajuster)
     window.addEventListener('resize', ajuster)
@@ -350,6 +361,7 @@ export function FondPage({ children, jeu = false }) {
       vv?.removeEventListener('scroll', ajuster)
       window.removeEventListener('resize', ajuster)
       el.removeEventListener('focusin', surFocus)
+      el.removeEventListener('focusout', surBlur)
       document.body.style.overflow = overflowAvant
     }
   }, [jeu])
