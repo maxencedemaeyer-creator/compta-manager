@@ -344,7 +344,7 @@ export function FondPage({ children, jeu = false }) {
     // Clavier refermé (Valider / Entrée) : Safari laisse parfois la page décalée
     const surBlur = (e) => {
       if (e.target?.dataset?.saisie !== undefined) {
-        setTimeout(() => { window.scrollTo(0, 0); ajuster() }, 300)
+        setTimeout(() => { if (window.scrollY) window.scrollTo(0, 0); ajuster() }, 300)
       }
     }
 
