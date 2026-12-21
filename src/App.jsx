@@ -28,6 +28,7 @@ const MaisonView = lazy(() => import('./views/maison/MaisonView.jsx'))
 const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
 const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'))
 const EnqueteEvalApp = lazy(() => import('./apps/enquete-eval/EnqueteEvalApp.jsx'))
+const MarvelApp = lazy(() => import('./apps/marvel/MarvelApp.jsx'))
 import AtlasView from './views/atlas/AtlasView.jsx'
 import AtlasBelgiqueView from './views/atlas/AtlasBelgiqueView.jsx'
 import AtlasMondeView from './views/atlas/AtlasMondeView.jsx'
@@ -330,6 +331,9 @@ export default function App() {
         <Route path="/maxence/enquete-eval/*" element={<Protege><Suspense fallback={<Chargement />}><EnqueteEvalApp base="/maxence/enquete-eval" baseEleve="/enquete-eval" retour="/maxence" sansCode /></Suspense></Protege>} />
         <Route path="/enquete-eval/*" element={<Suspense fallback={<Chargement />}><EnqueteEvalApp base="/enquete-eval" retour="/maxence" /></Suspense>} />
 
+        {/* Marvel : les films du MCU vus / pas vus */}
+        <Route path="/maxence/marvel/*" element={<Protege><Suspense fallback={<Chargement />}><MarvelApp base="/maxence/marvel" retour="/maxence" /></Suspense></Protege>} />
+
         {/* Application Jeux (Game Center) */}
         <Route path="/maxence/jeux" element={<Protege><JeuxView /></Protege>} />
         <Route path="/maxence/jeux/communos" element={<Protege><CommunosView /></Protege>} />
@@ -373,6 +377,7 @@ export default function App() {
         <Route path="/jardin/*" element={<VersMaxence />} />
         <Route path="/cave/*" element={<VersMaxence />} />
         <Route path="/cuisine/*" element={<VersMaxence />} />
+        <Route path="/marvel/*" element={<VersMaxence />} />
         <Route path="/settings" element={<VersMaxence />} />
         <Route path="/setting" element={<Navigate to="/maxence/settings" replace />} />
         <Route path="/parametres" element={<Navigate to="/maxence/settings" replace />} />

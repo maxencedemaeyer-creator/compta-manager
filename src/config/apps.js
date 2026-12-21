@@ -1,4 +1,4 @@
-import { Activity, ClipboardList, ChefHat, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -103,6 +103,15 @@ export const APPS = [
     description: 'Mes idées de plats pour ce soir',
     icon: ChefHat,
     couleur: 'from-orange-400 to-rose-500',
+    profils: ['maxence'],
+  },
+  {
+    id: 'marvel',
+    to: '/maxence/marvel',
+    nom: 'Marvel',
+    description: 'Les films du MCU : vus ou à voir',
+    icon: Clapperboard,
+    couleur: 'from-red-500 via-red-600 to-zinc-900',
     profils: ['maxence'],
   },
   {

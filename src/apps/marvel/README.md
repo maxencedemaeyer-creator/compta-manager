@@ -1,0 +1,27 @@
+# Marvel (appli transposable)
+
+Suivre les **longs métrages du MCU** déjà vus. Grille d'affiches façon TV Time : titre et date de sortie en bas,
+**pastille verte ✓ + cadre vert** quand le film est vu (on peut toucher la pastille pour cocher / décocher directement).
+Un clic sur un film ouvre sa **fiche** : phase, saga, date, durée, réalisation, époque de l'histoire, résumé,
+personnages (et acteurs), films de la même saga, date à laquelle on l'a vu (modifiable). Glisser à gauche / à droite
+(ou flèches du clavier) = film suivant / précédent.
+
+## Les 3 tris
+- **Sortie** (par défaut) : par phase, dans l'ordre de sortie ;
+- **Par film** : par saga (Avengers, Iron Man, Thor, Spider-Man…) ;
+- **Chronologie** : l'ordre de l'histoire (chronologie officielle Marvel / Disney+), avec le rang sur chaque affiche.
+
+Filtres Tous / À voir / Vus, « Prochain à voir » selon le tri choisi, progression (films vus, temps passé).
+
+## Fichiers
+- `films.js` : **les données** (40 films, d'après la liste de Wikipédia) + les fonctions de tri. Ajouter un film = ajouter un objet.
+- `affiches.js` : affiches chargées depuis l'API publique de Wikipédia anglais (une seule requête, gardées sur l'appareil).
+- `acces.js` : **seul** fichier qui parle à Firebase. `reglages.js` : noms du document et des clés locales.
+- `MarvelApp.jsx` (grille), `Fiche.jsx` (fiche), `CarteFilm.jsx`, `Affiche.jsx`, `marvel.css`.
+
+## Copier sur un autre site
+1. Copier le dossier `src/apps/marvel/`.
+2. Dépendances npm : `react`, `react-router-dom`, `lucide-react`, `firebase`, `@fontsource/lexend`, `@fontsource/bebas-neue`, Tailwind 3.4.
+3. Firestore : un document `marvel/vus` = `{ films: { <idFilm>: { vuLe: 'AAAA-MM-JJ' } } }` (utilisateur anonyme connecté).
+   `acces.js` importe `auth` et `db` de `src/firebase/config.js`.
+4. Une route : `<Route path="/marvel/*" element={<MarvelApp base="/marvel" retour="/" />} />`.
