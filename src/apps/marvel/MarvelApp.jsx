@@ -213,7 +213,7 @@ function Marvel({ base, retour }) {
         })}
 
         <p className="mt-12 text-center text-[11px] leading-relaxed text-white/30">
-          Liste d’après Wikipédia · affiches : Wikipédia · ordre chronologique : chronologie officielle Marvel (Disney+).
+          Liste d’après Wikipédia · affiches : Wikipédia · ordre chronologique : Wikipédia.
         </p>
       </main>
 

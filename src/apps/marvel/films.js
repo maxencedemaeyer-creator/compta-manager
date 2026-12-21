@@ -1,6 +1,6 @@
 // =============================================================
 //  MARVEL : les longs métrages de l'univers cinématographique Marvel (MCU),
-//  d'après la liste de Wikipédia (« Liste des films de l'univers cinématographique Marvel »).
+//  d'après la liste de Wikipédia (« Univers cinématographique Marvel », fr.wikipedia.org, consultée le 21/12/2026).
 //
 //  Pour chaque film :
 //   - id        : identifiant stable (sert à enregistrer « vu »), ne jamais le changer
@@ -8,7 +8,7 @@
 //   - sortie    : date de sortie en France / Belgique (AAAA-MM-JJ)
 //   - phase     : phase du MCU (1 à 6)
 //   - saga      : voir SAGAS ci-dessous
-//   - chrono    : rang dans l'ordre de l'histoire (chronologie officielle Marvel / Disney+)
+//   - chrono    : rang dans l'ordre de l'histoire (tableau « Chronologie filmique » de Wikipédia)
 //   - epoque    : quand se passe l'histoire
 //   - wiki      : titre de l'article Wikipédia anglais (pour l'affiche)
 //   - wikiFr    : titre de l'article Wikipédia français (lien « En savoir plus »)
@@ -45,28 +45,28 @@ export const SAGAS = [
   { id: 'eternels', nom: 'Les Éternels', couleur: '#d4a017' },
   { id: 'deadpool', nom: 'Deadpool', couleur: '#b91c1c' },
   { id: 'thunderbolts', nom: 'Thunderbolts*', couleur: '#94a3b8' },
-  { id: 'fantastiques', nom: 'Les 4 Fantastiques', couleur: '#60a5fa' },
+  { id: 'fantastiques', nom: 'Les Quatre Fantastiques', couleur: '#60a5fa' },
 ]
 
 export const FILMS = [
   // ---------------- Phase 1 ----------------
   {
     id: 'iron-man', titre: 'Iron Man', vo: 'Iron Man', sortie: '2008-04-30', phase: 1, saga: 'iron-man',
-    chrono: 3, epoque: '2010', realisation: 'Jon Favreau', duree: 126,
+    chrono: 3, epoque: '2009', realisation: 'Jon Favreau', duree: 126,
     wiki: 'Iron Man (2008 film)', wikiFr: 'Iron Man (film)',
     resume: 'Tony Stark, génie milliardaire et marchand d’armes, est enlevé en Afghanistan. Pour s’échapper, il construit une armure de métal… et revient décidé à changer de vie. Le film qui a tout lancé.',
     persos: [['Tony Stark / Iron Man', 'Robert Downey Jr.'], ['Pepper Potts', 'Gwyneth Paltrow'], ['James « Rhodey » Rhodes', 'Terrence Howard'], ['Obadiah Stane', 'Jeff Bridges'], ['Phil Coulson', 'Clark Gregg'], ['Nick Fury', 'Samuel L. Jackson']],
   },
   {
     id: 'incroyable-hulk', titre: 'L’Incroyable Hulk', vo: 'The Incredible Hulk', sortie: '2008-07-23', phase: 1, saga: 'hulk',
-    chrono: 5, epoque: '2011', realisation: 'Louis Leterrier', duree: 112,
+    chrono: 5, epoque: '2010', realisation: 'Louis Leterrier', duree: 112,
     wiki: 'The Incredible Hulk (film)', wikiFr: 'L\'Incroyable Hulk (film)',
     resume: 'En fuite au Brésil, le scientifique Bruce Banner cherche un remède au monstre vert qui sommeille en lui, pendant que l’armée du général Ross le traque et crée une créature encore plus terrible : l’Abomination.',
     persos: [['Bruce Banner / Hulk', 'Edward Norton'], ['Betty Ross', 'Liv Tyler'], ['Général Thaddeus Ross', 'William Hurt'], ['Emil Blonsky / L’Abomination', 'Tim Roth'], ['Samuel Sterns', 'Tim Blake Nelson']],
   },
   {
     id: 'iron-man-2', titre: 'Iron Man 2', vo: 'Iron Man 2', sortie: '2010-04-28', phase: 1, saga: 'iron-man',
-    chrono: 4, epoque: '2011', realisation: 'Jon Favreau', duree: 124,
+    chrono: 4, epoque: '2010', realisation: 'Jon Favreau', duree: 124,
     wiki: 'Iron Man 2', wikiFr: 'Iron Man 2',
     resume: 'Le monde sait désormais que Tony Stark est Iron Man. Mais le réacteur qui le maintient en vie l’empoisonne, le gouvernement veut son armure et un ennemi venu de Russie, Whiplash, veut sa peau.',
     persos: [['Tony Stark / Iron Man', 'Robert Downey Jr.'], ['Pepper Potts', 'Gwyneth Paltrow'], ['James Rhodes / War Machine', 'Don Cheadle'], ['Natasha Romanoff / Black Widow', 'Scarlett Johansson'], ['Ivan Vanko / Whiplash', 'Mickey Rourke'], ['Justin Hammer', 'Sam Rockwell'], ['Nick Fury', 'Samuel L. Jackson']],
@@ -79,8 +79,8 @@ export const FILMS = [
     persos: [['Thor', 'Chris Hemsworth'], ['Loki', 'Tom Hiddleston'], ['Jane Foster', 'Natalie Portman'], ['Odin', 'Anthony Hopkins'], ['Darcy Lewis', 'Kat Dennings'], ['Clint Barton / Hawkeye', 'Jeremy Renner'], ['Heimdall', 'Idris Elba']],
   },
   {
-    id: 'captain-america-first-avenger', titre: 'Captain America : First Avenger', vo: 'Captain America: The First Avenger', sortie: '2011-08-17', phase: 1, saga: 'captain-america',
-    chrono: 1, epoque: '1943 – 1945', realisation: 'Joe Johnston', duree: 124,
+    id: 'captain-america-first-avenger', titre: 'Captain America: First Avenger', vo: 'Captain America: The First Avenger', sortie: '2011-08-17', phase: 1, saga: 'captain-america',
+    chrono: 1, epoque: '1943 – 1945 / 2011', realisation: 'Joe Johnston', duree: 124,
     wiki: 'Captain America: The First Avenger', wikiFr: 'Captain America: First Avenger',
     resume: 'En pleine Seconde Guerre mondiale, le frêle Steve Rogers devient un super-soldat grâce à un sérum expérimental. Avec son bouclier, il affronte Crâne Rouge et l’organisation HYDRA, qui veut utiliser le pouvoir du Tesseract.',
     persos: [['Steve Rogers / Captain America', 'Chris Evans'], ['Peggy Carter', 'Hayley Atwell'], ['Bucky Barnes', 'Sebastian Stan'], ['Johann Schmidt / Crâne Rouge', 'Hugo Weaving'], ['Howard Stark', 'Dominic Cooper'], ['Colonel Phillips', 'Tommy Lee Jones']],
@@ -96,14 +96,14 @@ export const FILMS = [
   // ---------------- Phase 2 ----------------
   {
     id: 'iron-man-3', titre: 'Iron Man 3', vo: 'Iron Man 3', sortie: '2013-04-24', phase: 2, saga: 'iron-man',
-    chrono: 8, epoque: '2012', realisation: 'Shane Black', duree: 130,
+    chrono: 9, epoque: '2013', realisation: 'Shane Black', duree: 130,
     wiki: 'Iron Man 3', wikiFr: 'Iron Man 3',
     resume: 'Traumatisé par la bataille de New York, Tony Stark ne dort plus et enchaîne les armures. Quand un terroriste, le Mandarin, détruit sa maison, il doit se débrouiller presque sans armure pour remonter la piste.',
     persos: [['Tony Stark / Iron Man', 'Robert Downey Jr.'], ['Pepper Potts', 'Gwyneth Paltrow'], ['James Rhodes / Iron Patriot', 'Don Cheadle'], ['Aldrich Killian', 'Guy Pearce'], ['Trevor Slattery', 'Ben Kingsley'], ['Harley Keener', 'Ty Simpkins']],
   },
   {
     id: 'thor-monde-des-tenebres', titre: 'Thor : Le Monde des ténèbres', vo: 'Thor: The Dark World', sortie: '2013-10-30', phase: 2, saga: 'thor',
-    chrono: 9, epoque: '2013', realisation: 'Alan Taylor', duree: 112,
+    chrono: 8, epoque: '2013', realisation: 'Alan Taylor', duree: 112,
     wiki: 'Thor: The Dark World', wikiFr: 'Thor : Le Monde des ténèbres',
     resume: 'Les Elfes noirs de Malekith veulent plonger l’univers dans les ténèbres grâce à l’Éther, une force qui s’est logée en Jane Foster. Thor doit s’allier à son frère Loki, enfermé pour ses crimes, pour les arrêter.',
     persos: [['Thor', 'Chris Hemsworth'], ['Loki', 'Tom Hiddleston'], ['Jane Foster', 'Natalie Portman'], ['Malekith', 'Christopher Eccleston'], ['Odin', 'Anthony Hopkins'], ['Frigga', 'Rene Russo']],
@@ -155,7 +155,7 @@ export const FILMS = [
   {
     id: 'gardiens-de-la-galaxie-2', titre: 'Les Gardiens de la Galaxie Vol. 2', vo: 'Guardians of the Galaxy Vol. 2', sortie: '2017-04-26', phase: 3, saga: 'gardiens',
     chrono: 12, epoque: '2014', realisation: 'James Gunn', duree: 136,
-    wiki: 'Guardians of the Galaxy Vol. 2', wikiFr: 'Les Gardiens de la Galaxie 2',
+    wiki: 'Guardians of the Galaxy Vol. 2', wikiFr: 'Les Gardiens de la Galaxie Vol. 2',
     resume: 'Les Gardiens, devenus une famille un peu bancale, croisent la route d’Ego, un être céleste qui affirme être le père de Peter Quill. Les retrouvailles sont belles… trop belles.',
     persos: [['Peter Quill / Star-Lord', 'Chris Pratt'], ['Gamora', 'Zoe Saldaña'], ['Drax', 'Dave Bautista'], ['Rocket (voix)', 'Bradley Cooper'], ['Bébé Groot (voix)', 'Vin Diesel'], ['Ego', 'Kurt Russell'], ['Mantis', 'Pom Klementieff'], ['Yondu', 'Michael Rooker']],
   },
@@ -175,7 +175,7 @@ export const FILMS = [
   },
   {
     id: 'black-panther', titre: 'Black Panther', vo: 'Black Panther', sortie: '2018-02-14', phase: 3, saga: 'black-panther',
-    chrono: 17, epoque: '2016', realisation: 'Ryan Coogler', duree: 134,
+    chrono: 16, epoque: '2016', realisation: 'Ryan Coogler', duree: 134,
     wiki: 'Black Panther (film)', wikiFr: 'Black Panther (film)',
     resume: 'T’Challa rentre au Wakanda, royaume africain caché et ultra-moderne grâce au vibranium, pour devenir roi. Son trône est menacé par Killmonger, un ennemi venu d’Amérique qui a un lien avec sa famille.',
     persos: [['T’Challa / Black Panther', 'Chadwick Boseman'], ['Erik Killmonger', 'Michael B. Jordan'], ['Nakia', 'Lupita Nyong’o'], ['Okoye', 'Danai Gurira'], ['Shuri', 'Letitia Wright'], ['M’Baku', 'Winston Duke'], ['Ulysses Klaue', 'Andy Serkis']],
@@ -203,14 +203,14 @@ export const FILMS = [
   },
   {
     id: 'avengers-endgame', titre: 'Avengers: Endgame', vo: 'Avengers: Endgame', sortie: '2019-04-24', phase: 3, saga: 'avengers',
-    chrono: 23, epoque: '2018 – 2023', realisation: 'Anthony et Joe Russo', duree: 181,
+    chrono: 23, epoque: '2018 / 2023', realisation: 'Anthony et Joe Russo', duree: 181,
     wiki: 'Avengers: Endgame', wikiFr: 'Avengers: Endgame',
     resume: 'Après le claquement de doigts de Thanos, les Avengers survivants tentent l’impossible pour réparer ce qui a été fait. Le grand final de la Saga de l’Infini, onze ans d’histoires réunies.',
     persos: [['Tony Stark / Iron Man', 'Robert Downey Jr.'], ['Steve Rogers / Captain America', 'Chris Evans'], ['Thor', 'Chris Hemsworth'], ['Natasha Romanoff / Black Widow', 'Scarlett Johansson'], ['Bruce Banner / Hulk', 'Mark Ruffalo'], ['Clint Barton / Ronin', 'Jeremy Renner'], ['Scott Lang / Ant-Man', 'Paul Rudd'], ['Thanos', 'Josh Brolin']],
   },
   {
     id: 'spider-man-far-from-home', titre: 'Spider-Man: Far From Home', vo: 'Spider-Man: Far From Home', sortie: '2019-07-03', phase: 3, saga: 'spider-man',
-    chrono: 25, epoque: '2024', realisation: 'Jon Watts', duree: 129,
+    chrono: 28, epoque: '2024', realisation: 'Jon Watts', duree: 129,
     wiki: 'Spider-Man: Far From Home', wikiFr: 'Spider-Man: Far From Home',
     resume: 'Peter Parker part en voyage scolaire en Europe et espère y déclarer sa flamme à MJ. Mais Nick Fury le rattrape : des créatures élémentaires attaquent, et un nouveau héros, Mystério, a besoin de lui.',
     persos: [['Peter Parker / Spider-Man', 'Tom Holland'], ['Quentin Beck / Mystério', 'Jake Gyllenhaal'], ['Michelle « MJ » Jones', 'Zendaya'], ['Ned Leeds', 'Jacob Batalon'], ['Nick Fury', 'Samuel L. Jackson'], ['Happy Hogan', 'Jon Favreau'], ['May Parker', 'Marisa Tomei']],
@@ -219,14 +219,14 @@ export const FILMS = [
   // ---------------- Phase 4 ----------------
   {
     id: 'black-widow', titre: 'Black Widow', vo: 'Black Widow', sortie: '2021-07-07', phase: 4, saga: 'black-widow',
-    chrono: 16, epoque: '2016', realisation: 'Cate Shortland', duree: 134,
+    chrono: 17, epoque: '2016', realisation: 'Cate Shortland', duree: 134,
     wiki: 'Black Widow (2021 film)', wikiFr: 'Black Widow (film)',
     resume: 'En cavale après Civil War, Natasha Romanoff est rattrapée par son passé : sa « famille » d’espions russes et la Chambre Rouge, le programme qui a fait d’elle une Veuve noire.',
     persos: [['Natasha Romanoff / Black Widow', 'Scarlett Johansson'], ['Yelena Belova', 'Florence Pugh'], ['Alexeï Shostakov / Red Guardian', 'David Harbour'], ['Melina Vostokoff', 'Rachel Weisz'], ['Dreykov', 'Ray Winstone'], ['Taskmaster', 'Olga Kurylenko']],
   },
   {
     id: 'shang-chi', titre: 'Shang-Chi et la Légende des Dix Anneaux', vo: 'Shang-Chi and the Legend of the Ten Rings', sortie: '2021-09-01', phase: 4, saga: 'shang-chi',
-    chrono: 24, epoque: '2024', realisation: 'Destin Daniel Cretton', duree: 132,
+    chrono: 27, epoque: '2024', realisation: 'Destin Daniel Cretton', duree: 132,
     wiki: 'Shang-Chi and the Legend of the Ten Rings', wikiFr: 'Shang-Chi et la Légende des Dix Anneaux',
     resume: 'Shang-Chi mène une vie tranquille de voiturier à San Francisco, jusqu’à ce que son père Wenwu, chef millénaire de l’organisation des Dix Anneaux, le rattrape. Arts martiaux, dragons et village caché.',
     persos: [['Shang-Chi', 'Simu Liu'], ['Katy', 'Awkwafina'], ['Xu Wenwu', 'Tony Leung'], ['Xialing', 'Meng’er Zhang'], ['Ying Nan', 'Michelle Yeoh'], ['Wong', 'Benedict Wong']],
@@ -234,34 +234,34 @@ export const FILMS = [
   {
     id: 'les-eternels', titre: 'Les Éternels', vo: 'Eternals', sortie: '2021-11-03', phase: 4, saga: 'eternels',
     chrono: 26, epoque: '2024', realisation: 'Chloé Zhao', duree: 156,
-    wiki: 'Eternals (film)', wikiFr: 'Les Éternels (film)',
+    wiki: 'Eternals (film)', wikiFr: 'Les Éternels (film, 2021)',
     resume: 'Depuis 7 000 ans, des êtres immortels venus d’ailleurs veillent en secret sur l’humanité. Quand les Déviants, leurs ennemis, réapparaissent, ils doivent se réunir et découvrir la vérité sur leur mission.',
     persos: [['Sersi', 'Gemma Chan'], ['Ikaris', 'Richard Madden'], ['Thena', 'Angelina Jolie'], ['Ajak', 'Salma Hayek'], ['Kingo', 'Kumail Nanjiani'], ['Gilgamesh', 'Ma Dong-seok'], ['Druig', 'Barry Keoghan'], ['Dane Whitman', 'Kit Harington']],
   },
   {
     id: 'spider-man-no-way-home', titre: 'Spider-Man: No Way Home', vo: 'Spider-Man: No Way Home', sortie: '2021-12-15', phase: 4, saga: 'spider-man',
-    chrono: 27, epoque: '2024', realisation: 'Jon Watts', duree: 148,
+    chrono: 29, epoque: '2024', realisation: 'Jon Watts', duree: 148,
     wiki: 'Spider-Man: No Way Home', wikiFr: 'Spider-Man: No Way Home',
     resume: 'Le monde entier sait que Peter Parker est Spider-Man. Il demande au Docteur Strange un sort pour que tout le monde l’oublie, mais le sort tourne mal et ouvre le multivers : d’anciens méchants débarquent.',
     persos: [['Peter Parker / Spider-Man', 'Tom Holland'], ['Michelle « MJ » Jones', 'Zendaya'], ['Stephen Strange', 'Benedict Cumberbatch'], ['Ned Leeds', 'Jacob Batalon'], ['Norman Osborn / Le Bouffon vert', 'Willem Dafoe'], ['Otto Octavius / Docteur Octopus', 'Alfred Molina'], ['Electro', 'Jamie Foxx'], ['May Parker', 'Marisa Tomei']],
   },
   {
     id: 'doctor-strange-multiverse-of-madness', titre: 'Doctor Strange in the Multiverse of Madness', vo: 'Doctor Strange in the Multiverse of Madness', sortie: '2022-05-04', phase: 4, saga: 'doctor-strange',
-    chrono: 28, epoque: '2024', realisation: 'Sam Raimi', duree: 126,
+    chrono: 30, epoque: '2024', realisation: 'Sam Raimi', duree: 126,
     wiki: 'Doctor Strange in the Multiverse of Madness', wikiFr: 'Doctor Strange in the Multiverse of Madness',
     resume: 'Stephen Strange protège America Chavez, une adolescente capable de voyager entre les univers, poursuivie par une force redoutable. Il demande de l’aide à Wanda Maximoff… Un Marvel aux accents de film d’horreur.',
     persos: [['Stephen Strange', 'Benedict Cumberbatch'], ['Wanda Maximoff / La Sorcière rouge', 'Elizabeth Olsen'], ['America Chavez', 'Xochitl Gomez'], ['Wong', 'Benedict Wong'], ['Christine Palmer', 'Rachel McAdams'], ['Karl Mordo', 'Chiwetel Ejiofor']],
   },
   {
     id: 'thor-love-and-thunder', titre: 'Thor: Love and Thunder', vo: 'Thor: Love and Thunder', sortie: '2022-07-13', phase: 4, saga: 'thor',
-    chrono: 30, epoque: '2025', realisation: 'Taika Waititi', duree: 119,
+    chrono: 32, epoque: '2025', realisation: 'Taika Waititi', duree: 119,
     wiki: 'Thor: Love and Thunder', wikiFr: 'Thor: Love and Thunder',
     resume: 'Thor cherche le sens de sa vie quand Gorr, le Boucher des dieux, se met à tuer les divinités de l’univers. Il retrouve Valkyrie, Korg… et Jane Foster, qui manie désormais son ancien marteau.',
     persos: [['Thor', 'Chris Hemsworth'], ['Jane Foster / Mighty Thor', 'Natalie Portman'], ['Gorr le Boucher des dieux', 'Christian Bale'], ['Valkyrie', 'Tessa Thompson'], ['Korg', 'Taika Waititi'], ['Zeus', 'Russell Crowe']],
   },
   {
     id: 'black-panther-wakanda-forever', titre: 'Black Panther: Wakanda Forever', vo: 'Black Panther: Wakanda Forever', sortie: '2022-11-09', phase: 4, saga: 'black-panther',
-    chrono: 29, epoque: '2025', realisation: 'Ryan Coogler', duree: 161,
+    chrono: 31, epoque: '2025', realisation: 'Ryan Coogler', duree: 161,
     wiki: 'Black Panther: Wakanda Forever', wikiFr: 'Black Panther: Wakanda Forever',
     resume: 'Le Wakanda pleure son roi T’Challa. Affaibli, le royaume doit faire face à Namor et à Talokan, une civilisation sous-marine aussi puissante que lui. Shuri, Ramonda et Okoye prennent la relève.',
     persos: [['Shuri', 'Letitia Wright'], ['Reine Ramonda', 'Angela Bassett'], ['Namor', 'Tenoch Huerta Mejía'], ['Okoye', 'Danai Gurira'], ['Nakia', 'Lupita Nyong’o'], ['M’Baku', 'Winston Duke'], ['Riri Williams', 'Dominique Thorne']],
@@ -270,42 +270,42 @@ export const FILMS = [
   // ---------------- Phase 5 ----------------
   {
     id: 'ant-man-quantumania', titre: 'Ant-Man et la Guêpe : Quantumania', vo: 'Ant-Man and the Wasp: Quantumania', sortie: '2023-02-15', phase: 5, saga: 'ant-man',
-    chrono: 31, epoque: '2026', realisation: 'Peyton Reed', duree: 125,
+    chrono: 33, epoque: '2026', realisation: 'Peyton Reed', duree: 125,
     wiki: 'Ant-Man and the Wasp: Quantumania', wikiFr: 'Ant-Man et la Guêpe : Quantumania',
     resume: 'Toute la famille de Scott Lang est aspirée dans le royaume quantique, un monde étrange où vit en exil Kang le Conquérant, un homme qui voyage dans le temps et menace tout le multivers.',
     persos: [['Scott Lang / Ant-Man', 'Paul Rudd'], ['Hope van Dyne / La Guêpe', 'Evangeline Lilly'], ['Kang le Conquérant', 'Jonathan Majors'], ['Cassie Lang', 'Kathryn Newton'], ['Janet van Dyne', 'Michelle Pfeiffer'], ['Hank Pym', 'Michael Douglas'], ['M.O.D.O.K.', 'Corey Stoll']],
   },
   {
     id: 'gardiens-de-la-galaxie-3', titre: 'Les Gardiens de la Galaxie Vol. 3', vo: 'Guardians of the Galaxy Vol. 3', sortie: '2023-05-03', phase: 5, saga: 'gardiens',
-    chrono: 32, epoque: '2026', realisation: 'James Gunn', duree: 150,
+    chrono: 34, epoque: '2026', realisation: 'James Gunn', duree: 150,
     wiki: 'Guardians of the Galaxy Vol. 3', wikiFr: 'Les Gardiens de la Galaxie Vol. 3',
     resume: 'Rocket est gravement blessé. Pour le sauver, les Gardiens partent affronter le Maître de l’évolution, le savant fou qui l’a créé. On découvre enfin le passé de Rocket. Le dernier tour de piste de l’équipe.',
     persos: [['Peter Quill / Star-Lord', 'Chris Pratt'], ['Rocket (voix)', 'Bradley Cooper'], ['Gamora', 'Zoe Saldaña'], ['Drax', 'Dave Bautista'], ['Nebula', 'Karen Gillan'], ['Mantis', 'Pom Klementieff'], ['Groot (voix)', 'Vin Diesel'], ['Le Maître de l’évolution', 'Chukwudi Iwuji'], ['Adam Warlock', 'Will Poulter']],
   },
   {
     id: 'the-marvels', titre: 'The Marvels', vo: 'The Marvels', sortie: '2023-11-08', phase: 5, saga: 'captain-marvel',
-    chrono: 33, epoque: '2026', realisation: 'Nia DaCosta', duree: 105,
+    chrono: 35, epoque: '2026', realisation: 'Nia DaCosta', duree: 105,
     wiki: 'The Marvels', wikiFr: 'The Marvels',
     resume: 'Carol Danvers, Monica Rambeau et Kamala Khan (Miss Marvel) échangent de place dès qu’elles utilisent leurs pouvoirs. Obligées de faire équipe, elles affrontent Dar-Benn, une Kree qui veut se venger.',
     persos: [['Carol Danvers / Captain Marvel', 'Brie Larson'], ['Monica Rambeau', 'Teyonah Parris'], ['Kamala Khan / Miss Marvel', 'Iman Vellani'], ['Dar-Benn', 'Zawe Ashton'], ['Nick Fury', 'Samuel L. Jackson']],
   },
   {
-    id: 'deadpool-et-wolverine', titre: 'Deadpool & Wolverine', vo: 'Deadpool & Wolverine', sortie: '2024-07-24', phase: 5, saga: 'deadpool',
-    chrono: 34, epoque: 'Multivers (TVA)', realisation: 'Shawn Levy', duree: 128,
+    id: 'deadpool-et-wolverine', titre: 'Deadpool et Wolverine', vo: 'Deadpool & Wolverine', sortie: '2024-07-24', phase: 5, saga: 'deadpool',
+    chrono: 25, epoque: '2024 (Terre-10005 et hors du temps)', realisation: 'Shawn Levy', duree: 128,
     wiki: 'Deadpool & Wolverine', wikiFr: 'Deadpool et Wolverine',
     resume: 'Le Tribunal des variations anachroniques (TVA) menace l’univers de Deadpool. Pour le sauver, Wade Wilson va chercher une variante de Wolverine… pas vraiment ravie de faire équipe. Déconseillé aux jeunes enfants.',
     persos: [['Wade Wilson / Deadpool', 'Ryan Reynolds'], ['Logan / Wolverine', 'Hugh Jackman'], ['Cassandra Nova', 'Emma Corrin'], ['Mr. Paradox', 'Matthew Macfadyen'], ['Vanessa', 'Morena Baccarin'], ['Al l’aveugle', 'Leslie Uggams']],
   },
   {
     id: 'captain-america-brave-new-world', titre: 'Captain America: Brave New World', vo: 'Captain America: Brave New World', sortie: '2025-02-12', phase: 5, saga: 'captain-america',
-    chrono: 35, epoque: '2027', realisation: 'Julius Onah', duree: 118,
+    chrono: 36, epoque: '2027', realisation: 'Julius Onah', duree: 118,
     wiki: 'Captain America: Brave New World', wikiFr: 'Captain America: Brave New World',
     resume: 'Sam Wilson porte désormais le bouclier de Captain America. Après un incident international à la Maison-Blanche, il enquête sur un complot qui vise le nouveau président des États-Unis, Thaddeus Ross.',
     persos: [['Sam Wilson / Captain America', 'Anthony Mackie'], ['Président Thaddeus Ross / Red Hulk', 'Harrison Ford'], ['Joaquin Torres / Le Faucon', 'Danny Ramirez'], ['Isaiah Bradley', 'Carl Lumbly'], ['Ruth Bat-Seraph', 'Shira Haas'], ['Samuel Sterns / Le Leader', 'Tim Blake Nelson']],
   },
   {
     id: 'thunderbolts', titre: 'Thunderbolts*', vo: 'Thunderbolts*', sortie: '2025-04-30', phase: 5, saga: 'thunderbolts',
-    chrono: 36, epoque: '2027', realisation: 'Jake Schreier', duree: 127,
+    chrono: 37, epoque: '2027', realisation: 'Jake Schreier', duree: 127,
     wiki: 'Thunderbolts*', wikiFr: 'Thunderbolts*',
     resume: 'Piégés par Valentina Allegra de Fontaine, des anti-héros abîmés par la vie (Yelena, Bucky, Red Guardian, U.S. Agent…) se retrouvent à devoir travailler ensemble face à une menace qui les dépasse : Bob.',
     persos: [['Yelena Belova', 'Florence Pugh'], ['Bucky Barnes', 'Sebastian Stan'], ['Alexeï Shostakov / Red Guardian', 'David Harbour'], ['John Walker / U.S. Agent', 'Wyatt Russell'], ['Ava Starr / Ghost', 'Hannah John-Kamen'], ['Bob / Sentry', 'Lewis Pullman'], ['Valentina Allegra de Fontaine', 'Julia Louis-Dreyfus']],
@@ -313,9 +313,9 @@ export const FILMS = [
 
   // ---------------- Phase 6 ----------------
   {
-    id: 'les-4-fantastiques-premiers-pas', titre: 'Les 4 Fantastiques : Premiers Pas', vo: 'The Fantastic Four: First Steps', sortie: '2025-07-23', phase: 6, saga: 'fantastiques',
-    chrono: 37, epoque: 'Terre-828 (univers parallèle, années 60 rétro-futuristes)', realisation: 'Matt Shakman', duree: 115,
-    wiki: 'The Fantastic Four: First Steps', wikiFr: 'Les 4 Fantastiques : Premiers Pas',
+    id: 'les-4-fantastiques-premiers-pas', titre: 'Les Quatre Fantastiques : Premiers pas', vo: 'The Fantastic Four: First Steps', sortie: '2025-07-23', phase: 6, saga: 'fantastiques',
+    chrono: 24, epoque: '1964 (Terre-828)', realisation: 'Matt Shakman', duree: 115,
+    wiki: 'The Fantastic Four: First Steps', wikiFr: 'Les Quatre Fantastiques : Premiers pas',
     resume: 'Dans un monde rétro-futuriste inspiré des années 60, la famille des Quatre Fantastiques protège la Terre. Alors que Sue attend un bébé, Galactus, dévoreur de planètes, et son héraut le Surfer d’argent arrivent.',
     persos: [['Reed Richards / Mister Fantastic', 'Pedro Pascal'], ['Sue Storm / La Femme invisible', 'Vanessa Kirby'], ['Johnny Storm / La Torche humaine', 'Joseph Quinn'], ['Ben Grimm / La Chose', 'Ebon Moss-Bachrach'], ['Shalla-Bal / Le Surfer d’argent', 'Julia Garner'], ['Galactus', 'Ralph Ineson']],
   },
@@ -328,14 +328,14 @@ export const FILMS = [
   },
   {
     id: 'avengers-doomsday', titre: 'Avengers: Doomsday', vo: 'Avengers: Doomsday', sortie: '2026-12-16', phase: 6, saga: 'avengers',
-    chrono: 39, epoque: 'Multivers', realisation: 'Anthony et Joe Russo', duree: null,
+    chrono: 39, epoque: '2028', realisation: 'Anthony et Joe Russo', duree: null,
     wiki: 'Avengers: Doomsday', wikiFr: 'Avengers: Doomsday',
     resume: 'Le multivers est en danger et un ennemi redoutable se dresse : Victor von Fatalis, alias Docteur Fatalis. Avengers, Quatre Fantastiques, Thunderbolts et X-Men doivent unir leurs forces.',
     persos: [['Victor von Fatalis / Docteur Fatalis', 'Robert Downey Jr.'], ['Thor', 'Chris Hemsworth'], ['Sam Wilson / Captain America', 'Anthony Mackie'], ['Steve Rogers', 'Chris Evans'], ['Reed Richards / Mister Fantastic', 'Pedro Pascal'], ['Shuri / Black Panther', 'Letitia Wright'], ['Charles Xavier / Professeur X', 'Patrick Stewart'], ['Loki', 'Tom Hiddleston']],
   },
   {
     id: 'avengers-secret-wars', titre: 'Avengers: Secret Wars', vo: 'Avengers: Secret Wars', sortie: '2027-12-15', phase: 6, saga: 'avengers',
-    chrono: 40, epoque: 'Multivers', realisation: 'Anthony et Joe Russo', duree: null,
+    chrono: 40, epoque: 'Pas encore connu', realisation: 'Anthony et Joe Russo', duree: null,
     wiki: 'Avengers: Secret Wars', wikiFr: 'Avengers: Secret Wars',
     resume: 'Le grand final de la Saga du Multivers, qui fait suite à Avengers: Doomsday. L’histoire est encore gardée secrète.',
     persos: [],
@@ -360,7 +360,7 @@ export function grouper(films, tri) {
   }
   if (tri === 'chrono') {
     const liste = [...films].sort((a, b) => a.chrono - b.chrono)
-    return [{ cle: 'chrono', titre: 'Dans l’ordre de l’histoire', sousTitre: 'Chronologie officielle Marvel (Disney+)', films: liste }]
+    return [{ cle: 'chrono', titre: 'Dans l’ordre de l’histoire', sousTitre: 'Chronologie de Wikipédia', films: liste }]
   }
   return Object.entries(PHASES)
     .map(([n, p]) => ({ cle: `phase-${n}`, titre: p.nom, sousTitre: `${p.annees} · ${p.saga}`, films: films.filter((f) => f.phase === Number(n)).sort(parSortie) }))

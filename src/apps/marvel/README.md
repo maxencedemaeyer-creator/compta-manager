@@ -9,7 +9,7 @@ personnages (et acteurs), films de la même saga, date à laquelle on l'a vu (mo
 ## Les 3 tris
 - **Sortie** (par défaut) : par phase, dans l'ordre de sortie ;
 - **Par film** : par saga (Avengers, Iron Man, Thor, Spider-Man…) ;
-- **Chronologie** : l'ordre de l'histoire (chronologie officielle Marvel / Disney+), avec le rang sur chaque affiche.
+- **Chronologie** : l'ordre de l'histoire (tableau « Chronologie filmique » de Wikipédia), avec le rang sur chaque affiche.
 
 Filtres Tous / À voir / Vus, « Prochain à voir » selon le tri choisi, progression (films vus, temps passé).
 
