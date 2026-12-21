@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { faviconDe } from '../../config/apps.js'
+import { VISUELS } from './visuels.jsx'
 
 // Pastille d'icône d'une application de l'accueil.
-// Appli interne : icône Lucide sur dégradé. Lien externe : favicon du site
+// Appli interne : son visuel dessiné (visuels.jsx), sinon icône Lucide sur dégradé. Lien externe : favicon du site
 // sur fond blanc (repli sur l'icône globe si le favicon ne charge pas).
 export default function AppIcone({ app, classe, taille, strokeWidth = 2, extra = '' }) {
   const [echec, setEchec] = useState(false)
@@ -20,6 +21,14 @@ export default function AppIcone({ app, classe, taille, strokeWidth = 2, extra =
           style={{ width: '62%', height: '62%' }}
           className="object-contain"
         />
+      </span>
+    )
+  }
+  const Visuel = !app.externe ? VISUELS[app.id] : null
+  if (Visuel) {
+    return (
+      <span className={`${classe} overflow-hidden shadow-md shrink-0 ${extra}`}>
+        <Visuel />
       </span>
     )
   }
