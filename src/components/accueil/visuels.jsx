@@ -435,7 +435,29 @@ function Requetes() {
   )
 }
 
+
+// Christmas Party : fond clair, boule de Noël en dégradé (rouge → or → vert) et étincelles
+function ChristmasParty() {
+  return (
+    <Carre>
+      <defs>
+        <linearGradient id="cp-fond" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff7ed" /><stop offset="1" stopColor="#e0f2fe" /></linearGradient>
+        <linearGradient id="cp-boule" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e11d48" /><stop offset=".55" stopColor="#f59e0b" /><stop offset="1" stopColor="#10b981" /></linearGradient>
+      </defs>
+      <rect width="64" height="64" fill="url(#cp-fond)" />
+      <rect x="28.5" y="13" width="7" height="6" rx="1.5" fill="#0f172a" />
+      <path d="M32 9.5c-2.2 0-3.5 1.6-3.5 3.5h7c0-1.9-1.3-3.5-3.5-3.5z" fill="none" stroke="#0f172a" strokeWidth="1.6" />
+      <circle cx="32" cy="37" r="18" fill="url(#cp-boule)" />
+      <path d="M15 34c6 4 28 4 34 0" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="2.4" strokeLinecap="round" />
+      <ellipse cx="25" cy="29" rx="4.5" ry="3" fill="#fff" fillOpacity=".55" transform="rotate(-30 25 29)" />
+      <path d="M52 12l1.3 3.2 3.2 1.3-3.2 1.3L52 21l-1.3-3.2-3.2-1.3 3.2-1.3z" fill="#f59e0b" />
+      <path d="M11 47l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#e11d48" />
+    </Carre>
+  )
+}
+
 export const VISUELS = {
+  'christmas-party': ChristmasParty,
   compta: Compta,
   genealogie: Genealogie,
   projection: Projection,

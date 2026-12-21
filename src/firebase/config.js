@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
-import { getFirestore } from 'firebase/firestore'
-import { getAuth } from 'firebase/auth'
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
 
 // Toutes ces valeurs viennent des variables d'environnement (.env / Vercel).
 // Voir .env.example pour la liste complète et le README pour la marche à suivre.
@@ -16,3 +16,9 @@ const firebaseConfig = {
 export const app = initializeApp(firebaseConfig)
 export const db = getFirestore(app)
 export const auth = getAuth(app)
+
+// Tests en local uniquement : VITE_FIREBASE_EMULATEUR=1 branche les émulateurs Firebase (jamais en production)
+if (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATEUR) {
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+}

@@ -1,4 +1,4 @@
-import { Activity, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, PartyPopper, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -103,6 +103,15 @@ export const APPS = [
     description: 'Mes idées de plats pour ce soir',
     icon: ChefHat,
     couleur: 'from-orange-400 to-rose-500',
+    profils: ['maxence'],
+  },
+  {
+    id: 'christmas-party',
+    to: '/maxence/christmas-party',
+    nom: 'Christmas Party',
+    description: 'Le grand quiz de Noël sur la télé',
+    icon: PartyPopper,
+    couleur: 'from-rose-500 via-amber-400 to-emerald-500',
     profils: ['maxence'],
   },
   {

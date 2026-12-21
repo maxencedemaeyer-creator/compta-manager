@@ -29,6 +29,8 @@ const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
 const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'))
 const EnqueteEvalApp = lazy(() => import('./apps/enquete-eval/EnqueteEvalApp.jsx'))
 const MarvelApp = lazy(() => import('./apps/marvel/MarvelApp.jsx'))
+const PartyAdmin = lazy(() => import('./apps/christmas-party/PartyApp.jsx').then((m) => ({ default: m.PartyAdmin })))
+const PartyPublic = lazy(() => import('./apps/christmas-party/PartyApp.jsx').then((m) => ({ default: m.PartyPublic })))
 import AtlasView from './views/atlas/AtlasView.jsx'
 import AtlasBelgiqueView from './views/atlas/AtlasBelgiqueView.jsx'
 import AtlasMondeView from './views/atlas/AtlasMondeView.jsx'
@@ -333,6 +335,10 @@ export default function App() {
 
         {/* Marvel : les films du MCU vus / pas vus */}
         <Route path="/maxence/marvel/*" element={<Protege><Suspense fallback={<Chargement />}><MarvelApp base="/maxence/marvel" retour="/maxence" /></Suspense></Protege>} />
+
+        {/* Christmas Party : régie + écran TV (protégés), invités sur /party (public, QR code) */}
+        <Route path="/maxence/christmas-party/*" element={<Protege><Suspense fallback={<Chargement />}><PartyAdmin base="/maxence/christmas-party" retour="/maxence" /></Suspense></Protege>} />
+        <Route path="/party/*" element={<Suspense fallback={<Chargement />}><PartyPublic /></Suspense>} />
 
         {/* Application Jeux (Game Center) */}
         <Route path="/maxence/jeux" element={<Protege><JeuxView /></Protege>} />

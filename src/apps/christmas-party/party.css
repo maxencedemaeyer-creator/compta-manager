@@ -1,0 +1,39 @@
+/* =============================================================
+   CHRISTMAS PARTY : habillage (clair, moderne, juste un clin d'œil à Noël)
+   ============================================================= */
+.party { font-family: 'Space Grotesk', system-ui, sans-serif; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+.party-titre { font-family: 'Unbounded', system-ui, sans-serif; letter-spacing: -0.02em; }
+.party-chiffres { font-variant-numeric: tabular-nums; }
+
+.party-fond { position: absolute; inset: 0; overflow: hidden; background: #f8f6f3; }
+.party-fond .tache { position: absolute; border-radius: 9999px; filter: blur(90px); opacity: .55; animation: party-flotte 22s ease-in-out infinite alternate; }
+@keyframes party-flotte { from { transform: translate(0, 0) scale(1); } to { transform: translate(6%, -8%) scale(1.15); } }
+.party-grain { position: absolute; inset: 0; opacity: .05; mix-blend-mode: multiply; background-image: radial-gradient(#0f172a 1px, transparent 1px); background-size: 3px 3px; }
+
+.party-flocon { position: absolute; top: -4%; border-radius: 9999px; background: #c7d7ea; animation: party-neige linear infinite; }
+@keyframes party-neige { to { transform: translate3d(var(--dx, 20px), 110vh, 0); } }
+
+.party-verre { background: rgba(255, 255, 255, .72); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .9); box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 20px 50px -20px rgba(15, 23, 42, .18); }
+.party-ruban { background: linear-gradient(90deg, #e11d48, #f59e0b 45%, #10b981); }
+.party-texte-ruban { background: linear-gradient(90deg, #e11d48, #f59e0b 45%, #059669); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.party-entre { animation: party-entre .55s cubic-bezier(.2, .9, .2, 1.1) both; }
+@keyframes party-entre { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
+.party-pop { animation: party-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes party-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+.party-respire { animation: party-respire 2.4s ease-in-out infinite; }
+@keyframes party-respire { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.party-sautille { animation: party-sautille 1.2s ease-in-out infinite; }
+@keyframes party-sautille { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.party-tremble { animation: party-tremble .35s linear; }
+@keyframes party-tremble { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.party-brille { position: relative; overflow: hidden; }
+.party-brille::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); transform: translateX(-120%); animation: party-reflet 2.8s ease-in-out infinite; }
+@keyframes party-reflet { 60%, 100% { transform: translateX(120%); } }
+.party-confetti { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; animation: party-confetti linear forwards; }
+@keyframes party-confetti { to { transform: translate3d(var(--dx), 1150px, 0) rotate(var(--r)); } }
+.party-barre { transition: height .9s cubic-bezier(.2, .9, .2, 1), width .9s cubic-bezier(.2, .9, .2, 1); }
+.party-glisse { transition: transform .8s cubic-bezier(.2, .9, .2, 1); }
+.party-bouton { transition: transform .12s ease, filter .12s ease, box-shadow .12s ease; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.party-bouton:active { transform: scale(.96); filter: brightness(.95); }
+.party-sans-selection { user-select: none; -webkit-user-select: none; touch-action: none; }
