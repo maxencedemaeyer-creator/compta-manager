@@ -8,6 +8,7 @@
 // =============================================================
 export const DOC_QUESTIONS = ['partyConfig', 'questions']
 export const DOC_ACTUELLE = ['partyConfig', 'actuelle']
+export const DOC_HISTORIQUE = ['partyConfig', 'historique'] // { ids: [...] } questions déjà jouées, toutes parties confondues
 export const COLLECTION_PARTIES = 'partyParties'
 
 // Adresse publique (sans code PIN) que les invités ouvrent avec le QR code
@@ -19,8 +20,17 @@ export const CLE_LOCALE_JOUEUR = 'party:joueur'
 // Temps laissé après le chrono avant de passer d'office à la réponse
 export const MARGE_MS = 1200
 
-// Durée de l'écran d'annonce d'un défi (questions ; les mini-jeux attendent « Suivant »)
-export const INTRO_MS = 4000
+// Mode automatique : temps passé sur chaque écran avant de passer tout seul au suivant
+export const ATTENTES = {
+  introQuestion: 4000,   // annonce d'une question
+  introJeu: 12000,       // annonce d'un mini-jeu (le temps de tourner son téléphone)
+  revelation: 8000,      // réponse (suspense compris)
+  revelationJeu: 10000,  // résultats d'un mini-jeu
+  info: 4000,            // en plus quand la question a un « Le saviez-vous ? »
+  bilan: 20000,          // classement de fin de manche
+}
+export const SUSPENSE_MS = 1800 // « Et la bonne réponse est… » avant d'afficher la réponse
+export const DUREE_QUI = 10     // « Qui de nous » : 10 secondes, pas une de plus
 
 // Décompte « 3, 2, 1 » avant chaque mini-jeu (compris dans son chrono)
 export const DECOMPTE_MS = 3000

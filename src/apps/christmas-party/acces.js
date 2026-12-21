@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
-  collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
+  arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore'
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth'
 import { auth, db } from '../../firebase/config.js'
-import { COLLECTION_PARTIES, DOC_ACTUELLE, DOC_QUESTIONS } from './reglages.js'
+import { COLLECTION_PARTIES, DOC_ACTUELLE, DOC_HISTORIQUE, DOC_QUESTIONS } from './reglages.js'
 import { lireBanque } from './questions.js'
 
 // =============================================================
@@ -53,6 +53,21 @@ export function useBanque(pret) {
 
 export function enregistrerBanque(liste, supprimees) {
   return setDoc(doc(db, ...DOC_QUESTIONS), { liste, supprimees, modifieLe: Date.now() })
+}
+
+// ---------- Historique : questions déjà jouées lors des parties précédentes ----------
+export async function lireHistorique() {
+  try {
+    const d = await getDoc(doc(db, ...DOC_HISTORIQUE))
+    return d.exists() ? d.data().ids || [] : []
+  } catch {
+    return []
+  }
+}
+
+export function noterHistorique(ids) {
+  if (!ids.length) return Promise.resolve()
+  return setDoc(doc(db, ...DOC_HISTORIQUE), { ids: arrayUnion(...ids) }, { merge: true }).catch(() => {})
 }
 
 // ---------- Parties ----------

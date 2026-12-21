@@ -8,6 +8,8 @@
 //  Les mini-jeux ne sont pas dans la banque : ils sont tirés de MINI_JEUX.
 // =============================================================
 
+import { CULTURE_EST, CULTURE_QCM, CULTURE_VF, QUI } from './banque.js'
+
 export const CATEGORIES = {
   culture: { nom: 'Culture G', long: 'Culture générale', couleur: '#2563eb', doux: '#dbeafe', emoji: '🧠' },
   actu: { nom: 'Actu 2026', long: 'L’actu de l’année', couleur: '#0d9488', doux: '#ccfbf1', emoji: '📰' },
@@ -22,7 +24,7 @@ export const TYPES = {
   estimation: { nom: 'Estimation', court: 'Nombre', aide: 'On tape un nombre ; le plus proche gagne' },
 }
 
-export const DUREE_DEFAUT = { qcm: 20, vraifaux: 12, qui: 20, estimation: 25 }
+export const DUREE_DEFAUT = { qcm: 20, vraifaux: 12, qui: 10, estimation: 25 }
 
 // Les mini-jeux (défis 5 et 10 de chaque manche), tirés à tour de rôle
 export const MINI_JEUX = [
@@ -104,37 +106,62 @@ const PERSO = [
 
 // ---------- Actualité 2026 (positive ou insolite, avec source) ----------
 const ACTU = [
-  qcm('actu', 'Quel pays a terminé en tête des médailles aux JO d’hiver de Milan-Cortina 2026 ?', ['Norvège', 'États-Unis', 'Italie', 'Pays-Bas'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Winter_Olympics' } }),
-  qcm('actu', 'Quel pays a gagné à Milan-Cortina sa toute première médaille olympique d’hiver… et elle était en or ?', ['Brésil', 'Mexique', 'Argentine', 'La Jamaïque (Rasta Rockett 2)'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Winter_Olympics' } }),
-  qcm('actu', 'Dans quelle discipline la Belgique a-t-elle décroché le bronze aux JO d’hiver 2026 ?', ['Relais mixte en short-track', 'Biathlon', 'Bobsleigh', 'Saut à ski'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Belgium_at_the_2026_Winter_Olympics' } }),
-  qcm('actu', 'Quel pays a remporté l’Eurovision 2026, organisé à Vienne ?', ['Autriche', 'Roumanie', 'Italie', 'Bulgarie'], 3, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2026' } }),
-  qcm('actu', 'Comment s’appelait la chanson gagnante de l’Eurovision 2026 ?', ['Bangaranga', 'Tattoo', 'Euphoria', 'Saucisse Party'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2026' } }),
-  qcm('actu', 'Quel nom l’équipage d’Artemis II a-t-il donné à son vaisseau Orion ?', ['Integrity', 'Endeavour', 'Le Traîneau 3000', 'Odyssey'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Artemis_II' } }),
-  qcm('actu', 'En avril 2026, l’équipage d’Artemis II a battu le record de distance d’une autre mission. Laquelle ?', ['Apollo 11', 'Apollo 13', 'Gemini 4', 'Apollo 17'], 1, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Artemis_II' } }),
-  qcm('actu', 'Quel mois de 2026 Artemis II a-t-elle décollé pour faire le tour de la Lune ?', ['Février', 'Avril', 'Juin', 'Septembre'], 1, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Artemis_II' } }),
-  qcm('actu', 'Quelle équipe a remporté la Coupe du monde de football 2026 ?', ['Espagne', 'Argentine', 'France', 'Angleterre'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_FIFA_World_Cup' } }),
-  qcm('actu', 'Combien de pays ont organisé ensemble la Coupe du monde 2026 ?', ['2', '3', '4', '5'], 1, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_FIFA_World_Cup' } }),
-  qcm('actu', 'Qui a gagné le Tour de France 2026, pour la cinquième fois ?', ['Tadej Pogačar', 'Jonas Vingegaard', 'Remco Evenepoel', 'Isaac del Toro'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Tour_de_France' } }),
-  qcm('actu', 'Dans quelle ville le Tour de France 2026 a-t-il pris son départ ?', ['Barcelone', 'Lille', 'Bruxelles', 'Rotterdam'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Tour_de_France' } }),
-  qcm('actu', 'Quel pays avait le plus de coureurs au départ du Tour de France 2026 (31) ?', ['Belgique', 'France', 'Italie', 'Espagne'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Tour_de_France' } }),
-  qcm('actu', 'Insolite : comment s’appelle la vache filmée en train de se gratter le dos avec un bâton ?', ['Veronika', 'Bella', 'Meuh-donna', 'Daisy'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_in_science' } }),
-  qcm('actu', 'Grâce à un complément créé en labo, des ruches produisent jusqu’à combien de fois plus de jeunes abeilles ?', ['2 fois', '5 fois', '15 fois', 'Assez pour noyer Bruxelles dans le miel'], 2, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_in_science' } }),
-  qcm('actu', 'Première mondiale en 2026 : de l’antimatière a été transportée en camion. Dans quel pays ?', ['Suisse', 'France', 'Allemagne', 'Dans le coffre d’une 2CV'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_in_science' } }),
-  qcm('actu', 'Quel pays membre du G20 n’était PAS représenté au sommet de Miami, en décembre 2026 ?', ['Afrique du Sud', 'Japon', 'Mexique', 'Canada'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_G20_Miami_summit' } }),
-  qcm('actu', 'Où s’est tenu le sommet du G20 de décembre 2026 ?', ['Dans un golf en Floride', 'À Bruxelles', 'À Tokyo', 'Sur un paquebot'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_G20_Miami_summit' } }),
-  qcm('actu', 'Série Off Campus (Prime Video) : quel couple suit la saison 1 ?', ['Hannah et Garrett', 'Allie et Dean', 'Grace et Logan', 'Shrek et Fiona'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Off_Campus' } }),
-  qcm('actu', 'Off Campus : quelle actrice joue Hannah Wells ?', ['Ella Bright', 'Mika Abdalla', 'India Fowler', 'Phillipa Soo'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Off_Campus' } }),
-  qcm('actu', 'Off Campus : de quelle série de romans la série est-elle adaptée ?', ['Les livres d’Elle Kennedy', 'Twilight', 'Harry Potter', 'Le Bottin de Bruxelles'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Off_Campus' } }),
-  qcm('actu', 'Bridgerton, saison 4 (2026) : quel couple est au centre de l’histoire ?', ['Benedict et Sophie', 'Colin et Penelope', 'Anthony et Kate', 'Francesca et John'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Bridgerton' } }),
-  qcm('actu', 'Emily in Paris : quand sort la sixième et dernière saison sur Netflix ?', ['Le 24 décembre 2026', 'Le 1er avril 2026', 'Le 14 juillet 2027', 'Jamais, Emily est restée à Liège'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Emily_in_Paris' } }),
-  qcm('actu', 'Quel film a gagné l’Oscar du meilleur film d’animation en mars 2026 ?', ['KPop Demon Hunters', 'Hoppers', 'Super Mario Galaxy, le film', 'Arco'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/KPop_Demon_Hunters' } }),
-  qcm('actu', 'Quelle première l’iPhone 18 Pro apporte-t-il à son appareil photo ?', ['Un vrai diaphragme réglable', 'Un écran pliable', 'Un flash à paillettes', 'Un port Lightning'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/IPhone_18_Pro' } }),
-  qcm('actu', 'En quel mois de 2026 l’iPhone 18 Pro est-il arrivé en magasin ?', ['Mars', 'Juin', 'Septembre', 'Décembre'], 2, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/IPhone_18_Pro' } }),
-  qcm('actu', 'Quand le jeu GTA VI est-il enfin sorti ?', ['19 novembre 2026', 'Mars 2026', 'Octobre 2025', 'Toujours pas, c’est une légende'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Grand_Theft_Auto_VI' } }),
-  qcm('actu', 'Les Simpson ont supprimé une tradition de leur générique en 2026. Laquelle ?', ['Le gag du canapé', 'La chanson', 'Le tableau noir', 'Homer qui mange un donut'], 0, { source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_in_animation' } }),
+  qcm('actu', 'Quel pays a terminé en tête des médailles aux JO d’hiver de Milan-Cortina 2026 ?', ['Norvège', 'États-Unis', 'Italie', 'Pays-Bas'], 0, { theme: 'jo2026', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Winter_Olympics' } }),
+  qcm('actu', 'Quel pays a gagné à Milan-Cortina sa toute première médaille olympique d’hiver… et elle était en or ?', ['Brésil', 'Mexique', 'Argentine', 'La Jamaïque (Rasta Rockett 2)'], 0, { theme: 'jo2026', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Winter_Olympics' } }),
+  qcm('actu', 'Dans quelle discipline la Belgique a-t-elle décroché le bronze aux JO d’hiver 2026 ?', ['Relais mixte en short-track', 'Biathlon', 'Bobsleigh', 'Saut à ski'], 0, { theme: 'jo2026', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Belgium_at_the_2026_Winter_Olympics' } }),
+  qcm('actu', 'Quel pays a remporté l’Eurovision 2026, organisé à Vienne ?', ['Autriche', 'Roumanie', 'Italie', 'Bulgarie'], 3, { theme: 'eurovision', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2026' } }),
+  qcm('actu', 'Comment s’appelait la chanson gagnante de l’Eurovision 2026 ?', ['Bangaranga', 'Tattoo', 'Euphoria', 'Saucisse Party'], 0, { theme: 'eurovision', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2026' } }),
+  qcm('actu', 'Quel nom l’équipage d’Artemis II a-t-il donné à son vaisseau Orion ?', ['Integrity', 'Endeavour', 'Le Traîneau 3000', 'Odyssey'], 0, { theme: 'artemis', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Artemis_II' } }),
+  qcm('actu', 'En avril 2026, l’équipage d’Artemis II a battu le record de distance d’une autre mission. Laquelle ?', ['Apollo 11', 'Apollo 13', 'Gemini 4', 'Apollo 17'], 1, { theme: 'artemis', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Artemis_II' } }),
+  qcm('actu', 'Quel mois de 2026 Artemis II a-t-elle décollé pour faire le tour de la Lune ?', ['Février', 'Avril', 'Juin', 'Septembre'], 1, { theme: 'artemis', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Artemis_II' } }),
+  qcm('actu', 'Quelle équipe a remporté la Coupe du monde de football 2026 ?', ['Espagne', 'Argentine', 'France', 'Angleterre'], 0, { theme: 'cdm2026', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_FIFA_World_Cup' } }),
+  qcm('actu', 'Combien de pays ont organisé ensemble la Coupe du monde 2026 ?', ['2', '3', '4', '5'], 1, { theme: 'cdm2026', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_FIFA_World_Cup' } }),
+  qcm('actu', 'Qui a gagné le Tour de France 2026, pour la cinquième fois ?', ['Tadej Pogačar', 'Jonas Vingegaard', 'Remco Evenepoel', 'Isaac del Toro'], 0, { theme: 'tour2026', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Tour_de_France' } }),
+  qcm('actu', 'Dans quelle ville le Tour de France 2026 a-t-il pris son départ ?', ['Barcelone', 'Lille', 'Bruxelles', 'Rotterdam'], 0, { theme: 'tour2026', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Tour_de_France' } }),
+  qcm('actu', 'Quel pays avait le plus de coureurs au départ du Tour de France 2026 (31) ?', ['Belgique', 'France', 'Italie', 'Espagne'], 0, { theme: 'tour2026', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_Tour_de_France' } }),
+  qcm('actu', 'Insolite : comment s’appelle la vache filmée en train de se gratter le dos avec un bâton ?', ['Veronika', 'Bella', 'Meuh-donna', 'Daisy'], 0, { theme: 'science', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_in_science' } }),
+  qcm('actu', 'Grâce à un complément créé en labo, des ruches produisent jusqu’à combien de fois plus de jeunes abeilles ?', ['2 fois', '5 fois', '15 fois', 'Assez pour noyer Bruxelles dans le miel'], 2, { theme: 'science', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_in_science' } }),
+  qcm('actu', 'Première mondiale en 2026 : de l’antimatière a été transportée en camion. Dans quel pays ?', ['Suisse', 'France', 'Allemagne', 'Dans le coffre d’une 2CV'], 0, { theme: 'science', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_in_science' } }),
+  qcm('actu', 'Quel pays membre du G20 n’était PAS représenté au sommet de Miami, en décembre 2026 ?', ['Afrique du Sud', 'Japon', 'Mexique', 'Canada'], 0, { theme: 'g20', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_G20_Miami_summit' } }),
+  qcm('actu', 'Où s’est tenu le sommet du G20 de décembre 2026 ?', ['Dans un golf en Floride', 'À Bruxelles', 'À Tokyo', 'Sur un paquebot'], 0, { theme: 'g20', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_G20_Miami_summit' } }),
+  qcm('actu', 'Série Off Campus (Prime Video) : quel couple suit la saison 1 ?', ['Hannah et Garrett', 'Allie et Dean', 'Grace et Logan', 'Shrek et Fiona'], 0, { theme: 'offcampus', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Off_Campus' } }),
+  qcm('actu', 'Off Campus : quelle actrice joue Hannah Wells ?', ['Ella Bright', 'Mika Abdalla', 'India Fowler', 'Phillipa Soo'], 0, { theme: 'offcampus', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Off_Campus' } }),
+  qcm('actu', 'Off Campus : de quelle série de romans la série est-elle adaptée ?', ['Les livres d’Elle Kennedy', 'Twilight', 'Harry Potter', 'Le Bottin de Bruxelles'], 0, { theme: 'offcampus', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Off_Campus' } }),
+  qcm('actu', 'Bridgerton, saison 4 (2026) : quel couple est au centre de l’histoire ?', ['Benedict et Sophie', 'Colin et Penelope', 'Anthony et Kate', 'Francesca et John'], 0, { theme: 'series', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Bridgerton' } }),
+  qcm('actu', 'Emily in Paris : quand sort la sixième et dernière saison sur Netflix ?', ['Le 24 décembre 2026', 'Le 1er avril 2026', 'Le 14 juillet 2027', 'Jamais, Emily est restée à Liège'], 0, { theme: 'series', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Emily_in_Paris' } }),
+  qcm('actu', 'Quel film a gagné l’Oscar du meilleur film d’animation en mars 2026 ?', ['KPop Demon Hunters', 'Hoppers', 'Super Mario Galaxy, le film', 'Arco'], 0, { theme: 'cinema', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/KPop_Demon_Hunters' } }),
+  qcm('actu', 'Quelle première l’iPhone 18 Pro apporte-t-il à son appareil photo ?', ['Un vrai diaphragme réglable', 'Un écran pliable', 'Un flash à paillettes', 'Un port Lightning'], 0, { theme: 'iphone', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/IPhone_18_Pro' } }),
+  qcm('actu', 'En quel mois de 2026 l’iPhone 18 Pro est-il arrivé en magasin ?', ['Mars', 'Juin', 'Septembre', 'Décembre'], 2, { theme: 'iphone', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/IPhone_18_Pro' } }),
+  qcm('actu', 'Quand le jeu GTA VI est-il enfin sorti ?', ['19 novembre 2026', 'Mars 2026', 'Octobre 2025', 'Toujours pas, c’est une légende'], 0, { theme: 'jeuxvideo', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/Grand_Theft_Auto_VI' } }),
+  qcm('actu', 'Les Simpson ont supprimé une tradition de leur générique en 2026. Laquelle ?', ['Le gag du canapé', 'La chanson', 'Le tableau noir', 'Homer qui mange un donut'], 0, { theme: 'series', source: { nom: 'Wikipédia', url: 'https://en.wikipedia.org/wiki/2026_in_animation' } }),
 ]
 
-export const QUESTIONS_DEPART = [...CULTURE, ...ACTU, ...PERSO]
+// ---------- Grande banque (banque.js) : ajoutée sans doublonner les questions ci-dessus ----------
+const mots = (t) => new Set(String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 3))
+const proches = (a, b) => {
+  const c = [...a].filter((w) => b.has(w)).length
+  return c / (a.size + b.size - c || 1) >= 0.75
+}
+function ajouter(base, prefixe, cat, entrees, fabriquer) {
+  const vus = base.map((x) => mots(x.texte))
+  const ajout = []
+  entrees.forEach((e, k) => {
+    const texte = Array.isArray(e) ? e[0] : e
+    const m = mots(texte)
+    if (vus.some((v) => proches(m, v))) return
+    vus.push(m)
+    ajout.push({ id: `${prefixe}-${String(k + 1).padStart(3, '0')}`, cat, texte, actif: true, ...fabriquer(e) })
+  })
+  return ajout
+}
+const GRANDE_CULTURE = [
+  ...ajouter(CULTURE, 'cq', 'culture', CULTURE_QCM, ([, choix, bonne]) => ({ type: 'qcm', duree: DUREE_DEFAUT.qcm, choix, bonne })),
+  ...ajouter(CULTURE, 'cv', 'culture', CULTURE_VF, ([, vrai]) => ({ type: 'vraifaux', duree: DUREE_DEFAUT.vraifaux, bonne: vrai ? 0 : 1 })),
+  ...ajouter(CULTURE, 'ce', 'culture', CULTURE_EST, ([, reponse, unite]) => ({ type: 'estimation', duree: DUREE_DEFAUT.estimation, reponse, ...(unite ? { unite } : {}) })),
+]
+const GRAND_PERSO = ajouter(PERSO, 'pq', 'perso', QUI, () => ({ type: 'qui', duree: DUREE_DEFAUT.qui }))
+
+export const QUESTIONS_DEPART = [...CULTURE, ...GRANDE_CULTURE, ...ACTU, ...PERSO, ...GRAND_PERSO]
 
 export function nouvelleQuestion(cat = 'perso', type = 'qcm') {
   const base = { id: `m-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, cat, type, texte: '', duree: DUREE_DEFAUT[type], actif: true }
@@ -175,6 +202,7 @@ export function estJouable(x) {
 // Copie jouée d'une question : choix vides retirés, bonne réponse recalée
 // (les réponses sont mélangées à chaque partie, sauf si la question a « ordreFixe »)
 export function figer(x, { melangerChoix = true } = {}) {
+  if (x.type === 'qui') return { ...x, duree: 10 }
   if (x.type !== 'qcm') return { ...x }
   let gardes = x.choix.map((c, i) => ({ c: String(c).trim(), i })).filter((o) => o.c)
   if (melangerChoix && !x.ordreFixe) gardes = melanger(gardes)

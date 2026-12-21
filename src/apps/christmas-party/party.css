@@ -37,3 +37,8 @@
 .party-bouton { transition: transform .12s ease, filter .12s ease, box-shadow .12s ease; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .party-bouton:active { transform: scale(.96); filter: brightness(.95); }
 .party-sans-selection { user-select: none; -webkit-user-select: none; touch-action: none; }
+
+.party-onde { animation: party-onde 1.35s ease-out infinite; opacity: 0; }
+@keyframes party-onde { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+.party-tremble-long { animation: party-tambour .12s linear infinite; }
+@keyframes party-tambour { 0%, 100% { transform: rotate(-4deg) scale(1); } 50% { transform: rotate(4deg) scale(1.06); } }

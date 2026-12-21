@@ -7,20 +7,20 @@ import { CATEGORIES, LONGUEUR_COURSE, TRAME, TYPES } from './questions.js'
 import { classer, formaterNombre, totaux, trophees } from './jeu.js'
 import { useChrono } from './chrono.js'
 import { CHUTE_MS, EMOJI_OBJET, LARGEUR_TRAINEAU, objets } from './minijeux.js'
-import { DECOMPTE_MS } from './reglages.js'
-import { sons } from './sons.js'
+import { DECOMPTE_MS, SUSPENSE_MS } from './reglages.js'
+import { musique, sons } from './sons.js'
 
 // =============================================================
 //  CHRISTMAS PARTY : l'écran de projection (télé), scène 1920 × 1080.
 //  Il ne fait qu'afficher le document de la partie ; c'est la régie qui avance.
 // =============================================================
 
-export default function Ecran({ p, joueurs, reponses, lienJoueur, apercu = false }) {
+export default function Ecran({ p, joueurs, reponses, lienJoueur, apercu = false, son = false }) {
   return (
     <Scene classe="bg-[#f8f6f3]">
       <div className="party absolute inset-0">
         <Decor flocons={apercu ? 12 : 40} />
-        {p ? <Contenu p={p} joueurs={joueurs} reponses={reponses} lienJoueur={lienJoueur} apercu={apercu} /> : <Attente />}
+        {p ? <Contenu p={p} joueurs={joueurs} reponses={reponses} lienJoueur={lienJoueur} apercu={apercu} son={son} /> : <Attente />}
       </div>
     </Scene>
   )
@@ -46,20 +46,20 @@ export function Logo({ taille = 88 }) {
   )
 }
 
-function Contenu({ p, joueurs, reponses, lienJoueur, apercu }) {
+function Contenu({ p, joueurs, reponses, lienJoueur, apercu, son }) {
   const defi = p.defis?.[p.i]
-  const chrono = useChrono(p.phase === 'question' ? p.chrono : null)
+  const chrono = useChrono(p.chrono)
   const parUid = useMemo(() => Object.fromEntries(joueurs.map((j) => [j.uid, j])), [joueurs])
-  useSonsEcran(p, joueurs, chrono, apercu)
+  useSonsEcran(p, joueurs, reponses, chrono, apercu, son)
 
   let vue
   if (p.statut === 'lobby' || p.phase === 'lobby' || !p.phase) vue = <Lobby p={p} joueurs={joueurs} lien={lienJoueur} />
   else if (p.phase === 'fin') vue = <Podium p={p} joueurs={joueurs} />
-  else if (p.phase === 'bilan') vue = <Bilan p={p} joueurs={joueurs} parUid={parUid} />
+  else if (p.phase === 'bilan') vue = <Bilan p={p} joueurs={joueurs} parUid={parUid} chrono={chrono} />
   else if (!defi) vue = <Attente />
-  else if (p.phase === 'intro') vue = <Intro p={p} defi={defi} />
+  else if (p.phase === 'intro') vue = <Intro p={p} defi={defi} chrono={chrono} />
   else if (p.phase === 'question') vue = <Question p={p} defi={defi} joueurs={joueurs} reponses={reponses} chrono={chrono} parUid={parUid} />
-  else if (p.phase === 'revelation') vue = <Revelation p={p} defi={defi} joueurs={joueurs} parUid={parUid} />
+  else if (p.phase === 'revelation') vue = <Revelation p={p} defi={defi} joueurs={joueurs} parUid={parUid} apercu={apercu} />
 
   return (
     <>
@@ -73,6 +73,11 @@ function Contenu({ p, joueurs, reponses, lienJoueur, apercu }) {
           <p className="text-3xl text-slate-500 mt-4">On reprend dans un instant ☕</p>
         </div>
       )}
+      {p.chrono?.attente && p.chrono.enCours && !p.pause && ['intro', 'revelation', 'bilan'].includes(p.phase) && (
+        <div className="absolute bottom-0 left-0 right-0 h-2 z-30 bg-slate-900/5">
+          <div className="h-full party-ruban" style={{ width: `${(chrono.reste / chrono.duree) * 100}%`, transition: 'width .1s linear' }} />
+        </div>
+      )}
       {p.statut !== 'lobby' && p.code && p.phase !== 'fin' && (
         <div className="absolute bottom-6 left-8 z-30 text-xl text-slate-400 party-titre">Rejoindre : code <b className="text-slate-600">{p.code}</b></div>
       )}
@@ -80,33 +85,77 @@ function Contenu({ p, joueurs, reponses, lienJoueur, apercu }) {
   )
 }
 
-// ---------- Sons ----------
-function useSonsEcran(p, joueurs, chrono, apercu) {
-  const avant = useRef({ phase: null, nb: 0, sec: null })
+// ---------- Sons et musique ----------
+function useSonsEcran(p, joueurs, reponses, chrono, apercu, son) {
+  const avant = useRef({ phase: null, nb: 0, sec: null, tous: null })
+  const defi = p.defis?.[p.i]
+  const enJeu = p.phase === 'question' && defi?.cat === 'jeu'
+
+  // Musique de fond selon l'écran
+  useEffect(() => {
+    if (apercu || !son) return
+    if (p.musique === false || p.pause) return musique.arreter()
+    if (p.phase === 'fin') return musique.jouer('podium')
+    if (p.phase === 'question') return musique.jouer(enJeu ? 'action' : 'reflexion')
+    if (p.phase === 'revelation') return musique.courante() === 'reflexion' || musique.courante() === 'action' ? musique.arreter(0.3) : undefined
+    musique.jouer('fete')
+  }, [p.phase, p.pause, p.musique, enJeu, apercu, son])
+  useEffect(() => {
+    if (apercu || !son || p.phase !== 'revelation' || p.pause || p.musique === false) return
+    const id = setTimeout(() => musique.jouer('fete'), SUSPENSE_MS + 1200)
+    return () => clearTimeout(id)
+  }, [p.phase, p.i, p.pause, p.musique, apercu, son])
+
+  // Effets à chaque changement d'écran
   useEffect(() => {
     if (apercu) return
     const a = avant.current
     const cle = `${p.phase}-${p.i}-${p.t}`
-    if (a.phase !== cle) {
-      if (p.phase === 'intro') sons.annonce()
-      if (p.phase === 'revelation') sons.revele()
-      if (p.phase === 'bilan' || p.phase === 'fin') sons.fanfare()
-      a.phase = cle
+    if (a.phase === cle) return
+    a.phase = cle
+    if (p.phase === 'intro') sons.annonce()
+    if (p.phase === 'revelation') {
+      sons.roulement()
+      const marque = Object.values(p.resultats?.[p.i]?.gains || {}).some((g) => g > 0)
+      const id = setTimeout(() => (marque ? sons.bonne : sons.rate)(), SUSPENSE_MS)
+      return () => clearTimeout(id)
     }
+    if (p.phase === 'bilan') sons.fanfare()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.phase, p.i, p.t, apercu])
+
   useEffect(() => {
     if (apercu) return
     if (joueurs.length > avant.current.nb) sons.rejoint()
     avant.current.nb = joueurs.length
   }, [joueurs.length, apercu])
+
+  // Tout le monde a répondu
+  const nb = new Set(reponses.map((r) => r.uid)).size
+  useEffect(() => {
+    if (apercu || p.phase !== 'question' || enJeu) return
+    const cle = `${p.i}-${p.t}`
+    if (joueurs.length && nb >= joueurs.length && avant.current.tous !== cle) {
+      avant.current.tous = cle
+      sons.tousOnt()
+    }
+  }, [nb, joueurs.length, p.phase, p.i, p.t, enJeu, apercu])
+
+  // Tic-tac des dernières secondes, décompte des mini-jeux
   const sec = Math.ceil(chrono.reste / 1000)
+  const decompte = enJeu ? Math.ceil((DECOMPTE_MS - chrono.ecoule) / 1000) : 0
   useEffect(() => {
     if (apercu || p.phase !== 'question' || !chrono.enCours) return
-    if (sec !== avant.current.sec) {
-      avant.current.sec = sec
-      if (sec > 0 && sec <= 5) (sec === 1 ? sons.dernier : sons.tic)()
+    const cle = `${sec}-${decompte}`
+    if (cle === avant.current.sec) return
+    avant.current.sec = cle
+    if (enJeu && decompte >= 1 && decompte <= 3) return sons.bip()
+    if (enJeu && decompte === 0) {
+      if (avant.current.go !== `${p.i}-${p.t}`) { avant.current.go = `${p.i}-${p.t}`; sons.go() }
+      return
     }
-  }, [sec, p.phase, chrono.enCours, apercu])
+    if (sec > 0 && sec <= 5) (sec === 1 ? sons.dernier : sons.tic)()
+  }, [sec, decompte, p.phase, chrono.enCours, enJeu, apercu])
 }
 
 // ---------- Lobby ----------
@@ -190,9 +239,10 @@ function Progression({ p }) {
 }
 
 // ---------- Annonce d'un défi ----------
-function Intro({ defi }) {
+function Intro({ defi, chrono }) {
   const cat = CATEGORIES[defi.cat]
   const jeu = defi.cat === 'jeu'
+  const depart = chrono?.enCours ? Math.ceil(chrono.reste / 1000) : null
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-40">
       <p className="party-titre text-3xl text-slate-500 party-entre">Manche {defi.manche} · Défi {defi.numero} sur 10</p>
@@ -210,6 +260,7 @@ function Intro({ defi }) {
               <span className="inline-block party-sautille">📱</span> Téléphone à l’horizontale
             </p>
           )}
+          {depart != null && depart > 0 && <p className="mt-8 party-titre text-4xl font-black text-slate-400 party-chiffres">Départ dans {depart} s</p>}
         </>
       ) : (
         <p className="text-4xl text-slate-500 mt-8 party-entre" style={{ animationDelay: '.3s' }}>{TYPES[defi.type]?.nom}{defi.type === 'qui' ? ' Vote pour quelqu’un !' : ''}</p>
@@ -374,12 +425,19 @@ function ZoneReponses({ defi, joueurs, resultat, parUid }) {
 }
 
 // ---------- Réponse ----------
-function Revelation({ p, defi, joueurs, parUid }) {
+function Revelation({ p, defi, joueurs, parUid, apercu }) {
+  const [montre, setMontre] = useState(apercu)
+  useEffect(() => {
+    if (apercu) return
+    const id = setTimeout(() => setMontre(true), SUSPENSE_MS)
+    return () => clearTimeout(id)
+  }, [apercu])
   const resultat = p.resultats?.[p.i]
   const gains = resultat?.gains || {}
   const scores = totaux(p.resultats, p.i)
   const top = Object.entries(gains).filter(([uid, g]) => g > 0 && parUid[uid]).sort((a, b) => b[1] - a[1]).slice(0, 5)
   const jeu = defi.cat === 'jeu'
+  if (!montre) return <Suspense defi={defi} />
   return (
     <div className="absolute inset-0">
       <Bandeau p={p} defi={defi} droite={<span className="party-titre text-3xl font-bold text-slate-500">Résultat</span>} />
@@ -407,7 +465,30 @@ function Revelation({ p, defi, joueurs, parUid }) {
         ))}
         {!top.length && <p className="text-3xl text-slate-500">Personne n’a marqué… 🙈</p>}
       </div>
+      {defi.info && (
+        <div className="absolute top-[150px] right-16 w-[520px] party-verre rounded-[32px] p-7 party-pop z-20" style={{ animationDelay: '.8s' }}>
+          <p className="text-lg uppercase tracking-widest text-amber-600 font-bold">💡 Le saviez-vous ?</p>
+          <p className="text-2xl leading-snug mt-2 text-slate-700">{defi.info}</p>
+        </div>
+      )}
       <Source source={defi.source} />
+    </div>
+  )
+}
+
+// Écran de suspense avant la réponse
+function Suspense({ defi }) {
+  const cat = CATEGORIES[defi.cat]
+  const texte = defi.cat === 'jeu' ? 'Les résultats…' : defi.type === 'qui' ? 'Et l’élu est…' : defi.type === 'estimation' ? 'La bonne valeur est…' : 'Et la bonne réponse est…'
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center">
+      <div className="relative w-[260px] h-[260px]">
+        {[0, 1, 2].map((k) => (
+          <span key={k} className="absolute inset-0 rounded-full party-onde" style={{ border: `6px solid ${cat.couleur}`, animationDelay: `${k * 0.45}s` }} />
+        ))}
+        <span className="absolute inset-0 flex items-center justify-center text-[130px] party-tremble-long">{defi.cat === 'jeu' ? '🏁' : '🥁'}</span>
+      </div>
+      <p className="party-titre text-7xl font-black mt-14 party-entre">{texte}</p>
     </div>
   )
 }
@@ -584,7 +665,8 @@ function Reflexe({ joueurs, rep }) {
 }
 
 // ---------- Fin de manche ----------
-function Bilan({ p, joueurs, parUid }) {
+function Bilan({ p, joueurs, parUid, chrono }) {
+  const suite = chrono?.enCours && p.chrono?.attente ? Math.ceil(chrono.reste / 1000) : null
   const defi = p.defis?.[p.i]
   const manche = defi?.manche || p.manche
   const scores = totaux(p.resultats, p.i)
@@ -596,6 +678,7 @@ function Bilan({ p, joueurs, parUid }) {
       <div className="flex-1 flex flex-col">
         <p className="party-titre text-3xl text-slate-500 party-entre">Fin de la manche {manche}</p>
         <p className="party-titre text-8xl font-black mt-2 party-entre">Le classement</p>
+        {suite != null && suite > 0 && <p className="text-2xl text-slate-400 mt-3 party-chiffres">Manche suivante dans {suite} s</p>}
         <div className="mt-10 flex flex-col gap-3">
           {cl.slice(0, 8).map((j, k) => (
             <div key={j.uid} className="relative party-verre rounded-3xl px-6 py-3 flex items-center gap-5 overflow-hidden party-entre" style={{ animationDelay: `${0.2 + k * 0.09}s` }}>

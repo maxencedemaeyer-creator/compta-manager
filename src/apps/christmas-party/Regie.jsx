@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Flag, LogOut, MonitorPlay, Pause, Play, Plus, RefreshCw, Shuffle, Trash2, Tv, UserX, Users,
+  ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Flag, LogOut, MonitorPlay, Music, Pause, Play, VolumeX, Plus, RefreshCw, Shuffle, Trash2, Tv, UserX, Users,
 } from 'lucide-react'
 import Ecran, { Logo } from './Ecran.jsx'
 import QR from './QR.jsx'
 import { Avatar, boutonsDe } from './Formes.jsx'
 import {
-  creerPartie, definirActuelle, useActuelle, listerParties, retirerJoueur, supprimerPartie, useBanque, useConnexion, useJoueurs, usePartie, useReponses,
+  creerPartie, definirActuelle, majPartie, useActuelle, listerParties, retirerJoueur, supprimerPartie, useBanque, useConnexion, useJoueurs, usePartie, useReponses,
 } from './acces.js'
 import { useChrono } from './chrono.js'
 import { useRegie } from './regie.js'
@@ -134,7 +134,7 @@ export function Pilotage({ base }) {
   const joueurs = useJoueurs(code, pret)
   const reponses = useReponses(code, p?.i, p?.t, pret)
   const { banque } = useBanque(pret)
-  const chrono = useChrono(p?.phase === 'question' ? p.chrono : null)
+  const chrono = useChrono(p?.chrono)
   const r = useRegie({ code, p, joueurs, banque, reponses, reste: chrono.reste })
   const naviguer = useNavigate()
 
@@ -147,6 +147,7 @@ export function Pilotage({ base }) {
       if (e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); r.suivant() }
       if (e.key === 'ArrowLeft') { e.preventDefault(); r.precedent() }
       if (e.key.toLowerCase() === 'p') r.basculerPause()
+      if (e.key.toLowerCase() === 'a') r.basculerAuto()
     }
     window.addEventListener('keydown', touche)
     return () => window.removeEventListener('keydown', touche)
@@ -179,6 +180,13 @@ export function Pilotage({ base }) {
               {libelle} <ChevronRight size={20} />
             </button>
           )}
+          <button onClick={r.basculerAuto} className={`party-bouton rounded-2xl h-14 px-4 flex items-center gap-2 font-semibold ${r.auto ? 'bg-emerald-500 text-white' : 'party-verre text-slate-600'}`} title="Mode automatique (A)">
+            <span className={`w-9 h-5 rounded-full relative transition ${r.auto ? 'bg-white/40' : 'bg-slate-300'}`}><span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${r.auto ? 'left-[18px]' : 'left-0.5'}`} /></span>
+            Auto
+          </button>
+          <button onClick={() => majPartie(code, { musique: p.musique === false })} className="party-bouton party-verre rounded-2xl h-14 w-14 flex items-center justify-center" title="Musique de fond sur la télé">
+            {p.musique === false ? <VolumeX size={20} className="text-slate-400" /> : <Music size={20} />}
+          </button>
           {phase === 'intro' && (
             <button onClick={r.remplacer} className="party-bouton party-verre rounded-2xl h-14 px-5 flex items-center gap-2 font-semibold" title="Tirer une autre question de la même catégorie"><Shuffle size={18} /> Changer ce défi</button>
           )}
@@ -189,7 +197,11 @@ export function Pilotage({ base }) {
           )}
           <button onClick={() => naviguer(base)} className="party-bouton party-verre rounded-2xl h-14 px-5 flex items-center gap-2 font-semibold text-slate-600" title="La partie reste enregistrée"><LogOut size={18} /> Quitter</button>
         </div>
-        <p className="text-xs text-slate-400 mt-3">Raccourcis : <b>espace</b> ou <b>→</b> suivant · <b>←</b> retour · <b>P</b> pause. « Quitter » garde tout : « Reprendre » revient exactement ici.</p>
+        <p className="text-xs text-slate-400 mt-3">
+          {p.chrono?.attente && chrono.enCours && !p.pause && <b className="text-emerald-600 mr-2 party-chiffres">Suite automatique dans {Math.ceil(chrono.reste / 1000)} s ·</b>}
+          {p.pause && <b className="text-amber-600 mr-2">En pause : Play ou Suivant pour repartir ·</b>}
+          Raccourcis : <b>espace</b> ou <b>→</b> suivant · <b>←</b> retour · <b>P</b> pause · <b>A</b> auto. « Quitter » garde tout : « Reprendre » revient exactement ici.
+        </p>
 
         {defi && phase !== 'lobby' && <FicheDefi defi={defi} phase={phase} reponses={reponses} joueurs={joueurs} resultat={p.resultats?.[p.i]} nbRep={r.nbRep} />}
       </div>
@@ -293,7 +305,7 @@ export function AideEcran({ base }) {
             <li>Sur la télé, ouvre l’appli <b>Internet</b>.</li>
             <li>Tape l’adresse : <b className="break-all">{tv.replace(/^https?:\/\//, '')}</b> (pas de code à entrer).</li>
             <li>Ajoute-la en favori pour la retrouver en un clic.</li>
-            <li>Clique sur « Activer le son » puis passe en plein écran.</li>
+            <li>Clique une fois n’importe où sur l’écran : le son et le plein écran s’activent.</li>
           </ol>
           <p className="text-sm text-slate-500 mt-4">L’écran suit tout seul la partie ouverte dans ton centre de contrôle.</p>
         </div>
@@ -335,12 +347,12 @@ export function EcranProjection({ code: codeFixe }) {
   }, [])
 
   return (
-    <div className="fixed inset-0 bg-[#f8f6f3]" style={{ cursor: son ? 'none' : 'auto' }}>
-      <Ecran p={p || null} joueurs={joueurs} reponses={reponses} lienJoueur={code ? lienJoueur(code) : ''} />
+    <div className="fixed inset-0 bg-[#f8f6f3]" style={{ cursor: son ? 'none' : 'pointer' }} onPointerDown={() => { if (!son) activer() }}>
+      <Ecran p={p || null} joueurs={joueurs} reponses={reponses} lienJoueur={code ? lienJoueur(code) : ''} son={son} />
       {!son && (
-        <button onClick={activer} className="absolute bottom-8 right-8 z-50 party-bouton rounded-2xl bg-slate-900 px-6 py-4 font-bold shadow-2xl" style={{ color: '#fff', fontFamily: 'Space Grotesk, system-ui' }}>
-          🔊 Activer le son et le plein écran
-        </button>
+        <span className="absolute top-3 right-3 z-50 rounded-full bg-slate-900/70 text-white text-xs px-2.5 py-1 pointer-events-none" style={{ fontFamily: 'system-ui' }}>
+          🔇 clic = son
+        </span>
       )}
     </div>
   )

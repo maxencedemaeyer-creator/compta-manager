@@ -197,7 +197,7 @@ function Formulaire({ initiale, onAnnuler, onValider }) {
             <input value={x.unite || ''} onChange={(e) => maj({ unite: e.target.value })} className={`${champ} max-w-[160px]`} placeholder="Unité (km, ans…)" />
           </div>
         )}
-        {x.type === 'qui' && <p className="text-sm text-slate-500 mt-3">Les joueurs votent pour quelqu’un de la partie. Ceux qui votent comme la majorité gagnent 500 points, et l’élu est annoncé sur la télé.</p>}
+        {x.type === 'qui' && <p className="text-sm text-slate-500 mt-3">Toujours 10 secondes, puis le résultat. Les joueurs votent pour quelqu’un de la partie. Ceux qui votent comme la majorité gagnent 500 points, et l’élu est annoncé sur la télé.</p>}
 
         <div className="grid sm:grid-cols-[140px_1fr] gap-3 mt-5">
           <div>
@@ -213,10 +213,13 @@ function Formulaire({ initiale, onAnnuler, onValider }) {
           </div>
         </div>
 
+        <p className="text-sm font-semibold text-slate-500 mt-5 mb-2">💡 Le saviez-vous ? <span className="font-normal">(facultatif : une anecdote affichée avec la réponse)</span></p>
+        <textarea value={x.info || ''} onChange={(e) => maj({ info: e.target.value })} rows={2} className={champ} placeholder="Une info marrante sur la réponse…" />
+
         <div className="flex items-center gap-3 mt-8">
           {!ok && <span className="text-sm text-rose-600">Il manque le texte ou la bonne réponse.</span>}
           <button onClick={onAnnuler} className="ml-auto rounded-2xl px-5 py-3 font-semibold text-slate-600 hover:bg-white">Annuler</button>
-          <button disabled={!ok} onClick={() => onValider({ ...x, texte: x.texte.trim(), source: x.source?.url ? x.source : null })} className="party-bouton rounded-2xl bg-slate-900 text-white px-6 py-3 font-bold disabled:opacity-30">Enregistrer</button>
+          <button disabled={!ok} onClick={() => onValider({ ...x, texte: x.texte.trim(), info: (x.info || '').trim() || null, source: x.source?.url ? x.source : null })} className="party-bouton rounded-2xl bg-slate-900 text-white px-6 py-3 font-bold disabled:opacity-30">Enregistrer</button>
         </div>
       </div>
     </div>

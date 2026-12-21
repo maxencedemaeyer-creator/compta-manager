@@ -1,7 +1,7 @@
 // =============================================================
 //  CHRISTMAS PARTY : règles du jeu (sans Firebase, testées).
 //   • calculer(defi, reponses) → { gains: { uid: points }, detail }
-//   • construireManche(banque, utilises, manche) → 10 défis selon la TRAME
+//   • construireManche(banque, utilises, manche, alea, historique) → 10 défis selon la TRAME, tirés au hasard
 //   • totaux(resultats), trophees(defis, resultats, manche, joueurs)
 // =============================================================
 import { MINI_JEUX, TRAME, estJouable, figer } from './questions.js'
@@ -101,27 +101,56 @@ export function miniJeu(numero, manche) {
 }
 
 // Tire les 10 défis d'une manche (sans reprendre une question déjà jouée tant qu'il en reste)
-export function construireManche(banque, utilises = [], manche = 1, alea = Math.random) {
-  const deja = new Set(utilises)
-  const jouables = banque.filter((x) => x.actif !== false && estJouable(x))
-  const tirer = (cat) => {
-    const pool = jouables.filter((x) => x.cat === cat && !deja.has(x.id))
-    if (!pool.length) return null
-    // Garde l'ordre de la banque pour les questions perso (on les écrit dans l'ordre voulu), hasard sinon
-    return cat === 'perso' ? pool[0] : pool[Math.floor(alea() * pool.length)]
+// Mots significatifs d'un texte (pour éviter deux questions trop proches dans la même manche)
+function mots(t) {
+  return new Set(String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4))
+}
+function proches(a, b) {
+  const c = [...a].filter((w) => b.has(w)).length
+  return c / (a.size + b.size - c || 1) >= 0.34
+}
+
+// Tirage d'une question au hasard, avec des préférences relâchées dans l'ordre si besoin :
+//   1. jamais jouée dans cette partie (sinon on recommence la catégorie)
+//   2. thème différent des autres questions de la manche (ex. pas deux fois les JO)
+//   3. pas jouée lors des parties précédentes (historique)
+//   4. texte pas trop proche d'une autre question de la manche (ex. deux « capitale de… »)
+export function choisirQuestion(jouables, cat, { deja = new Set(), historique = new Set(), themes = new Set(), textes = [] } = {}, alea = Math.random) {
+  const base = jouables.filter((x) => x.cat === cat)
+  if (!base.length) return null
+  const neuves = base.filter((x) => !deja.has(x.id))
+  const criteres = [
+    (x) => !x.theme || !themes.has(x.theme),
+    (x) => !historique.has(x.id),
+    (x) => { const m = mots(x.texte); return !textes.some((t) => proches(m, t)) },
+  ]
+  for (const pool0 of [neuves, base]) {
+    for (let n = criteres.length; n >= 0; n--) {
+      const pool = pool0.filter((x) => criteres.slice(0, n).every((f) => f(x)))
+      if (pool.length) return pool[Math.floor(alea() * pool.length)]
+    }
   }
+  return null
+}
+
+export function construireManche(banque, utilises = [], manche = 1, alea = Math.random, historique = []) {
+  const deja = new Set(utilises)
+  const hist = new Set(historique)
+  const themes = new Set()
+  const textes = []
+  const jouables = banque.filter((x) => x.actif !== false && estJouable(x))
   let nbJeux = (manche - 1) * 2
   const defis = TRAME.map((cat, k) => {
+    // Les mini-jeux gardent toujours le même ordre (course de traîneaux d'abord…)
     if (cat === 'jeu') return { ...miniJeu(nbJeux++, manche), manche, numero: k + 1 }
-    let x = tirer(cat)
-    for (const autre of REPLIS[cat]) if (!x) x = tirer(autre)
-    if (!x) {
-      // Tout a été joué : on recommence la catégorie
-      const pool = jouables.filter((y) => y.cat === cat)
-      x = pool.length ? pool[Math.floor(alea() * pool.length)] : null
-    }
+    const ctx = { deja, historique: hist, themes, textes }
+    let x = jouables.some((y) => y.cat === cat && !deja.has(y.id)) ? choisirQuestion(jouables, cat, ctx, alea) : null
+    for (const autre of REPLIS[cat]) if (!x && jouables.some((y) => y.cat === autre && !deja.has(y.id))) x = choisirQuestion(jouables, autre, ctx, alea)
+    if (!x) x = choisirQuestion(jouables, cat, ctx, alea) // tout a été joué : on recommence la catégorie
     if (!x) return { ...miniJeu(nbJeux++, manche), manche, numero: k + 1 }
     deja.add(x.id)
+    if (x.theme) themes.add(x.theme)
+    textes.push(mots(x.texte))
     return { ...figer(x), manche, numero: k + 1 }
   })
   return { defis, utilises: [...deja] }

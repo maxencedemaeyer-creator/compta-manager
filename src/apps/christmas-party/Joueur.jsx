@@ -7,7 +7,7 @@ import { useChrono } from './chrono.js'
 import { AVATARS, COULEURS, classer, nombreDepuis, totaux } from './jeu.js'
 import { CATEGORIES, LONGUEUR_COURSE } from './questions.js'
 import { CHUTE_MS, VITESSE, attrape, delaiReflexe, objets } from './minijeux.js'
-import { CHEMIN_PUBLIC, CLE_LOCALE_JOUEUR, DECOMPTE_MS } from './reglages.js'
+import { CHEMIN_PUBLIC, CLE_LOCALE_JOUEUR, DECOMPTE_MS, SUSPENSE_MS } from './reglages.js'
 
 // =============================================================
 //  CHRISTMAS PARTY : le téléphone des joueurs = une manette.
@@ -283,6 +283,12 @@ function Estimation({ barre, unite, envoyer }) {
 
 // ---------- Résultat perso ----------
 function ResultatJoueur({ p, defi, moi, rang, total }) {
+  const [montre, setMontre] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setMontre(true), SUSPENSE_MS)
+    return () => clearTimeout(id)
+  }, [])
+  if (!montre) return <Message emoji="🥁" titre="Regarde la télé…" />
   const res = p.resultats?.[p.i]
   const g = res?.gains?.[moi.uid]
   const aJoue = res?.rep?.[moi.uid] || g !== undefined

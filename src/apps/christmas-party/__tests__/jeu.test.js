@@ -62,6 +62,38 @@ describe('Christmas Party : manches', () => {
     expect(defis).toHaveLength(10)
   })
 
+  it('mini-jeux toujours dans le même ordre (course en premier)', () => {
+    const banque = lireBanque(null)
+    const types = [1, 2, 3].flatMap((m) => construireManche(banque, [], m).defis.filter((d) => d.cat === 'jeu').map((d) => d.type))
+    expect(types.slice(0, 4)).toEqual(['course', 'attrape', 'tape', 'reflexe'])
+    expect(types[4]).toBe('course')
+  })
+
+  it('tirage au hasard, jamais deux fois le même thème d’actu dans une manche', () => {
+    const banque = lireBanque(null)
+    const premieres = new Set()
+    for (let k = 0; k < 40; k++) {
+      const { defis } = construireManche(banque, [], 1)
+      premieres.add(defis[2].id)
+      const themes = defis.map((d) => d.theme).filter(Boolean)
+      expect(new Set(themes).size).toBe(themes.length)
+    }
+    expect(premieres.size).toBeGreaterThan(10) // les questions perso ne sortent plus dans l'ordre
+  })
+
+  it('historique : on préfère les questions jamais jouées', () => {
+    const banque = lireBanque(null)
+    const historique = banque.filter((x) => x.cat === 'culture').slice(5).map((x) => x.id)
+    const { defis } = construireManche(banque, [], 1, Math.random, historique)
+    expect(historique.includes(defis[0].id) || historique.includes(defis[1].id)).toBe(false)
+  })
+
+  it('la banque est grande', () => {
+    const banque = lireBanque(null)
+    expect(banque.filter((x) => x.cat === 'culture').length).toBeGreaterThan(180)
+    expect(banque.filter((x) => x.cat === 'perso').length).toBeGreaterThan(70)
+  })
+
   it('trophées', () => {
     const joueurs = [{ uid: 'a', nom: 'A' }, { uid: 'b', nom: 'B' }, { uid: 'c', nom: 'C' }]
     const defis = [{ type: 'qcm', manche: 1 }, { type: 'qui', manche: 1, texte: 'Qui ?' }]
