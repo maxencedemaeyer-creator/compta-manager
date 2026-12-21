@@ -67,7 +67,7 @@ export function useRegie({ code, p, joueurs, banque, reponses, reste }) {
     if (!defi || p.phase !== 'question') return
     const toutes = await lireReponses(code, i, p.t)
     const actifs = new Set(joueurs.map((j) => j.uid))
-    const liste = toutes.filter((r) => actifs.has(r.uid))
+    const liste = toutes.filter((r) => actifs.has(r.uid) && (!r.q || r.q === defi.id))
     const { gains, detail } = calculer(defi, liste)
     const rep = Object.fromEntries(liste.map((r) => [r.uid, { ms: r.ms ?? null, choix: r.choix ?? null, nombre: r.nombre ?? null, valeur: r.valeur ?? null }]))
     return ecrire({ phase: 'revelation', pause: false, chrono: attente('revelation', defi), [`resultats.${i}`]: { gains, detail, rep } })
@@ -174,7 +174,7 @@ export function useRegie({ code, p, joueurs, banque, reponses, reste }) {
 
   // Question : fin du chrono, ou tout le monde a répondu (sauf « Qui de nous » : on attend les 10 s) → réponse
   const fini = p?.phase === 'question' && !p.pause && reste <= 0
-  const nbRep = new Set(reponses.filter((r) => (defi?.type === 'course' ? Number.isFinite(r.finiMs) : defi?.type === 'attrape' || defi?.type === 'tape' ? r.termine : true)).map((r) => r.uid)).size
+  const nbRep = new Set(reponses.filter((r) => (!r.q || r.q === defi?.id) && (defi?.type === 'course' ? Number.isFinite(r.finiMs) : defi?.type === 'attrape' || defi?.type === 'tape' ? r.termine : true)).map((r) => r.uid)).size
   const tousOnt = p?.phase === 'question' && !p.pause && defi?.type !== 'qui' && joueurs.length > 0 && nbRep >= joueurs.length
   useEffect(() => {
     if (!fini && !tousOnt) return

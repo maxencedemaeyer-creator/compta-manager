@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { Maximize2 } from 'lucide-react'
 import Decor, { Confettis } from './Decor.jsx'
 import { Avatar, Forme, boutonsDe } from './Formes.jsx'
-import { majJoueur, rejoindre, repondre, useConnexion, useJoueurs, usePartie, useReponses } from './acces.js'
+import { lirePartieServeur, majJoueur, rejoindre, repondre, useConnexion, useJoueurs, usePartie, useReponses } from './acces.js'
+import { dureeChrono } from './regie.js'
 import { useChrono } from './chrono.js'
 import { AVATARS, COULEURS, classer, nombreDepuis, totaux } from './jeu.js'
 import { CATEGORIES, LONGUEUR_COURSE } from './questions.js'
@@ -73,7 +75,110 @@ function Partie({ code, uid }) {
   if (p === undefined) return <Cadre><Message titre="Recherche de la partie…" /></Cadre>
   if (p === null) return <Cadre><Message emoji="🤔" titre={`Pas de partie « ${code} »`} texte="Vérifie le code affiché sur la télé." /></Cadre>
   if (!moi) return <Cadre><Rejoindre code={code} uid={uid} joueurs={joueurs} /></Cadre>
-  return <EnJeu p={p} code={code} moi={moi} joueurs={joueurs} />
+  return <EnJeuSynchro p={p} code={code} moi={moi} joueurs={joueurs} />
+}
+
+// =============================================================
+//  Synchronisation du téléphone.
+//  • En mode automatique, le téléphone n'attend pas le signal de la régie : à la fin du
+//    décompte d'annonce, il affiche lui-même les boutons (même numéro de tentative que celui
+//    que la régie va écrire), puis garde son chrono quand le vrai signal arrive.
+//  • S'il reste bloqué (veille, réseau lent), il relit la partie directement sur le serveur.
+//  • L'écran est maintenu allumé pendant la partie.
+// =============================================================
+function EnJeuSynchro({ p: recu, code, moi, joueurs }) {
+  const [serveur, setServeur] = useState(null)
+  const p = serveur && (serveur.majLe || 0) > (recu.majLe || 0) ? serveur : recu
+  const intro = useChrono(p.phase === 'intro' ? p.chrono : null, 100)
+  const ancre = useRef(null)
+  const defi = p.defis?.[p.i]
+  const tSuivant = (p.tentatives?.[p.i] || 0) + 1
+  const anticipe = p.phase === 'intro' && !!defi && p.auto !== false && !p.pause && !!p.chrono?.attente && !!p.chrono?.enCours && intro.fini
+  if (anticipe && !(ancre.current?.i === p.i && ancre.current?.t === tSuivant && ancre.current?.v === p.chrono.v)) {
+    const d = dureeChrono(defi)
+    ancre.current = { i: p.i, t: tSuivant, v: p.chrono.v, vReel: null, depuis: Date.now(), chrono: { v: `local-${p.i}-${tSuivant}-${p.chrono.v}`, enCours: true, resteMs: d, dureeMs: d } }
+  }
+  const a = ancre.current
+  let vue = p
+  if (anticipe && a) vue = { ...p, phase: 'question', t: tSuivant, chrono: a.chrono }
+  else if (p.phase === 'question' && a && a.i === p.i && a.t === p.t && !p.pause) {
+    if (a.vReel === null) a.vReel = p.chrono?.v
+    if (p.chrono?.v === a.vReel) vue = { ...p, chrono: a.chrono } // même départ que l'affichage anticipé
+  }
+
+  const anticipeRef = useRef(false)
+  anticipeRef.current = anticipe
+
+  // Relecture sur le serveur : au retour de veille, et toutes les 3 s si on attend le signal depuis trop longtemps
+  useEffect(() => {
+    let fini = false
+    const relire = () => lirePartieServeur(code).then((d) => { if (!fini && d) setServeur(d) }).catch(() => {})
+    const visible = () => { if (document.visibilityState === 'visible') relire() }
+    document.addEventListener('visibilitychange', visible)
+    window.addEventListener('online', relire)
+    const id = setInterval(() => {
+      if (anticipeRef.current && Date.now() - (ancre.current?.depuis || 0) > 2500) relire()
+    }, 3000)
+    return () => { fini = true; clearInterval(id); document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', relire) }
+  }, [code])
+
+  useEcranAllume()
+  return <EnJeu p={vue} code={code} moi={moi} joueurs={joueurs} />
+}
+
+// Plein écran : vrai plein écran sur Android ; sur iPhone (Safari ne le permet pas pour une page),
+// le bouton explique comment masquer la barre d'outils. Caché si déjà en plein écran ou ouvert depuis l'écran d'accueil.
+const enPleinEcran = () => !!(document.fullscreenElement || document.webkitFullscreenElement)
+function BoutonPleinEcran({ grand = false }) {
+  const el = document.documentElement
+  const possible = !!(el.requestFullscreen || el.webkitRequestFullscreen)
+  const [plein, setPlein] = useState(enPleinEcran)
+  const [aide, setAide] = useState(false)
+  useEffect(() => {
+    const maj = () => setPlein(enPleinEcran())
+    document.addEventListener('fullscreenchange', maj)
+    document.addEventListener('webkitfullscreenchange', maj)
+    return () => { document.removeEventListener('fullscreenchange', maj); document.removeEventListener('webkitfullscreenchange', maj) }
+  }, [])
+  const autonome = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone
+  if (plein || autonome) return null
+  function activer(e) {
+    e.stopPropagation()
+    if (!possible) { setAide((x) => !x); return }
+    const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen()
+    Promise.resolve(r).catch(() => setAide(true))
+  }
+  return (
+    <span className="relative inline-flex">
+      <button onClick={activer} className={`party-bouton inline-flex items-center gap-2 rounded-full bg-white/80 shadow-sm text-slate-700 ${grand ? 'px-5 py-3 text-base font-bold' : 'p-2'}`} aria-label="Plein écran">
+        <Maximize2 size={grand ? 20 : 16} />{grand && 'Plein écran'}
+      </button>
+      {aide && (
+        <span className={`absolute z-50 ${grand ? 'top-full mt-3 left-1/2 -translate-x-1/2' : 'top-full mt-2 right-0'} w-64 rounded-2xl bg-slate-900 text-white text-sm leading-snug p-3 shadow-xl text-left`}>
+          Sur iPhone : touche <b>« aA »</b> (ou ☰) à gauche de l’adresse, puis <b>« Masquer la barre d’outils »</b>.
+        </span>
+      )}
+    </span>
+  )
+}
+
+function useEcranAllume() {
+  useEffect(() => {
+    let verrou = null
+    let fini = false
+    const demander = () => {
+      if (document.visibilityState !== 'visible' || verrou) return
+      navigator.wakeLock?.request?.('screen').then((v) => {
+        if (fini) { v.release(); return }
+        verrou = v
+        v.addEventListener?.('release', () => { verrou = null })
+      }).catch(() => {})
+    }
+    demander()
+    document.addEventListener('visibilitychange', demander)
+    document.addEventListener('pointerdown', demander) // certains navigateurs exigent un geste
+    return () => { fini = true; verrou?.release?.(); document.removeEventListener('visibilitychange', demander); document.removeEventListener('pointerdown', demander) }
+  }, [])
 }
 
 function Rejoindre({ code, uid, joueurs }) {
@@ -127,7 +232,8 @@ function EnJeu({ p, code, moi, joueurs }) {
     <div className="absolute top-0 left-0 right-0 z-20 flex items-center gap-3 px-4 pt-3">
       <Avatar joueur={moi} taille={40} />
       <span className="font-bold truncate">{moi.nom}</span>
-      <span className="ml-auto party-titre font-black party-chiffres text-lg">{scores[moi.uid] || 0}<span className="text-xs text-slate-400 ml-1">pts</span></span>
+      <span className="ml-auto"><BoutonPleinEcran /></span>
+      <span className="party-titre font-black party-chiffres text-lg">{scores[moi.uid] || 0}<span className="text-xs text-slate-400 ml-1">pts</span></span>
     </div>
   )
 
@@ -184,6 +290,7 @@ function IntroJoueur({ defi }) {
       <p className="party-titre text-3xl font-black mt-2">{jeu ? defi.titre : 'Prépare-toi…'}</p>
       {jeu && <p className="text-slate-600 mt-4 leading-relaxed">{defi.regle}</p>}
       {jeu && (defi.type === 'course' || defi.type === 'attrape') && <p className="mt-8 text-5xl party-sautille">📱↔️</p>}
+      {jeu && <div className="mt-8"><BoutonPleinEcran grand /></div>}
       {!jeu && <p className="text-slate-500 mt-3">La question arrive sur la télé</p>}
     </div>
   )
@@ -199,7 +306,7 @@ function QuestionJoueur({ p, code, defi, moi, joueurs, chrono }) {
   async function envoyer(donnees) {
     if (deja || !ouvert) return
     vibrer(25)
-    const r = { ...donnees, ms: Math.round(chrono.ecoule) }
+    const r = { ...donnees, ms: Math.round(chrono.ecoule), q: defi.id ?? null }
     setEnvoye(r)
     try { await repondre(code, p.i, p.t, moi.uid, r) } catch { setEnvoye(null) }
   }
@@ -334,7 +441,7 @@ function useEnvoiRegulier(code, p, uid, pas = 200) {
       dernier.current = performance.now()
       const d = enAttente.current
       enAttente.current = null
-      repondre(code, p.i, p.t, uid, d).catch(() => {})
+      repondre(code, p.i, p.t, uid, { ...d, q: p.defis?.[p.i]?.id ?? null }).catch(() => {})
     }
     clearTimeout(minuterie.current)
     if (forcer || maintenant - dernier.current >= pas) partir()

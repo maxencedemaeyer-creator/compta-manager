@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
+  arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore'
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth'
 import { auth, db } from '../../firebase/config.js'
@@ -73,6 +73,12 @@ export function noterHistorique(ids) {
 // ---------- Parties ----------
 export function usePartie(code, pret) {
   return useDoc(code ? partie(code) : null, pret && !!code)
+}
+
+// Relecture directe sur le serveur (téléphone resté en retard)
+export async function lirePartieServeur(code) {
+  const d = await getDocFromServer(partie(code))
+  return d.exists() ? d.data() : null
 }
 
 export function useActuelle(pret) {
