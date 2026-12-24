@@ -38,6 +38,13 @@ la fiabilité sur les données de l'école. Outil de repérage de tendances, **p
 Un questionnaire déjà enregistré en v1 garde ses questions : elles reçoivent automatiquement leur formulation scientifique
 (par identifiant), et l'éditeur propose de charger la v2.
 
+## Le voyage de l'élève (`parcours.js`, `Voyage.jsx`, `voyage.css`)
+Habillage ludique pour que le questionnaire paraisse moins long : les questions affichées sont découpées automatiquement en étapes
+(≈ 7 questions, 6 étapes pour la forme courte), de la plage aux étoiles. L'élève choisit un compagnon, gagne un souvenir à chaque étape
+et peut jouer à un mini-jeu d'environ 10 s (facultatif). Réglages dans `reglages.js` (`QUESTIONS_PAR_ETAPE`, `MAX_ETAPES`, `MINI_JEUX`).
+Pour ne pas biaiser les réponses : textes et ordre des questions inchangés, récompenses identiques quelles que soient les réponses,
+lieux sans lien avec le thème des questions, pauses neutres (ni respiration, ni message sur le stress). Rien du voyage n'est enregistré.
+
 ## Analyses (`analyse.js`, sans dépendance, testées)
 - indices par élève, **profils** (stress × préparation, seuils dans `reglages.js`) + indicateur « pression forte » ;
 - **fiabilité** : α de Cronbach par indice (repères de Taber, 2018) ;

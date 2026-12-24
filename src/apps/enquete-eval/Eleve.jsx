@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Volume2 } from 'lucide-react'
 import { ECHELLES } from './questionnaire.js'
 import { envoyerReponse, lireConfigUneFois, useConfig, useConnexion } from './acces.js'
+import { decouper, estFinEtape, etapeDe } from './parcours.js'
+import { Arrivee, Chemin, ChoixCompagnon, Decor, Pause } from './Voyage.jsx'
 
 // =============================================================
-//  Parcours de l'élève : accueil → qui es-tu ? → 1 question par écran → merci.
+//  Parcours de l'élève : accueil → qui es-tu ? → compagnon → 1 question par écran → merci.
+//  Les questions sont découpées en étapes de voyage avec une courte pause entre deux (parcours.js, Voyage.jsx).
 //  Gros boutons, mots simples, échelles visuelles. Chaque question peut être passée.
 // =============================================================
 
@@ -113,10 +116,14 @@ export default function Eleve({ retour, base }) {
   const { config, charge } = useConfig(pret)
   const questions = useMemo(() => config.questions.filter((q) => q.actif !== false), [config.questions])
 
-  const [etape, setEtape] = useState('accueil') // accueil | identite | quiz | envoi | merci
+  const [etape, setEtape] = useState('accueil') // accueil | identite | compagnon | quiz | envoi | merci
   const [identite, setIdentite] = useState({ prenom: '', nom: '', classe: '', autre: '' })
   const [reponses, setReponses] = useState({})
   const [i, setI] = useState(0)
+  const etapes = useMemo(() => decouper(questions.length), [questions.length])
+  const [compagnon, setCompagnon] = useState('')
+  const [pause, setPause] = useState(null) // numéro de l'étape qui vient de finir, ou null
+  const [finies, setFinies] = useState([]) // étapes dont la pause a déjà été vue (retour en arrière)
   const [problemeEnvoi, setProblemeEnvoi] = useState('')
   const delai = useRef(null)
   useEffect(() => () => { clearTimeout(delai.current); window.speechSynthesis?.cancel() }, [])
@@ -128,21 +135,28 @@ export default function Eleve({ retour, base }) {
   const v = q ? reponses[q.id] : undefined
   const repondu = q && (q.type === 'texte' ? true : q.type === 'multi' ? Array.isArray(v) && v.length > 0 : v !== undefined && v !== null && v !== '')
 
+  const numero = etapeDe(etapes, i)
+  const lieu = etapes[pause ?? numero]
+
+  // Question suivante, avec une pause si l'étape se termine (une seule fois par étape)
+  const avancer = () => {
+    window.speechSynthesis?.cancel()
+    if (estFinEtape(etapes, i) && !finies.includes(numero)) {
+      setFinies([...finies, numero])
+      setPause(numero)
+    }
+    setI(i + 1)
+  }
   const suivant = () => {
     clearTimeout(delai.current)
-    window.speechSynthesis?.cancel()
     if (i + 1 >= questions.length) envoyer()
-    else setI(i + 1)
+    else avancer()
   }
   const choisir = (val, auto = false) => {
     setReponses((r) => ({ ...r, [q.id]: val }))
     if (auto && i + 1 < questions.length) {
       clearTimeout(delai.current)
-      delai.current = setTimeout(() => {
-        window.speechSynthesis?.cancel()
-        if (i + 1 >= questions.length) envoyer({ ...reponses, [q.id]: val })
-        else setI((x) => x + 1)
-      }, 350)
+      delai.current = setTimeout(avancer, 350)
     }
   }
   const passer = () => {
@@ -173,20 +187,26 @@ export default function Eleve({ retour, base }) {
     setIdentite({ prenom: '', nom: '', classe: '', autre: '' })
     setReponses({})
     setI(0)
+    setCompagnon('')
+    setPause(null)
+    setFinies([])
     setEtape('accueil')
   }
 
   if (erreur) return <div className={`${FOND} flex items-center justify-center p-6 text-center`}>Connexion impossible : {erreur}</div>
   if (!pret || !charge) return <div className={`${FOND} flex items-center justify-center text-lg`}>Un instant…</div>
 
+  const enVoyage = etape === 'quiz' || etape === 'envoi'
   return (
-    <div className={`${FOND} font-['Lexend',system-ui,sans-serif]`}>
-      <div className="mx-auto flex min-h-[100dvh] max-w-5xl flex-col justify-center px-4 py-3">
+    <div className={`${FOND} font-['Lexend',system-ui,sans-serif]`} style={enVoyage && lieu ? { backgroundImage: `linear-gradient(${lieu.fond[0]}, ${lieu.fond[1]})` } : undefined}>
+      {enVoyage && lieu && <Decor lieu={lieu} />}
+      <div className="relative mx-auto flex min-h-[100dvh] max-w-5xl flex-col justify-center px-4 py-3">
         {etape === 'accueil' && (
           <div className="text-center">
             {retour && <Link to={retour} className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={16} />Retour</Link>}
-            <div className="text-7xl">📝</div>
-            <h1 className="mt-3 text-3xl font-extrabold text-sky-800">Parlons des évaluations</h1>
+            <div className="text-7xl">🎒</div>
+            <h1 className="mt-3 text-3xl font-extrabold text-sky-800">Le grand voyage</h1>
+            <p className="mt-1 text-lg text-slate-600">{etapes.length} étapes pour parler des évaluations</p>
             <div className="mx-auto mt-5 max-w-md space-y-3 rounded-3xl bg-white p-5 text-left text-lg shadow-sm">
               <p>👋 Ici, <b>ce n’est pas un test</b>. Il n’y a <b>pas de bonne ou de mauvaise réponse</b>, et il n’y a pas de note.</p>
               <p>On veut juste savoir comment tu te sens avant une évaluation, pour mieux t’aider.</p>
@@ -225,24 +245,21 @@ export default function Eleve({ retour, base }) {
               </div>
               <div className="flex justify-between pt-3">
                 <button type="button" className="rounded-2xl px-4 py-3 text-slate-500" onClick={() => setEtape('accueil')}><ArrowLeft className="mr-1 inline" size={18} />Retour</button>
-                <button type="button" className={BOUTON} disabled={!identiteOk || questions.length === 0} onClick={() => setEtape('quiz')}>Suivant <ArrowRight className="ml-1 inline" size={22} /></button>
+                <button type="button" className={BOUTON} disabled={!identiteOk || questions.length === 0} onClick={() => setEtape('compagnon')}>Suivant <ArrowRight className="ml-1 inline" size={22} /></button>
               </div>
             </div>
           </div>
         )}
 
-        {(etape === 'quiz' || etape === 'envoi') && q && (
-          <div>
-            {questions.length >= 20 && i === Math.floor(questions.length / 2) && (
-              <p className="mb-2 text-center text-base font-semibold text-emerald-700">💪 Bravo, tu es déjà à la moitié ! Continue à répondre comme c’est pour toi.</p>
-            )}
-            <div className="mb-3 flex items-center gap-3">
-              <div className="h-4 flex-1 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={i + 1}>
-                <div className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all" style={{ width: `${((i + 1) / questions.length) * 100}%` }} />
-              </div>
-              <span className="text-sm font-semibold tabular-nums text-slate-500">{i + 1} / {questions.length}</span>
-            </div>
+        {etape === 'compagnon' && <ChoixCompagnon onChoisir={(c) => { setCompagnon(c); setEtape('quiz') }} />}
 
+        {enVoyage && pause !== null && <Pause key={pause} etapes={etapes} finie={pause} compagnon={compagnon} onContinuer={() => setPause(null)} />}
+
+        {enVoyage && pause === null && q && (
+          <div>
+            <Chemin etapes={etapes} numero={numero} i={i} total={questions.length} compagnon={compagnon} />
+
+            <div key={q.id} className="ee-entree">
             <div className="flex items-start justify-center gap-3 px-1 py-3">
               <h2 className="text-center text-xl font-extrabold leading-snug sm:text-2xl lg:text-3xl">{q.texte}</h2>
               <button type="button" onClick={() => lire(q.texte)} aria-label="Écouter la question" className="mt-0.5 shrink-0 rounded-full bg-white p-2.5 text-sky-700 shadow"><Volume2 size={22} /></button>
@@ -257,6 +274,7 @@ export default function Eleve({ retour, base }) {
                 <textarea value={v || ''} onChange={(e) => choisir(e.target.value)} rows={4} maxLength={400} placeholder="Écris ici…"
                   className="mx-auto block w-full max-w-xl rounded-2xl border-4 border-transparent bg-white p-3 text-lg shadow-sm outline-none focus:border-sky-400" />
               )}
+            </div>
             </div>
 
             {problemeEnvoi && <p className="mt-4 rounded-xl bg-red-50 p-3 text-center text-red-700">L’envoi n’a pas marché ({problemeEnvoi}). Appuie encore sur « Envoyer ».</p>}
@@ -276,15 +294,15 @@ export default function Eleve({ retour, base }) {
 
         {etape === 'merci' && (
           <div className="text-center">
-            <div className="text-8xl">🌟</div>
+            <Arrivee etapes={etapes} compagnon={compagnon} />
             <h2 className="mt-3 text-3xl font-extrabold text-emerald-700">Merci {identite.prenom} !</h2>
-            <p className="mx-auto mt-4 max-w-md text-lg">Tes réponses sont bien envoyées. Tu as très bien fait.</p>
+            <p className="mx-auto mt-4 max-w-md text-lg">Tu es arrivé·e dans les étoiles, avec tous tes souvenirs. Tes réponses sont bien envoyées.</p>
             <p className="mx-auto mt-3 max-w-md rounded-2xl bg-white p-4 text-base shadow-sm">💬 Si tu te sens stressé·e ou mal à l’aise, tu peux en parler à ton enseignant·e quand tu veux. Ce n’est jamais bête d’en parler.</p>
             <button type="button" className={`${BOUTON} mt-8`} onClick={recommencer}>Un autre élève</button>
           </div>
         )}
 
-        {(etape === 'quiz' || etape === 'envoi') && !q && <p className="pt-10 text-center">Il n’y a pas de questions pour le moment.</p>}
+        {enVoyage && !q && <p className="pt-10 text-center">Il n’y a pas de questions pour le moment.</p>}
       </div>
     </div>
   )
