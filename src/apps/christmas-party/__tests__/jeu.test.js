@@ -65,7 +65,7 @@ describe('Christmas Party : manches', () => {
   it('mini-jeux toujours dans le même ordre (course en premier)', () => {
     const banque = lireBanque(null)
     const types = [1, 2, 3].flatMap((m) => construireManche(banque, [], m).defis.filter((d) => d.cat === 'jeu').map((d) => d.type))
-    expect(types.slice(0, 4)).toEqual(['course', 'attrape', 'tape', 'reflexe'])
+    expect(types.slice(0, 4)).toEqual(['course', 'stop', 'tape', 'reflexe'])
     expect(types[4]).toBe('course')
   })
 

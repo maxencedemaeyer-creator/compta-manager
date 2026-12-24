@@ -33,8 +33,8 @@ export const MINI_JEUX = [
     regle: 'Tourne ton téléphone. Tape GAUCHE puis DROITE, en alternant, le plus vite possible. Le premier à la ligne d’arrivée gagne !',
   },
   {
-    type: 'attrape', titre: 'Pluie de cadeaux', emoji: '🎁', duree: 30,
-    regle: 'Tourne ton téléphone. Garde le doigt à GAUCHE ou à DROITE pour déplacer ton traîneau. Attrape les cadeaux, évite le charbon !',
+    type: 'stop', titre: 'Stop à 10 secondes', emoji: '⏱️', duree: 16,
+    regle: 'Un chrono démarre… puis disparaît au bout de 3 secondes ! Tape STOP quand tu penses qu’il est pile à 10,00 s. Le plus proche gagne.',
   },
   {
     type: 'tape', titre: 'Tape-tape express', emoji: '👆', duree: 10,

@@ -7,6 +7,8 @@
 import { MINI_JEUX, TRAME, estJouable, figer } from './questions.js'
 
 export const POINTS_MAX = 1000
+export const CIBLE_STOP = 10000 // « Stop à 10 secondes »
+export const VISIBLE_STOP = 3000 // le chrono disparaît au bout de 3 s
 const RANGS = [1000, 700, 500, 350, 250]
 const PARTICIPATION = 100
 
@@ -71,6 +73,12 @@ export function calculer(defi, reponses = []) {
   if (type === 'tape' || type === 'attrape') {
     const valides = liste.filter((r) => Number.isFinite(Number(r.valeur)) && (type === 'attrape' || r.valeur > 0)).map((r) => ({ uid: r.uid, valeur: Number(r.valeur) }))
     return { gains, detail: { classement: parRang(valides, 'valeur', 'desc', gains) } }
+  }
+
+  if (type === 'stop') {
+    // Le plus proche de 10,00 s gagne (valeur = temps arrêté, en ms)
+    const valides = liste.filter((r) => Number(r.valeur) > 0).map((r) => ({ uid: r.uid, valeur: Number(r.valeur), ecart: Math.abs(Number(r.valeur) - CIBLE_STOP) }))
+    return { gains, detail: { classement: parRang(valides, 'ecart', 'asc', gains) } }
   }
 
   if (type === 'course') {
