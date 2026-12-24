@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LIEUX, decouper, estFinEtape, etapeDe, melanger } from '../parcours.js'
+import { LIEUX, decouper, estFinEtape, etapeDe } from '../parcours.js'
 
 describe('voyage', () => {
   it('chaque question est dans une seule étape, quel que soit le total', () => {
@@ -17,8 +17,5 @@ describe('voyage', () => {
     expect(e.map((x) => x.taille)).toEqual([8, 7, 7, 7, 7, 7])
     expect([0, 7, 8, 42].map((i) => etapeDe(e, i))).toEqual([0, 0, 1, 5])
     expect([6, 7, 8, 42].map((i) => estFinEtape(e, i))).toEqual([false, true, false, true])
-  })
-  it('mélanger garde les mêmes éléments', () => {
-    expect(melanger([1, 2, 3, 4]).sort()).toEqual([1, 2, 3, 4])
   })
 })

@@ -27,7 +27,6 @@ export const SEUILS = {
 export const MIN_POUR_CORRELATION = 10
 
 // Le « voyage » de l'élève (voir parcours.js) : les questions sont découpées en étapes,
-// avec une courte pause (souvenir + mini-jeu facultatif) entre deux étapes.
+// avec un souvenir gagné entre deux étapes.
 export const QUESTIONS_PAR_ETAPE = 7
 export const MAX_ETAPES = 8
-export const MINI_JEUX = true // false = pauses sans mini-jeu

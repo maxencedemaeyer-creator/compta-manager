@@ -47,12 +47,3 @@ export function etapeDe(etapes, i) {
 }
 
 export const estFinEtape = (etapes, i) => etapes.some((e) => e.debut + e.taille - 1 === i)
-
-export function melanger(liste, hasard = Math.random) {
-  const l = [...liste]
-  for (let i = l.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(hasard() * (i + 1))
-    ;[l[i], l[j]] = [l[j], l[i]]
-  }
-  return l
-}
