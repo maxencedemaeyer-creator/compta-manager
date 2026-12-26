@@ -11,13 +11,13 @@ export const FUSEAU = 'Europe/Brussels'
 export const RUBRIQUES = [
   { id: 'belgique', nom: 'Belgique', max: 8, consigne: 'actualité belge : politique, société, économie, faits marquants' },
   { id: 'monde', nom: 'Monde', max: 6, consigne: 'actualité internationale' },
-  { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 8, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
+  { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 10, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
   { id: 'sport', nom: 'Sport', max: 8, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
 ]
 
 // Athlètes suivis : une recherche Google Actualités par groupe, et priorité dans le tri de l'IA.
 export const ATHLETES = [
-  'Kilian Jornet', 'Jim Walmsley', 'Mathieu Blanchard', 'Courtney Dauwalter', 'Katie Schide',
+  'Kilian Jornet', 'Jim Walmsley', 'Mathieu Blanchard', 'Ben Dhiman', 'Courtney Dauwalter', 'Katie Schide',
   "François D'Haene", 'Vincent Bouillard', 'Ludovic Pommeret', 'Rémi Bonnet', 'Ruth Croft', 'Tom Evans',
 ]
 
@@ -39,8 +39,12 @@ export const SOURCES = [
   { id: 'google-lesoir', nom: 'Le Soir', rubrique: 'belgique', google: true, url: rechercheGoogle('site:lesoir.be') },
   { id: 'google-lequipe', nom: "L'Équipe", rubrique: 'sport', google: true, url: rechercheGoogle('site:lequipe.fr') },
   { id: 'google-utrail', nom: 'u-Trail', rubrique: 'trail', google: true, url: rechercheGoogle('site:u-trail.com') },
-  { id: 'google-athletes-1', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle(noms(ATHLETES.slice(0, 6))) },
-  { id: 'google-athletes-2', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle(noms(ATHLETES.slice(6))) },
+  // Infos de niche : une recherche par groupe de 5 athlètes, dans la presse francophone et anglophone
+  ...['fr', 'en'].flatMap((langue) =>
+    Array.from({ length: Math.ceil(ATHLETES.length / 5) }, (_, i) => (
+      { id: `google-athletes-${langue}-${i + 1}`, nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle(noms(ATHLETES.slice(i * 5, i * 5 + 5)), langue) }
+    ))
+  ),
   { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('"ultra-trail" OR "trail running" OR UTMB OR marathon') },
 ]
 

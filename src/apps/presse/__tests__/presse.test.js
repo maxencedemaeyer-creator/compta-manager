@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { RUBRIQUES } from '../reglages.js'
 import { decalerJour, hier, jourDe } from '../dates.js'
 import { fusionner, lireFlux } from '../serveur/flux.js'
 import { condenseTitres, lireReponse } from '../serveur/condense.js'
@@ -66,8 +67,9 @@ describe('condensé', () => {
     expect(r.reste.map((a) => a.titre)).toEqual(['Titre 4'])
   })
   it('titres bruts : respecte le maximum par rubrique', () => {
-    const r = condenseTitres(Array.from({ length: 12 }, (_, i) => art(i)))
-    expect([r.infos.length, r.reste.length]).toEqual([8, 4])
+    const max = RUBRIQUES.find((x) => x.id === 'trail').max
+    const r = condenseTitres(Array.from({ length: max + 4 }, (_, i) => art(i)))
+    expect([r.infos.length, r.reste.length]).toEqual([max, 4])
   })
 })
 

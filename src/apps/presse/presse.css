@@ -2,8 +2,6 @@
 .presse-titre { font-family: 'Bricolage Grotesque', Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
 .presse-defile { scrollbar-width: none; overscroll-behavior-x: contain; }
 .presse-defile::-webkit-scrollbar { display: none; }
-.presse-carte { transition: transform 0.2s ease; }
-.presse-carte:active { transform: scale(0.98); }
 /* Tube néon : trait blanc et halo */
 .presse-tube { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px rgb(255 255 255 / 0.85)); }
 /* Bouton choisi : contour en dégradé et lueur (--neon et --lueur posés dans le composant) */

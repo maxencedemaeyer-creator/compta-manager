@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ChevronDown, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronDown, RefreshCw } from 'lucide-react'
 import '@fontsource/bricolage-grotesque/latin-600.css'
 import '@fontsource/bricolage-grotesque/latin-800.css'
 import './presse.css'
@@ -23,7 +23,13 @@ const styleActif = (rubrique) => ({ '--neon': degrade(rubrique), '--lueur': neon
 const Pastille = ({ rubrique }) => <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: degrade(rubrique) }} />
 
 const Rumeur = () => <span className="rounded-md bg-amber-300 px-1.5 py-0.5 text-xs font-bold text-amber-950">Rumeur</span>
-const medias = (info) => info.sources.map((s) => s.media).join(', ')
+
+// Un petit bouton par média, à la fin de la phrase : ouvre le vrai article
+const Sources = ({ info }) => info.sources.map((s) => (
+  <Fragment key={s.lien}>{' '}<a href={s.lien} target="_blank" rel="noopener noreferrer" aria-label={`Lire l’article : ${s.media}`} className="relative mr-0.5 inline-flex max-w-[11rem] items-center gap-0.5 rounded-full border border-neutral-300 px-2 py-0.5 align-middle font-sans text-xs font-medium leading-4 tracking-normal text-neutral-700 after:absolute after:-inset-x-0.5 after:-inset-y-2 hover:border-black hover:text-black">
+    <span className="truncate">{s.media}</span><ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+  </a></Fragment>
+))
 
 function Jours({ dernier, jour, choisir }) {
   const jours = Array.from({ length: JOURS_VISIBLES }, (_, i) => decalerJour(dernier, i - JOURS_VISIBLES + 1))
@@ -45,26 +51,20 @@ function Jours({ dernier, jour, choisir }) {
 
 function CarteUne({ info, rang }) {
   return (
-    <a href={info.sources[0]?.lien} target="_blank" rel="noopener noreferrer" className="presse-carte presse-entree block w-[62vw] max-w-[16rem] shrink-0 snap-start" style={{ animationDelay: `${rang * 60}ms` }}>
+    <article className="presse-entree w-[62vw] max-w-[16rem] shrink-0 snap-start" style={{ animationDelay: `${rang * 60}ms` }}>
       <div className="rounded-2xl" style={{ boxShadow: `0 10px 22px -12px ${neon(info.rubrique)[1]}` }}>
         <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} prioritaire={rang < 2} className="aspect-[16/9] rounded-2xl" />
       </div>
-      <p className="presse-titre mt-3 text-[17px] font-semibold leading-[1.2] text-black">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}</p>
-      <p className="mt-1 truncate text-[13px] text-neutral-600">{medias(info)}</p>
-    </a>
+      <p className="presse-titre mt-3 text-[17px] font-semibold leading-[1.3] text-black">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}<Sources info={info} /></p>
+    </article>
   )
 }
 
 function Ligne({ info }) {
   return (
-    <li className="border-b border-neutral-200 last:border-0">
-      <a href={info.sources[0]?.lien} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 py-2.5">
-        <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} className="h-11 w-11 shrink-0 rounded-xl" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-medium leading-snug text-black group-hover:underline">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}</span>
-          <span className="block truncate text-[13px] text-neutral-600">{medias(info)}</span>
-        </span>
-      </a>
+    <li className="flex items-center gap-3 border-b border-neutral-200 py-2.5 last:border-0">
+      <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} className="h-11 w-11 shrink-0 rounded-xl" />
+      <p className="min-w-0 flex-1 text-[15px] font-medium leading-normal text-black">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}<Sources info={info} /></p>
     </li>
   )
 }
