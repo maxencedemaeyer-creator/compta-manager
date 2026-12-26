@@ -1,0 +1,58 @@
+// =============================================================
+//  REVUE DE PRESSE : réglages (sources, rubriques, sujets suivis).
+//  C'est ICI qu'on ajoute un média, un sportif ou un centre d'intérêt.
+//  Fichier lu par le site ET par la fonction serveur (api/presse.js) :
+//  pas d'import React ni Firebase ici.
+// =============================================================
+
+export const FUSEAU = 'Europe/Brussels'
+
+// Rubriques, dans l'ordre d'affichage. max = nombre d'infos retenues dans le condensé.
+export const RUBRIQUES = [
+  { id: 'belgique', nom: 'Belgique', max: 8, consigne: 'actualité belge : politique, société, économie, faits marquants' },
+  { id: 'monde', nom: 'Monde', max: 6, consigne: 'actualité internationale' },
+  { id: 'trail', nom: 'Trail & course à pied', max: 8, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
+  { id: 'sport', nom: 'Sport', max: 8, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
+]
+
+// Athlètes suivis : une recherche Google Actualités par groupe, et priorité dans le tri de l'IA.
+export const ATHLETES = [
+  'Kilian Jornet', 'Jim Walmsley', 'Mathieu Blanchard', 'Courtney Dauwalter', 'Katie Schide',
+  "François D'Haene", 'Vincent Bouillard', 'Ludovic Pommeret', 'Rémi Bonnet', 'Ruth Croft', 'Tom Evans',
+]
+
+// Recherche Google Actualités (dernières 48 h ; le tri par jour est fait ensuite)
+export function rechercheGoogle(requete, langue = 'fr') {
+  const zone = langue === 'en' ? 'hl=en-US&gl=US&ceid=US:en' : 'hl=fr&gl=BE&ceid=BE:fr'
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(`${requete} when:2d`)}&${zone}`
+}
+
+const noms = (liste) => liste.map((n) => `"${n}"`).join(' OR ')
+
+// Sources. rubrique = rubrique de départ (l'IA peut reclasser). google = le vrai média est dans chaque article.
+export const SOURCES = [
+  { id: 'rtbf', nom: 'RTBF', rubrique: 'belgique', url: 'https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml' },
+  { id: 'lesoir', nom: 'Le Soir', rubrique: 'belgique', url: 'https://www.lesoir.be/rss2/2/cible_principale' },
+  { id: 'lequipe', nom: "L'Équipe", rubrique: 'sport', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/' },
+  { id: 'irunfar', nom: 'iRunFar', rubrique: 'trail', url: 'https://www.irunfar.com/feed' },
+  // Complément : un flux direct ne garde que ses derniers articles, Google remonte sur 48 h
+  { id: 'google-rtbf', nom: 'RTBF', rubrique: 'belgique', google: true, url: rechercheGoogle('site:rtbf.be/article') },
+  { id: 'google-lesoir', nom: 'Le Soir', rubrique: 'belgique', google: true, url: rechercheGoogle('site:lesoir.be') },
+  { id: 'google-lequipe', nom: "L'Équipe", rubrique: 'sport', google: true, url: rechercheGoogle('site:lequipe.fr') },
+  { id: 'google-utrail', nom: 'u-Trail', rubrique: 'trail', google: true, url: rechercheGoogle('site:u-trail.com') },
+  { id: 'google-athletes-1', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle(noms(ATHLETES.slice(0, 6))) },
+  { id: 'google-athletes-2', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle(noms(ATHLETES.slice(6))) },
+  { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('"ultra-trail" OR "trail running" OR UTMB OR marathon') },
+]
+
+// Faux sites d'info vus dans Google Actualités (morceau du nom du média)
+export const MEDIAS_EXCLUS = ['horticulture-abadie']
+
+// Firestore (tout est ici) :
+//   presseEditions/<AAAA-MM-JJ> : le condensé de cette journée
+//   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
+export const COLLECTION_EDITIONS = 'presseEditions'
+export const COLLECTION_COLLECTE = 'presseCollecte'
+
+// Fonction serveur
+export const ADRESSE_API = '/api/presse'

@@ -40,6 +40,22 @@ function Fond({ id, de, a, angle = 'diag' }) {
   )
 }
 
+function Presse() {
+  const id = useIds('presse')
+  return (
+    <Carre>
+      <Fond id={id('f')} de="#78716c" a="#292524" />
+      <g transform="rotate(-6 32 32)">
+        <rect x="13" y="11" width="38" height="44" rx="2" fill="#faf7f0" />
+        <rect x="18" y="16" width="28" height="6" fill="#1c1917" />
+        <path d="M18 25.5h28M18 27.5h28" stroke="#1c1917" strokeWidth="0.8" />
+        <rect x="18" y="31" width="13" height="11" fill="#be123c" />
+        <path d="M34 32h12M34 36h12M34 40h9M18 46h28M18 50h20" stroke="#a8a29e" strokeWidth="1.8" />
+      </g>
+    </Carre>
+  )
+}
+
 function Compta() {
   const id = useIds('compta')
   return (
@@ -457,6 +473,7 @@ function ChristmasParty() {
 }
 
 export const VISUELS = {
+  presse: Presse,
   'christmas-party': ChristmasParty,
   compta: Compta,
   genealogie: Genealogie,
