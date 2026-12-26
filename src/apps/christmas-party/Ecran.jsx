@@ -4,7 +4,7 @@ import QR from './QR.jsx'
 import Scene from './Scene.jsx'
 import { Avatar, BOUTONS, Forme, VRAI_FAUX, boutonsDe } from './Formes.jsx'
 import { CATEGORIES, LONGUEUR_COURSE, TRAME, TYPES } from './questions.js'
-import { classer, formaterNombre, totaux, trophees } from './jeu.js'
+import { VISIBLE_STOP, classer, formaterNombre, totaux, trophees } from './jeu.js'
 import { useChrono } from './chrono.js'
 import { CHUTE_MS, EMOJI_OBJET, LARGEUR_TRAINEAU, objets } from './minijeux.js'
 import { DECOMPTE_MS, SUSPENSE_MS } from './reglages.js'
@@ -500,6 +500,7 @@ function ClassementJeu({ defi, resultat, parUid }) {
     if (defi.type === 'course') return r.fini != null ? `${(r.fini / 1000).toFixed(2).replace('.', ',')} s` : `${Math.round((r.valeur / LONGUEUR_COURSE) * 100)} %`
     if (defi.type === 'reflexe') return `${Math.round(r.valeur)} ms`
     if (defi.type === 'tape') return `${r.valeur} tapes`
+    if (defi.type === 'stop') return `${(r.valeur / 1000).toFixed(2).replace('.', ',')} s`
     return `${r.valeur} pts`
   }
   return (
@@ -538,6 +539,7 @@ function MiniJeuEcran({ defi, joueurs, reponses, chrono, parUid }) {
         {defi.type === 'attrape' && <Attrape defi={defi} joueurs={joueurs} rep={rep} chrono={chrono} />}
         {defi.type === 'tape' && <Barres joueurs={joueurs} rep={rep} />}
         {defi.type === 'reflexe' && <Reflexe joueurs={joueurs} rep={rep} />}
+        {defi.type === 'stop' && <StopEcran joueurs={joueurs} rep={rep} temps={chrono.ecoule - DECOMPTE_MS} />}
       </div>
       {decompte && <Decompte ecoule={chrono.ecoule} />}
     </div>
@@ -640,6 +642,28 @@ function Barres({ joueurs, rep }) {
           </div>
         )
       })}
+    </div>
+  )
+}
+
+function StopEcran({ joueurs, rep, temps }) {
+  const visible = temps >= 0 && temps < VISIBLE_STOP
+  return (
+    <div className="h-full flex flex-col items-center justify-center">
+      <p className="party-titre text-[200px] font-black leading-none party-chiffres">{visible ? (temps / 1000).toFixed(2).replace('.', ',') : temps < 0 ? '0,00' : '?,??'}</p>
+      <p className="party-titre text-4xl font-black mt-4 mb-12 text-slate-500">{temps < VISIBLE_STOP ? 'Arrêtez le chrono pile à 10,00 s !' : 'Le chrono a disparu… comptez dans votre tête ! 🤫'}</p>
+      <div className="flex flex-wrap justify-center gap-6 max-w-[1600px]">
+        {joueurs.map((j) => {
+          const fait = !!rep[j.uid]
+          return (
+            <div key={j.uid} className="party-verre rounded-[32px] w-[200px] py-5 flex flex-col items-center transition-all duration-300" style={{ background: fait ? '#dcfce7' : undefined, opacity: fait ? 1 : 0.6 }}>
+              <Avatar joueur={j} taille={72} />
+              <span className="text-2xl font-semibold mt-3 truncate max-w-full px-2">{j.nom}</span>
+              <span className="party-titre text-2xl font-black mt-1">{fait ? 'STOP ✋' : '…'}</span>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

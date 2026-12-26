@@ -6,7 +6,7 @@ import { Avatar, Forme, boutonsDe } from './Formes.jsx'
 import { lirePartieServeur, majJoueur, rejoindre, repondre, useConnexion, useJoueurs, usePartie, useReponses } from './acces.js'
 import { dureeChrono } from './regie.js'
 import { useChrono } from './chrono.js'
-import { AVATARS, COULEURS, classer, nombreDepuis, totaux } from './jeu.js'
+import { AVATARS, COULEURS, VISIBLE_STOP, classer, nombreDepuis, totaux } from './jeu.js'
 import { CATEGORIES, LONGUEUR_COURSE } from './questions.js'
 import { CHUTE_MS, VITESSE, attrape, delaiReflexe, objets } from './minijeux.js'
 import { CHEMIN_PUBLIC, CLE_LOCALE_JOUEUR, DECOMPTE_MS, SUSPENSE_MS } from './reglages.js'
@@ -459,6 +459,7 @@ function MiniJeu({ p, code, defi, moi, chrono }) {
   if (defi.type === 'attrape') corps = <MancheAttrape {...props} />
   if (defi.type === 'tape') corps = <MancheTape {...props} />
   if (defi.type === 'reflexe') corps = <MancheReflexe {...props} />
+  if (defi.type === 'stop') corps = <MancheStop {...props} />
   return (
     <div className="absolute inset-0 bg-slate-950 text-white">
       {corps}
@@ -584,6 +585,35 @@ function MancheTape({ chrono, actif, envoyer }) {
     >
       <span className="party-titre text-[120px] font-black leading-none party-chiffres">{n}</span>
       <span className="party-titre text-2xl font-black mt-4 opacity-80">TAPE ! TAPE ! TAPE !</span>
+    </button>
+  )
+}
+
+function MancheStop({ temps, actif, envoyer }) {
+  const [res, setRes] = useState(null)
+  const tap = (e) => {
+    e.preventDefault()
+    if (!actif || res != null) return
+    const v = Math.round(temps)
+    vibrer(40)
+    setRes(v)
+    envoyer({ valeur: v, termine: true }, true)
+  }
+  const visible = temps < VISIBLE_STOP
+  return (
+    <button onPointerDown={tap} className="absolute inset-0 flex flex-col items-center justify-center party-sans-selection" style={{ background: res != null ? '#0f172a' : '#be123c' }}>
+      {res == null ? (
+        <>
+          <span className="party-titre text-7xl font-black party-chiffres">{visible ? (Math.max(0, temps) / 1000).toFixed(2).replace('.', ',') : '?,??'}</span>
+          <span className="party-titre text-6xl font-black mt-8">STOP</span>
+          <span className="text-lg opacity-80 mt-4">Tape pile à 10,00 s</span>
+        </>
+      ) : (
+        <>
+          <span className="party-titre text-7xl font-black party-chiffres">{(res / 1000).toFixed(2).replace('.', ',')} s</span>
+          <span className="text-lg opacity-80 mt-4">Regarde la télé 📺</span>
+        </>
+      )}
     </button>
   )
 }

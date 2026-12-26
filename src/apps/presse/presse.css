@@ -1,0 +1,12 @@
+/* Revue de presse */
+.presse-titre { font-family: 'Bricolage Grotesque', Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+.presse-defile { scrollbar-width: none; overscroll-behavior-x: contain; }
+.presse-defile::-webkit-scrollbar { display: none; }
+/* Tube néon : trait blanc et halo */
+.presse-tube { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px rgb(255 255 255 / 0.85)); }
+/* Bouton choisi : contour en dégradé et lueur (--neon et --lueur posés dans le composant) */
+.presse-actif { border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--neon) border-box; box-shadow: 0 4px 18px -4px var(--lueur); }
+@media (prefers-reduced-motion: no-preference) {
+  .presse-entree { animation: presse-entree 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  @keyframes presse-entree { from { transform: translateY(14px); opacity: 0; } }
+}
