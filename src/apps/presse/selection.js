@@ -1,5 +1,3 @@
-import { RUBRIQUES } from './reglages.js'
-
 const MAX_UNE = 5
 
 // « À la une » : les infos les plus importantes, 2 au plus par rubrique. À importance égale,
@@ -14,5 +12,3 @@ export function choisirUne(infos) {
     .slice(0, MAX_UNE)
     .map(({ info }) => info)
 }
-
-export const nomRubrique = (id) => RUBRIQUES.find((r) => r.id === id)?.nom || ''

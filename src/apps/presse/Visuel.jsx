@@ -1,40 +1,49 @@
 import { useState } from 'react'
 
 // =============================================================
-//  Visuel d'une info : la photo du média, sinon un dessin propre à
-//  la rubrique (Google Actualités ne donne pas de photo).
+//  Visuel néon d'une info : dégradé vif de la rubrique, avec la
+//  photo du média traitée dans ces couleurs ou, sans photo, un
+//  dessin en tube néon (Google Actualités ne donne pas de photo).
 // =============================================================
-export const TEINTES = {
-  belgique: { fond: '#e09f00', trait: '#fff0c2', texte: '#8a5a00' },
-  monde: { fond: '#2563eb', trait: '#9cc2ff', texte: '#1d4ed8' },
-  trail: { fond: '#0f7a4f', trait: '#7ee2b4', texte: '#0b6b44' },
-  sport: { fond: '#e5383b', trait: '#ffc2b8', texte: '#c1272a' },
+export const NEONS = {
+  belgique: ['#ffe600', '#ff8a00', '#ff3d6e'],
+  monde: ['#00e5ff', '#3d5bff', '#a020ff'],
+  trail: ['#c8ff00', '#00e676', '#00c2d1'],
+  sport: ['#ff2e93', '#ff4d2e', '#ffb300'],
 }
-export const teinte = (rubrique) => TEINTES[rubrique] || TEINTES.monde
+export const neon = (rubrique) => NEONS[rubrique] || NEONS.monde
+export const degrade = (rubrique) => `linear-gradient(120deg, ${neon(rubrique).join(', ')})`
 
-const MOTIFS = {
-  // Courbes de niveau
-  trail: [18, 32, 46, 60, 74, 88].map((r) => <path key={r} d={`M${70 - r} 62c0-${r * 0.7} ${r * 0.5}-${r * 0.9} ${r}-${r * 0.8}s${r * 1.1} ${r * 0.2} ${r} ${r * 0.8}-${r * 0.5} ${r * 0.7}-${r} ${r * 0.7}-${r}-${r * 0.1}-${r}-${r * 0.7}z`} />),
-  // Couloirs de piste
-  sport: [0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M-10 ${30 + i * 13}H62a${52 - i * 8} ${52 - i * 8} 0 0 0 ${52 - i * 8}-${52 - i * 8}V-20`} />),
-  // Méridiens
-  monde: [<circle key="c" cx="78" cy="56" r="50" />, ...[16, 34].map((r) => <ellipse key={r} cx="78" cy="56" rx={r} ry="50" />), ...[32, 56, 80].map((y) => <path key={y} d={`M${78 - Math.sqrt(2500 - (y - 56) ** 2)} ${y}H${78 + Math.sqrt(2500 - (y - 56) ** 2)}`} />)],
+const DESSINS = {
+  // Sommets et soleil
+  trail: <><path d="M8 78 38 32l14 20 12-17 28 43z" /><path d="m30 44 8 7 7-8" /><circle cx="76" cy="24" r="8" /></>,
+  // Éclair
+  sport: <><path d="M56 12 26 54h20l-6 34 34-46H52z" /><path d="M12 34h14M8 50h10M12 66h16" /></>,
+  // Globe
+  monde: <><circle cx="50" cy="50" r="34" /><ellipse cx="50" cy="50" rx="14" ry="34" /><path d="M16 50h68M21 32h58M21 68h58" /></>,
   // Atomium
-  belgique: [
-    <path key="l" d="M70 14 102 34 102 72 70 92 38 72 38 34zM70 14V92M38 34 102 72M102 34 38 72" />,
-    ...[[70, 14], [102, 34], [102, 72], [70, 92], [38, 72], [38, 34], [70, 53]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="9" fill={TEINTES.belgique.fond} />),
-  ],
+  belgique: <><path d="M50 21v22M50 57v22M31 30l13 14M56 56l13 14M69 30 56 44M44 56 31 70M25 38v24M75 38v24M32 27l11-7M57 20l11 7M32 73l11 7M57 80l11-7" />{[[50, 14], [75, 31], [75, 69], [50, 86], [25, 69], [25, 31], [50, 50]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="7" />)}</>,
 }
 
-export default function Visuel({ image, rubrique, className = '', prioritaire = false }) {
+// Nombre stable tiré du texte : deux infos de la même rubrique n'ont pas le même fond
+const graine = (texte) => [...String(texte)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7)
+
+function fondNeon(rubrique, cle) {
+  const [a, b, c] = neon(rubrique)
+  const g = graine(cle)
+  const x = g % 100
+  const y = (g * 7) % 100
+  return `radial-gradient(circle at ${x}% ${y}%, ${a} 0%, transparent 55%), radial-gradient(circle at ${100 - x}% ${100 - y}%, ${c} 0%, transparent 60%), ${b}`
+}
+
+export default function Visuel({ image, rubrique, cle = '', className = '', prioritaire = false }) {
   const [enPanne, setEnPanne] = useState(null)
-  const t = teinte(rubrique)
   return (
-    <div className={`overflow-hidden ${className}`} style={{ background: t.fond }} aria-hidden="true">
+    <div className={`relative isolate overflow-hidden ${className}`} style={{ background: fondNeon(rubrique, cle) }} aria-hidden="true">
       {image && enPanne !== image ? (
-        <img src={image} alt="" loading={prioritaire ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setEnPanne(image)} className="h-full w-full object-cover" />
+        <img src={image} alt="" loading={prioritaire ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setEnPanne(image)} className="h-full w-full object-cover mix-blend-luminosity" />
       ) : (
-        <svg viewBox="0 0 120 106" preserveAspectRatio="xMidYMid slice" className="h-full w-full" fill="none" stroke={t.trait} strokeWidth="1">{MOTIFS[rubrique] || MOTIFS.monde}</svg>
+        <svg viewBox="0 0 100 100" className="presse-tube absolute inset-0 m-auto h-[72%] w-[72%]" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">{DESSINS[rubrique] || DESSINS.monde}</svg>
       )}
     </div>
   )

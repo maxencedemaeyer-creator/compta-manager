@@ -32,7 +32,6 @@ const noms = (liste) => liste.map((n) => `"${n}"`).join(' OR ')
 // Sources. rubrique = rubrique de départ (l'IA peut reclasser). google = le vrai média est dans chaque article.
 export const SOURCES = [
   { id: 'rtbf', nom: 'RTBF', rubrique: 'belgique', url: 'https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml' },
-  { id: 'lesoir', nom: 'Le Soir', rubrique: 'belgique', url: 'https://www.lesoir.be/rss2/2/cible_principale' },
   { id: 'lequipe', nom: "L'Équipe", rubrique: 'sport', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/' },
   { id: 'irunfar', nom: 'iRunFar', rubrique: 'trail', url: 'https://www.irunfar.com/feed' },
   // Complément : un flux direct ne garde que ses derniers articles, Google remonte sur 48 h

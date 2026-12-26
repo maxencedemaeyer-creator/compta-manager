@@ -17,7 +17,7 @@ ${RUBRIQUES.map((r) => `- ${r.id} (${r.max} max) : ${r.consigne}`).join('\n')}
 Règles :
 - Regroupe les articles qui parlent du même fait en une seule info.
 - Garde les faits importants ; écarte publicités, tests de matériel, conseils, jeux, horoscopes, directs vides et anecdotes.
-- Une info = UNE phrase simple en français, 25 mots maximum, qui donne l'information elle-même (qui, quoi, résultat), jamais une accroche.
+- Une info = UNE phrase courte et simple en français, 15 mots maximum, un seul fait, mots de tous les jours : qui, quoi, résultat. Jamais une accroche ni un commentaire.
 - N'utilise que ce qui est écrit dans le titre et le résumé. Si le fait n'y figure pas clairement, écarte l'article. N'invente ni chiffre, ni nom, ni résultat.
 - Traduis en français les articles en anglais.
 - Priorité haute aux athlètes suivis : ${ATHLETES.join(', ')}.
