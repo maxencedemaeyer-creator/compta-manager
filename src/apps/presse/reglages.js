@@ -9,12 +9,12 @@ export const FUSEAU = 'Europe/Brussels'
 
 // Rubriques, dans l'ordre d'affichage. max = nombre d'infos retenues dans le condensé.
 export const RUBRIQUES = [
-  { id: 'belgique', nom: 'Belgique', max: 8, consigne: 'actualité belge : politique, société, économie, faits marquants' },
-  { id: 'monde', nom: 'Monde', max: 6, consigne: 'actualité internationale' },
-  { id: 'sciences', nom: 'Sciences & tech', court: 'Sciences', max: 10, consigne: 'découvertes et études marquantes (espace, santé, nature, archéologie, physique) et grandes nouveautés tech (intelligence artificielle, smartphones, applis, réseaux sociaux, pannes et piratages importants) ; dis ce qui a été découvert ou annoncé ; écarte bons plans, promos, comparatifs, tests, tutoriels, conseils santé et rappels de vieilles découvertes' },
-  { id: 'cinema', nom: 'Cinéma', max: 6, consigne: 'les grosses productions mondiales (Marvel, DC, Star Wars, Disney, Pixar, grandes sagas) : sorties, bandes-annonces, dates, castings, records au box-office, Oscars ; écarte petits films, programmes télé, critiques, théories de fans ; ne dévoile jamais la fin ni un rebondissement' },
-  { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 6, consigne: 'SEULEMENT les athlètes favoris, les très grandes courses (UTMB et ses finales, Golden Trail, Sierre-Zinal, Zegama, Western States, Hardrock, Diagonale des Fous, marathons de Paris, Londres, Berlin, Chicago, New York, Boston, Tokyo, JO et Mondiaux), les records du monde et les énormes annonces (mort ou dopage d’une star mondiale) ; écarte toute course locale, régionale ou nationale, ses résultats et ses reports' },
-  { id: 'sport', nom: 'Sport', max: 12, consigne: 'SEULEMENT les favoris du lecteur et les sports suivis cités plus bas, avec le cyclisme (World Tour, championnats, grands cyclo-cross) et le foot des Diables rouges, de l’Union et des grandes coupes ; tout autre sport ou sportif : uniquement une nouvelle énorme dont le monde entier parle (exemple : la mort de Tiger Woods, la retraite d’une légende, un titre olympique ou mondial belge) ; sinon écarte, même s’il reste de la place' },
+  { id: 'belgique', nom: 'Belgique', max: 6, consigne: 'ce qui touche beaucoup de Belges ou marque le pays : grande décision, grève, alerte météo, panne ou piratage important, drame majeur, économie du quotidien ; écarte incendie ou accident sans victime, fait divers local, bilan météo, vie de quartier' },
+  { id: 'monde', nom: 'Monde', max: 5, consigne: 'les événements majeurs dont le monde entier parle : catastrophe, attentat, drame marquant, mort d’une personnalité mondiale, grande décision ; écarte météo d’ailleurs, faits divers étrangers mineurs et curiosités' },
+  { id: 'sciences', nom: 'Sciences & tech', court: 'Sciences', max: 5, consigne: 'SEULEMENT les vraies découvertes (nouvelles, vérifiées, qui changent ce qu’on sait ou la vie des gens) (espace, santé, nature, archéologie, physique) et grandes nouveautés tech (intelligence artificielle, smartphones, applis, réseaux sociaux, pannes et piratages importants) ; dis ce qui a été découvert ou annoncé ; écarte bons plans, promos, comparatifs, tests, tutoriels, conseils santé et rappels de vieilles découvertes, petites études (« X rend plus heureux »), trouvailles locales et démonstrations d’entreprise' },
+  { id: 'cinema', nom: 'Cinéma', max: 3, consigne: 'les grosses productions mondiales (Marvel, DC, Star Wars, Disney, Pixar, grandes sagas) : sorties, bandes-annonces, dates, castings, records au box-office, Oscars ; écarte petits films, programmes télé, critiques, théories de fans ; ne dévoile jamais la fin ni un rebondissement' },
+  { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 5, consigne: 'SEULEMENT les athlètes favoris, les très grandes courses (UTMB et ses finales, Golden Trail, Sierre-Zinal, Zegama, Western States, Hardrock, Diagonale des Fous, marathons de Paris, Londres, Berlin, Chicago, New York, Boston, Tokyo, JO et Mondiaux), les records du monde et les énormes annonces (mort ou dopage d’une star mondiale) ; écarte toute course locale, régionale ou nationale, ses résultats et ses reports' },
+  { id: 'sport', nom: 'Sport', max: 8, consigne: 'SEULEMENT les favoris du lecteur et les sports suivis cités plus bas, avec le cyclisme (World Tour, championnats, grands cyclo-cross) et le foot des Diables rouges, de l’Union et des grandes coupes ; tout autre sport ou sportif : uniquement une nouvelle énorme dont le monde entier parle (exemple : la mort de Tiger Woods, la retraite d’une légende, un titre olympique ou mondial belge) ; sinon écarte, même s’il reste de la place' },
 ]
 
 // Athlètes suivis : une recherche Google Actualités par groupe, et priorité dans le tri de l'IA.
@@ -88,7 +88,7 @@ export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 //   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
 //   presseAgenda/matchs : les matchs de l'Union pour le calendrier
 // À augmenter quand la forme du condensé change : celui de la veille est alors refait
-export const VERSION_EDITION = 5
+export const VERSION_EDITION = 6
 
 export const COLLECTION_EDITIONS = 'presseEditions'
 export const COLLECTION_COLLECTE = 'presseCollecte'

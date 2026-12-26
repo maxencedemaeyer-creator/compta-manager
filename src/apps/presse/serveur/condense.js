@@ -22,16 +22,15 @@ Règles :
 - Une info = UNE phrase courte et simple en français, 15 mots maximum, un seul fait, mots de tous les jours : qui, quoi, résultat. Jamais une accroche ni un commentaire.
 - La phrase donne TOUJOURS la réponse : le nom exact de la personne, du club, du film, du produit, du lieu, le chiffre ou le résultat. Interdit : « un équipier de Remco », « une star », « un joueur de l'Union », « ce pays », « plusieurs villes », « deux affaires », « une grave blessure » sans dire laquelle. Bon exemple : « Jarrad Drizners, équipier de Remco Evenepoel, arrêté au volant avec 2,8 g d'alcool. »
 - Si le titre et le résumé cachent cette réponse : prends-la dans un autre article de la liste, sinon cherche-la sur le web si tu as un outil de recherche (média reconnu, même fait, même date). Introuvable : écarte l'info.
-- Les maximums par rubrique ne sont pas des objectifs : mieux vaut 3 vraies infos que 8 moyennes. Écarte « à suivre », « annoncé », « pourrait », hommages et réactions sans fait nouveau, sauf favoris.
+- Sois TRÈS strict : vise 20 à 25 infos en tout (hors politique), moins si la journée est calme. Une rubrique peut rester vide, ne la remplis jamais pour la remplir. Test pour chaque info : « s'il ne la lit pas, aura-t-il raté quelque chose dont on parlera encore dans une semaine, ou qui change sa vie ou celle de ses favoris ? » Si non, écarte. Écarte aussi « à suivre », « annoncé », « pourrait », hommages, célébrités à côté du sport (qui chante au Super Bowl) et réactions sans fait nouveau.
 - À part ces recherches, n'utilise que ce qui est écrit dans le titre et le résumé. N'invente ni chiffre, ni nom, ni résultat.
 - Traduis en français les articles en anglais.
-- Favoris du lecteur : ${[...ATHLETES, ...FAVORIS_SPORT].join(', ')}. Garde toute info concrète à leur sujet, même mineure : résultat, participation à une course, programme, transfert, entraîneur, sponsor, blessure, film.
+- Favoris du lecteur : ${[...ATHLETES, ...FAVORIS_SPORT].join(', ')}. Garde les infos concrètes à leur sujet : résultat, participation à une course, programme, transfert officiel, entraîneur, sponsor, blessure, film ; une seule info par fait, sans vie privée ni statistique anecdotique.
 - Aussi suivis, mais uniquement pour les très grands rendez-vous : ${GRANDS_RENDEZ_VOUS.join(' ; ')}.
 - Écarte le putaclic, les polémiques, les moqueries et les articles à charge contre une personne (influenceurs compris) : ce ne sont pas des infos.
 - u-Trail et DHnet : n'y prends que les faits bruts (résultat, record, blessure, forfait, transfert, décès) ; jamais leurs opinions, buzz ou portraits à charge.
 - Méfie-toi des sites inconnus : en cas de contradiction, suis le média reconnu.
 - politique : true pour la politique et la géopolitique (partis, élections, gouvernements, ministres, diplomatie, guerres, défense, sanctions). Ces infos sont masquées par défaut : le maximum par rubrique se compte SANS elles, garde-en en plus 5 au total, les plus importantes.
-- Remplis d'abord belgique et monde avec le reste : société, faits divers marquants, économie du quotidien, météo, transports, santé, culture.
 - importance : 3 = à ne pas manquer, 2 = important, 1 = bon à savoir.
 - AUCUNE rumeur, même sur un favori : écarte tout ce qui est au conditionnel, « proche de », « pisté », « pourrait », « selon nos infos », non confirmé. Seulement des faits établis ou annoncés officiellement. rumeur : true si tu as un doute, l'info sera supprimée.
 - Classe chaque info dans la bonne rubrique, même si l'article était rangé ailleurs.
