@@ -12,7 +12,7 @@ export const RUBRIQUES = [
   { id: 'belgique', nom: 'Belgique', max: 8, consigne: 'actualité belge : politique, société, économie, faits marquants' },
   { id: 'monde', nom: 'Monde', max: 6, consigne: 'actualité internationale' },
   { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 10, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
-  { id: 'sport', nom: 'Sport', max: 8, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
+  { id: 'sport', nom: 'Sport', max: 10, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
 ]
 
 // Athlètes suivis : une recherche Google Actualités par groupe, et priorité dans le tri de l'IA.
@@ -20,6 +20,9 @@ export const ATHLETES = [
   'Kilian Jornet', 'Jim Walmsley', 'Mathieu Blanchard', 'Ben Dhiman', 'Courtney Dauwalter', 'Katie Schide',
   "François D'Haene", 'Vincent Bouillard', 'Ludovic Pommeret', 'Rémi Bonnet', 'Ruth Croft', 'Tom Evans',
 ]
+
+// Favoris hors trail : une recherche pour tous, même priorité dans le tri de l'IA.
+export const FAVORIS_SPORT = ['Union Saint-Gilloise', 'Wout van Aert', 'Remco Evenepoel', 'Mathieu van der Poel', 'Diables rouges']
 
 // Recherche Google Actualités (dernières 48 h ; le tri par jour est fait ensuite)
 export function rechercheGoogle(requete, langue = 'fr') {
@@ -45,6 +48,7 @@ export const SOURCES = [
       { id: `google-athletes-${langue}-${i + 1}`, nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle(noms(ATHLETES.slice(i * 5, i * 5 + 5)), langue) }
     ))
   ),
+  { id: 'google-favoris', nom: 'Google Actualités', rubrique: 'sport', google: true, url: rechercheGoogle(noms(FAVORIS_SPORT)) },
   { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('"ultra-trail" OR "trail running" OR UTMB OR marathon') },
 ]
 
@@ -57,8 +61,10 @@ export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 // Firestore (tout est ici) :
 //   presseEditions/<AAAA-MM-JJ> : le condensé de cette journée
 //   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
+//   presseAgenda/matchs : les matchs de l'Union pour le calendrier
 export const COLLECTION_EDITIONS = 'presseEditions'
 export const COLLECTION_COLLECTE = 'presseCollecte'
+export const COLLECTION_AGENDA = 'presseAgenda'
 
 // Fonction serveur
 export const ADRESSE_API = '/api/presse'

@@ -4,8 +4,11 @@ import { decalerJour, hier, jourDe } from '../dates.js'
 import { fusionner, lireFlux } from '../serveur/flux.js'
 import { condenseTitres, lireReponse } from '../serveur/condense.js'
 import { decoderChamps, encoderChamps } from '../serveur/base.js'
+import { lireMatchs, majMatchs, pageSaison } from '../serveur/matchs.js'
+import { EVENEMENTS } from '../agenda/evenements.js'
+import { bientot, lundiDe, semaine } from '../agenda/semaine.js'
 import { choisirUne } from '../selection.js'
-import { preparer } from '../serveur/edition.js'
+import { deposerTravail, donnerTravail, preparer } from '../serveur/edition.js'
 
 const art = (n, rubrique = 'trail', paru = '2026-12-25T10:00:00.000Z') => ({ titre: `Titre ${n}`, resume: '', lien: `https://x.be/${n}`, media: `M${n}`, rubrique, paru })
 const maintenant = new Date('2026-12-26T05:00:00Z')
@@ -87,7 +90,7 @@ describe('préparation', () => {
     expect(base.docs['presseEditions/2026-12-25']).toMatchObject({ nbArticles: 2, mode: 'ia' })
     expect(base.docs['presseCollecte/2026-12-26'].articles).toHaveLength(1)
     expect((await preparer(base, { maintenant, lire, avecIa: true, demander })).etat).toBe('deja-prete')
-    expect((await preparer(base, { tache: true, maintenant, lire, avecIa: true, demander })).etat).toBe('ramassage')
+    expect((await preparer(base, { tache: true, matchs: async () => 0, maintenant, lire, avecIa: true, demander })).etat).toBe('ramassage')
     expect(demander).toHaveBeenCalledTimes(1)
   })
   it('IA en panne : titres bruts, puis nouvel essai après 10 minutes', async () => {
@@ -105,4 +108,76 @@ it('à la une : importance, alternance, photo', () => {
   const i = (id, rubrique, importance = 1, image = '') => ({ id, rubrique, importance, image })
   const une = choisirUne([i(1, 'belgique'), i(2, 'belgique', 1, 'x'), i(3, 'belgique'), i(4, 'sport'), i(5, 'sport'), i(6, 'trail', 3)])
   expect(une.map((x) => x.id)).toEqual([6, 2, 4, 1, 5])
+})
+
+describe('condensé par la tâche Claude', () => {
+  const options = { maintenant, lire: async () => ({ articles: [art(1), art(2)], pannes: [] }), matchs: async () => 0 }
+  it('donne le travail, l’enregistre une fois, refuse une liste qui a changé', async () => {
+    const base = fausseBase({ 'presseEditions/2026-12-25': { mode: 'titres', infos: [{}] } })
+    const t = await donnerTravail(base, options)
+    expect(t).toMatchObject({ etat: 'a-faire', jour: '2026-12-25' })
+    const infos = [{ rubrique: 'trail', phrase: 'P.', articles: [1] }, { phrase: 'Sans article.', articles: [50] }]
+    expect((await deposerTravail(base, { empreinte: 'x', infos }, { maintenant })).etat).toBe('articles-changes')
+    expect((await deposerTravail(base, { empreinte: t.empreinte, infos: 'n’importe quoi' }, { maintenant })).etat).toBe('inutilisable')
+    expect(await deposerTravail(base, { empreinte: t.empreinte, infos }, { maintenant })).toMatchObject({ etat: 'enregistre', gardees: 1 })
+    expect(base.docs['presseEditions/2026-12-25']).toMatchObject({ mode: 'ia', par: 'claude' })
+    expect((await deposerTravail(base, { empreinte: t.empreinte, infos }, { maintenant })).etat).toBe('deja-fait')
+    expect((await donnerTravail(base, options)).etat).toBe('deja-fait')
+  })
+})
+
+describe('calendrier', () => {
+  const page = `== Friendlies ==
+{{Football box collapsible
+|date = 1 July 2026
+|team1 = A
+|team2 = B
+}}
+=== Belgian Pro League ===
+==== Matches ====
+{{Football box collapsible
+|round = 16
+|date = 6 January 2027
+|time = 20:45 [[Central European Time|CET]]
+|team1 = [[Standard Liège|Standard Liege]]
+|score = 1–2<ref>x</ref>
+|team2 = Union Saint-Gilloise
+|stadium = [[Stade Maurice Dufrasne]]
+}}
+=== UEFA Europa League ===
+{{Football box collapsible
+|date = 28 January 2027
+|time = TBD
+|team1 = Union Saint-Gilloise {{fbaicon|BEL}}
+|score = 
+|team2 = {{fbaicon|SCO}} [[Celtic F.C.|Celtic]]
+|stadium = [[Den Dreef]]
+}}`
+  it('lit les matchs de l’Union, sans les amicaux', () => {
+    const m = lireMatchs(page)
+    expect(m).toHaveLength(2)
+    expect(m[0]).toMatchObject({ debut: '2027-01-06', heure: '20:45', titre: 'Standard - Union SG', detail: 'Pro League, Stade Maurice Dufrasne', score: '1-2' })
+    expect(m[1]).toMatchObject({ heure: '', titre: 'Union SG - Celtic', detail: 'Ligue Europa, Den Dreef', score: '' })
+    expect([pageSaison('2027-06-30'), pageSaison('2027-07-01')].map((p) => p.slice(0, 7))).toEqual(['2026–27', '2027–28'])
+  })
+  it('page en panne ou vide : garde les matchs connus', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const base = fausseBase({ 'presseAgenda/matchs': { matchs: ['ancien'] } })
+    await majMatchs(base, maintenant, async () => 'rien')
+    expect(base.docs['presseAgenda/matchs'].matchs).toEqual(['ancien'])
+  })
+  it('dates valides, fin après début', () => {
+    for (const e of EVENEMENTS) {
+      for (const j of [e.debut, e.fin]) expect(decalerJour(j, 0)).toBe(j)
+      expect(e.fin >= e.debut, e.titre).toBe(true)
+    }
+  })
+  it('semaine : à venir, en cours, passé, bientôt', () => {
+    const e = (titre, debut, fin = debut, plus = {}) => ({ titre, debut, fin, heure: '', ...plus })
+    const liste = [e('lundi', '2026-12-28'), e('long', '2026-12-20', '2027-01-20'), e('dimanche', '2027-01-03'), e('apres', '2027-01-04', '2027-01-04', { grand: true })]
+    expect([lundiDe('2027-01-03'), lundiDe('2026-12-28')]).toEqual(['2026-12-28', '2026-12-28'])
+    const s = semaine(liste, '2026-12-28', '2026-12-30')
+    expect([s.enCours, s.jours.flatMap((j) => j.liste), s.passes].map((l) => l.map((x) => x.titre))).toEqual([['long'], ['dimanche'], ['lundi']])
+    expect(bientot(liste, '2026-12-28').map((x) => x.titre)).toEqual(['apres'])
+  })
 })

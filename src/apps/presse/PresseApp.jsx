@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, ChevronDown, RefreshCw } from 'lucide-react'
 import '@fontsource/bricolage-grotesque/latin-600.css'
 import '@fontsource/bricolage-grotesque/latin-800.css'
@@ -8,6 +8,7 @@ import { RUBRIQUES } from './reglages.js'
 import { decalerJour, hier, jourCourt, jourEnLettres } from './dates.js'
 import { useEdition } from './acces.js'
 import { choisirUne } from './selection.js'
+import Calendrier from './Calendrier.jsx'
 import Visuel, { degrade, neon } from './Visuel.jsx'
 
 // =============================================================
@@ -150,7 +151,29 @@ function Edition({ edition }) {
   )
 }
 
+const VUES = [{ id: null, nom: 'Actus' }, { id: 'calendrier', nom: 'Calendrier' }]
+
 export default function PresseApp({ retour = '/' }) {
+  const [params, setParams] = useSearchParams()
+  const vue = params.get('vue') === 'calendrier' ? 'calendrier' : null
+  return (
+    <div className="min-h-[100dvh] bg-white text-black">
+      <header className="pt-[max(0.25rem,env(safe-area-inset-top))]">
+        <div className="mx-auto flex max-w-2xl items-center gap-2 px-3">
+          <Link to={retour} aria-label="Retour à l’accueil" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-neutral-100"><ArrowLeft className="h-5 w-5" /></Link>
+          <nav className="flex gap-1.5" aria-label="Vues">
+            {VUES.map((v) => (
+              <button key={v.nom} type="button" aria-pressed={v.id === vue} onClick={() => setParams(v.id ? { vue: v.id } : {}, { replace: true })} style={v.id === vue ? styleActif('monde') : undefined} className={`presse-titre h-10 rounded-full px-4 text-[15px] font-semibold ${v.id === vue ? 'presse-actif text-black' : 'border-2 border-transparent text-neutral-700 hover:bg-neutral-100'}`}>{v.nom}</button>
+            ))}
+          </nav>
+        </div>
+      </header>
+      {vue ? <Calendrier /> : <Actus />}
+    </div>
+  )
+}
+
+function Actus() {
   const [dernier, setDernier] = useState(() => hier())
   const [jour, setJour] = useState(dernier)
   const { edition, etat, recharger } = useEdition(jour)
@@ -168,20 +191,15 @@ export default function PresseApp({ retour = '/' }) {
   }, [dernier])
 
   return (
-    <div className="min-h-[100dvh] bg-white text-black">
-      <header className="pt-[max(0.25rem,env(safe-area-inset-top))]">
-        <div className="mx-auto flex max-w-5xl items-center gap-2 px-3">
-          <Link to={retour} aria-label="Retour à l’accueil" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-neutral-100"><ArrowLeft className="h-5 w-5" /></Link>
-          <h1 className="presse-titre truncate text-lg font-semibold first-letter:uppercase">{jourEnLettres(jour)}</h1>
-        </div>
-        <div className="mt-1"><Jours dernier={dernier} jour={jour} choisir={setJour} /></div>
-      </header>
+    <>
+      <div className="mt-2"><Jours dernier={dernier} jour={jour} choisir={setJour} /></div>
+      <h1 className="presse-titre mx-auto mt-3 max-w-2xl px-4 text-lg font-semibold first-letter:uppercase">{jourEnLettres(jour)}</h1>
 
       {etat === 'chargement' && <Message>Ouverture du condensé…</Message>}
       {etat === 'preparation' && <Message>Je prépare le condensé d’hier. Ça peut prendre une minute.</Message>}
       {etat === 'absente' && <Message action={jour === dernier ? recharger : undefined}>{jour === dernier ? 'Aucun article trouvé pour cette journée.' : 'Pas de condensé pour cette journée.'}</Message>}
       {etat === 'erreur' && <Message action={recharger}>Le condensé n’a pas pu être chargé.</Message>}
       {etat === 'prete' && <Edition key={jour} edition={edition} />}
-    </div>
+    </>
   )
 }

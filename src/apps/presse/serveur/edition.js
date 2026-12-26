@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
 import { COLLECTION_COLLECTE, COLLECTION_EDITIONS, SOURCES } from '../reglages.js'
 import { decalerJour, jourDe } from '../dates.js'
 import { fusionner, lireSources } from './flux.js'
 import { choisirArticles, condenseTitres, CONSIGNE, lireReponse, texteArticles } from './condense.js'
+import { majMatchs } from './matchs.js'
 import { demanderJson, iaDisponible } from './ia.js'
 
 // =============================================================
@@ -46,14 +48,46 @@ export async function fabriquer(articlesDuJour, { avecIa = iaDisponible(), deman
 }
 
 // tache = true : passage planifié (ramasse toujours). false : ouverture de l'appli (seulement si besoin).
-export async function preparer(base, { tache = false, maintenant = new Date(), lire = lireSources, avecIa = iaDisponible(), demander = demanderJson } = {}) {
+export async function preparer(base, { tache = false, maintenant = new Date(), lire = lireSources, avecIa = iaDisponible(), demander = demanderJson, matchs = majMatchs } = {}) {
   const veille = decalerJour(jourDe(maintenant), -1)
   const edition = await base.lire(COLLECTION_EDITIONS, veille)
   const refaire = aRefaire(edition, maintenant.getTime(), avecIa)
   if (!tache && !refaire) return { jour: veille, etat: 'deja-prete' }
-  const { parJour, pannes } = await ramasser(base, maintenant, lire)
+  const [{ parJour, pannes }] = await Promise.all([ramasser(base, maintenant, lire), tache && matchs(base, maintenant)])
   if (!refaire) return { jour: veille, etat: 'ramassage', pannes }
   const contenu = await fabriquer(parJour[veille], { avecIa, demander })
   await base.ecrire(COLLECTION_EDITIONS, veille, { jour: veille, genereLe: maintenant.getTime(), nbArticles: parJour[veille].length, pannes, ...contenu })
   return { jour: veille, etat: 'faite', mode: contenu.mode, pannes }
+}
+
+// -------------------------------------------------------------
+//  Condensé écrit par une tâche Claude planifiée (sans clé d'API) :
+//  1. donnerTravail : la consigne et les articles de la veille ;
+//  2. deposerTravail : les phrases reviennent, contrôlées comme celles d'une IA.
+//  L'empreinte garantit que les numéros d'articles n'ont pas bougé entre les deux.
+// -------------------------------------------------------------
+async function travail(base, maintenant) {
+  const veille = decalerJour(jourDe(maintenant), -1)
+  const [edition, collecte] = await Promise.all([base.lire(COLLECTION_EDITIONS, veille), base.lire(COLLECTION_COLLECTE, veille)])
+  const articles = choisirArticles(collecte?.articles || [])
+  const texte = texteArticles(articles)
+  return { veille, edition, articles, texte, empreinte: createHash('sha256').update(texte).digest('hex').slice(0, 16) }
+}
+
+export async function donnerTravail(base, { maintenant = new Date(), lire = lireSources, matchs = majMatchs } = {}) {
+  await Promise.all([ramasser(base, maintenant, lire), matchs(base, maintenant)])
+  const { veille, edition, articles, texte, empreinte } = await travail(base, maintenant)
+  if (edition?.mode === 'ia') return { jour: veille, etat: 'deja-fait' }
+  if (!articles.length) return { jour: veille, etat: 'aucun-article' }
+  return { jour: veille, etat: 'a-faire', empreinte, consigne: CONSIGNE, articles: texte }
+}
+
+export async function deposerTravail(base, { empreinte, infos } = {}, { maintenant = new Date() } = {}) {
+  const t = await travail(base, maintenant)
+  if (t.edition?.mode === 'ia') return { jour: t.veille, etat: 'deja-fait' }
+  if (empreinte !== t.empreinte) return { jour: t.veille, etat: 'articles-changes' }
+  const resultat = lireReponse({ infos }, t.articles)
+  if (!resultat.infos.length) return { jour: t.veille, etat: 'inutilisable' }
+  await base.ecrire(COLLECTION_EDITIONS, t.veille, { jour: t.veille, genereLe: maintenant.getTime(), nbArticles: t.articles.length, pannes: [], mode: 'ia', par: 'claude', ...resultat })
+  return { jour: t.veille, etat: 'enregistre', recues: infos.length, gardees: resultat.infos.length }
 }

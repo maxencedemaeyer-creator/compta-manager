@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { doc, getDoc } from 'firebase/firestore'
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth'
 import { auth, db } from '../../firebase/config.js'
-import { ADRESSE_API, COLLECTION_EDITIONS } from './reglages.js'
+import { ADRESSE_API, COLLECTION_AGENDA, COLLECTION_EDITIONS } from './reglages.js'
 import { hier } from './dates.js'
 
 // =============================================================
@@ -24,6 +24,22 @@ async function lireEdition(jour) {
   await connexion()
   const snap = await getDoc(doc(db, COLLECTION_EDITIONS, jour))
   return snap.exists() ? snap.data() : null
+}
+
+// Matchs de l'Union pour le calendrier (sans eux, le reste du calendrier s'affiche quand même)
+export function useMatchs() {
+  const [matchs, setMatchs] = useState([])
+  useEffect(() => {
+    let annule = false
+    connexion()
+      .then(() => getDoc(doc(db, COLLECTION_AGENDA, 'matchs')))
+      .then((snap) => !annule && setMatchs(snap.data()?.matchs || []))
+      .catch((e) => console.error('Presse, matchs :', e))
+    return () => {
+      annule = true
+    }
+  }, [])
+  return matchs
 }
 
 // { edition, etat: 'chargement' | 'preparation' | 'prete' | 'absente' | 'erreur', recharger }

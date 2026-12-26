@@ -10,6 +10,11 @@ export const NEONS = {
   monde: ['#00e5ff', '#3d5bff', '#a020ff'],
   trail: ['#c8ff00', '#00e676', '#00c2d1'],
   sport: ['#ff2e93', '#ff4d2e', '#ffb300'],
+  // Calendrier
+  velo: ['#ffe600', '#ff8a00', '#ff3d6e'],
+  cyclocross: ['#ff2e93', '#d01fff', '#6a3dff'],
+  foot: ['#00e5ff', '#3d5bff', '#a020ff'],
+  autre: ['#ffb300', '#ff4d2e', '#ff2e93'],
 }
 export const neon = (rubrique) => NEONS[rubrique] || NEONS.monde
 export const degrade = (rubrique) => `linear-gradient(120deg, ${neon(rubrique).join(', ')})`

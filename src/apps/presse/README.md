@@ -6,7 +6,11 @@ Ouvre directement sur le **condensé de la journée précédente** : une phrase 
 1. `vercel.json` appelle `/api/presse` six fois par jour (heures UTC). Chaque passage **ramasse** les articles des flux RSS dans `presseCollecte/<jour>` : un flux ne garde que ses derniers articles, un seul passage par jour en manquerait.
 2. Le premier passage après minuit (heure belge) fabrique `presseEditions/<veille>` avec l'IA.
 3. Condensé absent à l'ouverture de l'appli : elle demande au serveur de le faire tout de suite.
-4. Sans clé, en panne ou quota dépassé : titres bruts, refaits avec l'IA dès que possible (au plus toutes les 10 minutes).
+4. **Sans clé d'API** : une tâche Claude planifiée appelle `GET /api/presse?travail=1` (consigne + articles), écrit les phrases et les renvoie en `POST` (`{empreinte, infos}`).
+5. Sans clé ni tâche, en panne ou quota dépassé : titres bruts, refaits avec l'IA dès que possible (au plus toutes les 10 minutes).
+
+## Calendrier
+`?vue=calendrier` : événements de la semaine, puis les prochains grands rendez-vous. Dates fixes dans `agenda/evenements.js` (**à compléter chaque année en décembre**) ; matchs de l'Union lus sur Wikipédia par `serveur/matchs.js` et gardés dans `presseAgenda/matchs`.
 
 ## Ajouter un média, un athlète, une rubrique
 Tout est dans `reglages.js` (une nouvelle rubrique : ajouter aussi sa couleur dans `Visuel.jsx`).
@@ -21,5 +25,5 @@ Tout est dans `reglages.js` (une nouvelle rubrique : ajouter aussi sa couleur da
 2. Reprendre `crons` et `functions` de `vercel.json`.
 3. Dépendances npm : `react`, `react-router-dom`, `lucide-react`, `firebase`, `@fontsource/bricolage-grotesque`, Tailwind 3.4.
 4. Variables Vercel : `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `MISTRAL_API_KEY` ; facultatives : `MISTRAL_MODEL`, `CRON_SECRET`.
-5. Firestore : `presseEditions`, `presseCollecte` (utilisateurs anonymes connectés).
+5. Firestore : `presseEditions`, `presseCollecte`, `presseAgenda` (utilisateurs anonymes connectés).
 6. Route : `<Route path="/presse/*" element={<PresseApp retour="/" />} />`.

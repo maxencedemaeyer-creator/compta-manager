@@ -1,0 +1,113 @@
+// =============================================================
+//  CALENDRIER : événements à ne pas manquer (dates vérifiées le 26/12/2026).
+//  C'est ICI qu'on ajoute un événement :
+//  [type, début, fin ou heure ou '', titre, détail, options]
+//    type    : velo, cyclocross, foot, trail, autre
+//    options : avec = favoris annoncés au départ ; favori = mis en avant ;
+//              grand = annoncé à l'avance dans « Bientôt »
+//  Les matchs de l'Union n'y sont pas : le serveur les met à jour (serveur/matchs.js).
+//  À compléter chaque année en décembre, quand les calendriers sortent.
+// =============================================================
+const WOUT = 'Wout'
+const MATHIEU = 'Mathieu'
+const REMCO = 'Remco'
+const grand = true
+const favori = true
+const CDM = 'Coupe du monde'
+
+const LISTE = [
+  // Cyclo-cross 2026-2027
+  ['cyclocross', '2026-12-26', '', 'Cyclo-cross de Gavere', CDM, { avec: [WOUT, MATHIEU] }],
+  ['cyclocross', '2026-12-27', '', 'Cyclo-cross de Namur', CDM],
+  ['cyclocross', '2026-12-29', '', 'Cyclo-cross de Besançon', CDM],
+  ['cyclocross', '2026-12-30', '', 'Cyclo-cross de Diegem', 'Superprestige', { avec: [WOUT] }],
+  ['cyclocross', '2027-01-01', '', 'Cyclo-cross de Baal', 'Trophée X²O', { avec: [WOUT] }],
+  ['cyclocross', '2027-01-02', '', 'Cyclo-cross de Gullegem', 'Superprestige'],
+  ['cyclocross', '2027-01-03', '', 'Cyclo-cross de Zonhoven', CDM, { avec: [WOUT, MATHIEU] }],
+  ['cyclocross', '2027-01-10', '', 'Championnat de Belgique de cyclo-cross', 'Bilzen', { avec: [WOUT], grand }],
+  ['cyclocross', '2027-01-17', '', 'Cyclo-cross de Benidorm', CDM],
+  ['cyclocross', '2027-01-23', '', 'Cyclo-cross de Hamme', CDM, { avec: [WOUT, MATHIEU] }],
+  ['cyclocross', '2027-01-24', '', 'Cyclo-cross de Hoogerheide', CDM, { avec: [MATHIEU] }],
+  ['cyclocross', '2027-01-29', '2027-01-31', 'Mondiaux de cyclo-cross', 'Ostende, course élite hommes le dimanche 31', { avec: [WOUT, MATHIEU], grand }],
+  ['cyclocross', '2027-02-07', '', 'Cyclo-cross de Lille (Belgique)', 'Trophée X²O'],
+  ['cyclocross', '2027-02-14', '', 'Cyclo-cross de Bruxelles', 'Trophée X²O'],
+  ['cyclocross', '2027-02-21', '', 'Cyclo-cross d’Oostmalle', 'Fin de saison'],
+
+  // World Tour 2027
+  ['velo', '2027-01-19', '2027-01-24', 'Tour Down Under', 'Australie'],
+  ['velo', '2027-01-31', '', 'Cadel Evans Great Ocean Road Race', 'Australie'],
+  ['velo', '2027-02-15', '2027-02-21', 'UAE Tour', 'Émirats arabes unis'],
+  ['velo', '2027-02-27', '', 'Circuit Het Nieuwsblad', 'Belgique', { avec: [REMCO], grand }],
+  ['velo', '2027-03-06', '', 'Strade Bianche', 'Italie', { grand }],
+  ['velo', '2027-03-07', '2027-03-14', 'Paris-Nice', 'France'],
+  ['velo', '2027-03-08', '2027-03-14', 'Tirreno-Adriatico', 'Italie'],
+  ['velo', '2027-03-20', '', 'Milan-Sanremo', 'Monument, Italie', { avec: [REMCO], grand }],
+  ['velo', '2027-03-22', '2027-03-28', 'Tour de Catalogne', 'Espagne'],
+  ['velo', '2027-03-24', '', 'Bruges-La Panne', 'Belgique'],
+  ['velo', '2027-03-26', '', 'E3 Saxo Classic', 'Belgique'],
+  ['velo', '2027-03-28', '', 'Gand-Wevelgem', 'Belgique', { grand }],
+  ['velo', '2027-03-31', '', 'À travers la Flandre', 'Belgique'],
+  ['velo', '2027-04-04', '', 'Tour des Flandres', 'Monument, Belgique', { avec: [REMCO], grand }],
+  ['velo', '2027-04-05', '2027-04-10', 'Tour du Pays basque', 'Espagne'],
+  ['velo', '2027-04-11', '', 'Paris-Roubaix', 'Monument, France', { grand }],
+  ['velo', '2027-04-18', '', 'Amstel Gold Race', 'Pays-Bas', { avec: [REMCO], grand }],
+  ['velo', '2027-04-21', '', 'Flèche wallonne', 'Belgique', { grand }],
+  ['velo', '2027-04-25', '', 'Liège-Bastogne-Liège', 'Monument, Belgique', { avec: [REMCO], grand }],
+  ['velo', '2027-04-27', '2027-05-02', 'Tour de Romandie', 'Suisse'],
+  ['velo', '2027-05-01', '', 'Eschborn-Francfort', 'Allemagne'],
+  ['velo', '2027-05-08', '2027-05-30', 'Tour d’Italie', 'Grand Tour', { grand }],
+  ['velo', '2027-06-06', '2027-06-13', 'Tour Auvergne-Rhône-Alpes', 'France, l’ancien Dauphiné'],
+  ['velo', '2027-06-13', '', 'Copenhagen Sprint', 'Danemark'],
+  ['velo', '2027-06-16', '2027-06-20', 'Tour de Suisse', 'Suisse'],
+  ['velo', '2027-07-02', '2027-07-25', 'Tour de France', 'Grand Tour', { avec: [REMCO], grand }],
+  ['velo', '2027-07-31', '', 'Classique de Saint-Sébastien', 'Espagne'],
+  ['velo', '2027-08-02', '2027-08-08', 'Tour de Pologne', 'Pologne'],
+  ['velo', '2027-08-15', '', 'Cyclassics de Hambourg', 'Allemagne'],
+  ['velo', '2027-08-18', '2027-08-22', 'Renewi Tour', 'Belgique et Pays-Bas'],
+  ['velo', '2027-08-22', '', 'Bretagne Classic', 'France'],
+  ['velo', '2027-08-24', '2027-09-05', 'Mondiaux de cyclisme', 'Haute-Savoie', { avec: [REMCO], grand }],
+  ['velo', '2027-09-04', '2027-09-24', 'Tour d’Espagne', 'Grand Tour', { grand }],
+  ['velo', '2027-09-10', '', 'Grand Prix de Québec', 'Canada'],
+  ['velo', '2027-09-12', '', 'Grand Prix de Montréal', 'Canada'],
+  ['velo', '2027-09-28', '2027-10-03', 'Championnats d’Europe sur route', 'Silkeborg et Herning, Danemark', { grand }],
+  ['velo', '2027-10-09', '', 'Tour de Lombardie', 'Monument, Italie', { avec: [REMCO], grand }],
+  ['velo', '2027-10-12', '2027-10-17', 'Tour du Guangxi', 'Chine'],
+
+  // Football
+  ['foot', '2027-03-25', '20:45', 'Belgique - Allemagne', 'Diables rouges, Ligue des nations, quart aller, Bruxelles', { favori, grand }],
+  ['foot', '2027-03-28', '20:45', 'Allemagne - Belgique', 'Diables rouges, Ligue des nations, quart retour, Dortmund', { favori, grand }],
+  ['foot', '2027-05-26', '', 'Finale de la Ligue Europa', 'Francfort', { grand }],
+  ['foot', '2027-06-02', '', 'Finale de la Ligue Conférence', 'Istanbul'],
+  ['foot', '2027-06-05', '', 'Finale de la Ligue des champions', 'Madrid', { grand }],
+  ['foot', '2027-06-09', '2027-06-13', 'Phase finale de la Ligue des nations', 'Avec la Belgique si elle élimine l’Allemagne', { grand }],
+  ['foot', '2027-06-19', '2027-07-17', 'Coupe d’Afrique des nations', 'Kenya, Tanzanie et Ouganda', { grand }],
+  ['foot', '2027-06-24', '2027-07-25', 'Coupe du monde féminine', 'Brésil', { grand }],
+  ['foot', '2027-12-23', '2028-01-21', 'Coupe d’Asie', 'Arabie saoudite'],
+
+  // Trail
+  ['trail', '2027-06-06', '', 'Zegama-Aizkorri', 'Espagne', { grand }],
+  ['trail', '2027-06-23', '2027-06-27', 'Lavaredo Ultra Trail', 'UTMB World Series, Italie', { grand }],
+  ['trail', '2027-06-26', '2027-06-27', 'Western States 100', 'Californie', { grand }],
+  ['trail', '2027-07-09', '', 'Hardrock 100', 'Colorado', { grand }],
+  ['trail', '2027-08-07', '', 'Sierre-Zinal', 'Suisse', { grand }],
+  ['trail', '2027-08-21', '', 'Leadville 100', 'Colorado'],
+  ['trail', '2027-08-22', '2027-08-28', 'Semaine de l’UTMB', 'Chamonix, départ de l’UTMB le mercredi 25', { grand }],
+
+  // Autres incontournables
+  ['autre', '2027-01-17', '2027-01-31', 'Open d’Australie', 'Tennis, Melbourne', { grand }],
+  ['autre', '2027-02-01', '2027-02-14', 'Mondiaux de ski alpin', 'Crans-Montana, Suisse', { grand }],
+  ['autre', '2027-02-14', '', 'Super Bowl', 'Los Angeles, dans la nuit de dimanche à lundi'],
+  ['autre', '2027-05-30', '2027-06-13', 'Roland-Garros', 'Tennis, Paris', { grand }],
+  ['autre', '2027-06-28', '2027-07-11', 'Wimbledon', 'Tennis, Londres', { grand }],
+  ['autre', '2027-07-23', '2027-07-25', 'Grand Prix de Belgique', 'Formule 1, Spa-Francorchamps', { grand }],
+  ['autre', '2027-08-27', '2027-09-12', 'Coupe du monde de basket', 'Qatar'],
+  ['autre', '2027-08-30', '2027-09-12', 'US Open', 'Tennis, New York', { grand }],
+  ['autre', '2027-09-10', '2027-09-19', 'Mondiaux d’athlétisme', 'Pékin', { grand }],
+  ['autre', '2027-10-01', '2027-11-13', 'Coupe du monde de rugby', 'Australie', { grand }],
+  ['autre', '2028-07-14', '2028-07-30', 'Jeux olympiques', 'Los Angeles', { grand }],
+]
+
+export const EVENEMENTS = LISTE.map(([type, debut, x, titre, detail, options = {}]) => {
+  const heure = x.includes(':') ? x : ''
+  return { type, debut, fin: !heure && x ? x : debut, heure, titre, detail, avec: [], ...options, favori: !!(options.favori || options.avec) }
+})

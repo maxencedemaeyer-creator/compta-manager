@@ -1,4 +1,4 @@
-import { ATHLETES, RUBRIQUES } from '../reglages.js'
+import { ATHLETES, FAVORIS_SPORT, RUBRIQUES } from '../reglages.js'
 import { couper } from './flux.js'
 
 // =============================================================
@@ -20,7 +20,7 @@ Règles :
 - Une info = UNE phrase courte et simple en français, 15 mots maximum, un seul fait, mots de tous les jours : qui, quoi, résultat. Jamais une accroche ni un commentaire.
 - N'utilise que ce qui est écrit dans le titre et le résumé. Si le fait n'y figure pas clairement, écarte l'article. N'invente ni chiffre, ni nom, ni résultat.
 - Traduis en français les articles en anglais.
-- Athlètes suivis : ${ATHLETES.join(', ')}. Garde toute info concrète à leur sujet, même mineure : participation à une course, programme, entraîneur, sponsor, blessure, film.
+- Favoris du lecteur : ${[...ATHLETES, ...FAVORIS_SPORT].join(', ')}. Garde toute info concrète à leur sujet, même mineure : résultat, participation à une course, programme, transfert, entraîneur, sponsor, blessure, film.
 - Méfie-toi des sites inconnus : en cas de contradiction, suis le média reconnu.
 - importance : 3 = à ne pas manquer, 2 = important, 1 = bon à savoir.
 - rumeur : true si l'article est au conditionnel ou non confirmé.
