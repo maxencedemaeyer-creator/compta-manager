@@ -8,6 +8,7 @@ import { lireMatchs, majMatchs, pageSaison } from '../serveur/matchs.js'
 import { EVENEMENTS } from '../agenda/evenements.js'
 import { bientot, lundiDe, semaine } from '../agenda/semaine.js'
 import { estPolitique } from '../politique.js'
+import { lireAnecdotes } from '../serveur/anecdotes.js'
 import { choisirUne } from '../selection.js'
 import { deposerTravail, donnerTravail, preparer } from '../serveur/edition.js'
 
@@ -206,6 +207,12 @@ describe('politique masquée', () => {
     const base = fausseBase({ 'presseEditions/2026-12-25': { mode: 'ia', version: VERSION_EDITION - 1, infos: [{}] }, 'presseCollecte/2026-12-25': { articles: [art(1)] } })
     expect((await donnerTravail(base, { maintenant, lire: async () => ({ articles: [], pannes: [] }), matchs: async () => 0 })).etat).toBe('a-faire')
   })
+})
+
+it('anecdotes de Wikipédia : texte propre et lien vers l’article en gras', () => {
+  const r = lireAnecdotes("intro\n*<!--@ID_1-->[[Fichier:A.jpg|40px|droite|Vue de [[Rome]].]]Au {{s|XIX}}, l’[[Escroquerie|escroc]] '''[[Gregor MacGregor]]''' ''(photo)'' vendit un {{citation|pays}}.", { nom: 'Wikipédia', rubrique: 'insolite' }, maintenant)
+  expect(r).toHaveLength(1)
+  expect(r[0]).toMatchObject({ titre: 'Au XIXe siècle, l’escroc Gregor MacGregor vendit un pays.', lien: 'https://fr.wikipedia.org/wiki/Gregor_MacGregor', media: 'Wikipédia' })
 })
 
 it('médias filtrés : un fait retenu garde sa source, le reste ne s’affiche pas', () => {

@@ -9,12 +9,13 @@ export const FUSEAU = 'Europe/Brussels'
 
 // Rubriques, dans l'ordre d'affichage. max = nombre d'infos retenues dans le condensé.
 export const RUBRIQUES = [
-  { id: 'belgique', nom: 'Belgique', max: 6, consigne: 'ce qui touche beaucoup de Belges ou marque le pays : grande décision, grève, alerte météo, panne ou piratage important, drame majeur, économie du quotidien ; écarte incendie ou accident sans victime, fait divers local, bilan météo, vie de quartier' },
+  { id: 'belgique', nom: 'Belgique', max: 6, consigne: 'ce qui touche beaucoup de Belges ou marque le pays : grande décision, grève, alerte météo, panne ou piratage important, drame majeur, économie du quotidien, trains, routes et grèves ; actualité utile de Beersel et des communes voisines ; très grosse annonce d’une fédération sportive belge, même d’un petit sport ; grandes réformes de l’école en Fédération Wallonie-Bruxelles (toujours marquées politique) ; écarte incendie ou accident sans victime, fait divers local, bilan météo, vie de quartier' },
   { id: 'monde', nom: 'Monde', max: 5, consigne: 'les événements majeurs dont le monde entier parle : catastrophe, attentat, drame marquant, mort d’une personnalité mondiale, grande décision ; écarte météo d’ailleurs, faits divers étrangers mineurs et curiosités' },
-  { id: 'sciences', nom: 'Sciences & tech', court: 'Sciences', max: 5, consigne: 'SEULEMENT les vraies découvertes (nouvelles, vérifiées, qui changent ce qu’on sait ou la vie des gens) (espace, santé, nature, archéologie, physique) et grandes nouveautés tech (intelligence artificielle, smartphones, applis, réseaux sociaux, pannes et piratages importants) ; dis ce qui a été découvert ou annoncé ; écarte bons plans, promos, comparatifs, tests, tutoriels, conseils santé et rappels de vieilles découvertes, petites études (« X rend plus heureux »), trouvailles locales et démonstrations d’entreprise' },
-  { id: 'cinema', nom: 'Cinéma', max: 3, consigne: 'les grosses productions mondiales (Marvel, DC, Star Wars, Disney, Pixar, grandes sagas) : sorties, bandes-annonces, dates, castings, records au box-office, Oscars ; écarte petits films, programmes télé, critiques, théories de fans ; ne dévoile jamais la fin ni un rebondissement' },
+  { id: 'sciences', nom: 'Sciences & tech', court: 'Sciences', max: 5, consigne: 'SEULEMENT les vraies découvertes (nouvelles, vérifiées, qui changent ce qu’on sait ou la vie des gens) (espace, santé, nature, archéologie, physique) et grandes nouveautés tech (intelligence artificielle : ChatGPT, Claude, Gemini ; maison connectée, enceintes, wifi : grosses nouveautés et mises à jour ; smartphones, applis, réseaux sociaux, pannes et piratages importants) ; dis ce qui a été découvert ou annoncé ; écarte bons plans, promos, comparatifs, tests, tutoriels, conseils santé et rappels de vieilles découvertes, petites études (« X rend plus heureux »), trouvailles locales et démonstrations d’entreprise' },
+  { id: 'cinema', nom: 'Culture', max: 6, consigne: 'cinéma : grosses productions mondiales (Marvel, DC, Star Wars, Disney, Pixar, grandes sagas), grands films de guerre ou d’histoire vraie, nouveaux films de Quentin Dupieux ; séries : seulement les vraiment marquantes (sortie, date, annulation) ; musique : très grandes têtes d’affiche en concert ou en festival en Belgique ; jeux vidéo : uniquement les sorties gigantesques (style GTA 6) ; écarte programmes télé, critiques, théories de fans, guides et petites salles ; ne dévoile jamais la fin ni un rebondissement' },
   { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 5, consigne: 'SEULEMENT les athlètes favoris, les très grandes courses (UTMB et ses finales, Golden Trail, Sierre-Zinal, Zegama, Western States, Hardrock, Diagonale des Fous, marathons de Paris, Londres, Berlin, Chicago, New York, Boston, Tokyo, JO et Mondiaux), les records du monde et les énormes annonces (mort ou dopage d’une star mondiale) ; écarte toute course locale, régionale ou nationale, ses résultats et ses reports' },
   { id: 'sport', nom: 'Sport', max: 8, consigne: 'SEULEMENT les favoris du lecteur et les sports suivis cités plus bas, avec le cyclisme (World Tour, championnats, grands cyclo-cross) et le foot des Diables rouges, de l’Union et des grandes coupes ; tout autre sport ou sportif : uniquement une nouvelle énorme dont le monde entier parle (exemple : la mort de Tiger Woods, la retraite d’une légende, un titre olympique ou mondial belge) ; sinon écarte, même s’il reste de la place' },
+  { id: 'insolite', nom: 'Insolite', max: 1, consigne: 'l’anecdote d’histoire du jour : choisis la plus étonnante parmi celles de Wikipédia (rubrique insolite), 25 mots maximum pour elle seule ; importance 1' },
 ]
 
 // Athlètes suivis : une recherche Google Actualités par groupe, et priorité dans le tri de l'IA.
@@ -37,7 +38,7 @@ export const GRANDS_RENDEZ_VOUS = [
 
 // Recherche Google Actualités (dernières 48 h ; le tri par jour est fait ensuite)
 export function rechercheGoogle(requete, langue = 'fr') {
-  const zone = langue === 'en' ? 'hl=en-US&gl=US&ceid=US:en' : 'hl=fr&gl=BE&ceid=BE:fr'
+  const zone = { en: 'hl=en-US&gl=US&ceid=US:en', nl: 'hl=nl&gl=BE&ceid=BE:nl', fr: 'hl=fr&gl=BE&ceid=BE:fr' }[langue]
   return `https://news.google.com/rss/search?q=${encodeURIComponent(`${requete} when:2d`)}&${zone}`
 }
 
@@ -70,6 +71,17 @@ export const SOURCES = [
   { id: 'google-tech', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 30, url: rechercheGoogle('site:numerama.com OR site:frandroid.com OR site:01net.com OR site:next.ink') },
   { id: 'google-ia', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 20, url: rechercheGoogle('(OpenAI OR ChatGPT OR Anthropic OR Gemini OR Mistral OR Apple OR SpaceX) (annonce OR lance OR dévoile)') },
   { id: 'google-cinema', nom: 'Google Actualités', rubrique: 'cinema', google: true, max: 30, url: rechercheGoogle('film (Marvel OR Avengers OR "Star Wars" OR "DC Studios" OR Disney OR Pixar OR "box-office" OR blockbuster) (sortie OR "bande-annonce" OR casting OR record OR annonce)') },
+  { id: 'google-local', nom: 'Google Actualités', rubrique: 'belgique', google: true, max: 10, url: rechercheGoogle('Beersel OR "Rhode-Saint-Genèse" OR "Brabant flamand"') },
+  { id: 'google-local-nl', nom: 'Google Actualités', rubrique: 'belgique', google: true, max: 12, url: rechercheGoogle('(Beersel OR Huizingen OR Alsemberg OR Dworp) (site:nieuwsblad.be OR site:hln.be OR site:ringtv.be)', 'nl') },
+  { id: 'google-ecole', nom: 'Google Actualités', rubrique: 'belgique', google: true, max: 12, url: rechercheGoogle('enseignement (FWB OR "Fédération Wallonie-Bruxelles" OR Glatigny OR "Pacte d’excellence")') },
+  { id: 'google-mobilite', nom: 'Google Actualités', rubrique: 'belgique', google: true, max: 12, url: rechercheGoogle('Belgique (SNCB OR Stib OR "code de la route" OR "alerte météo" OR "grève nationale")') },
+  { id: 'google-federations', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 10, url: rechercheGoogle('"fédération belge" (padel OR rugby OR hockey OR curling OR athlétisme OR tennis OR basket)') },
+  { id: 'google-series', nom: 'Google Actualités', rubrique: 'cinema', google: true, max: 20, url: rechercheGoogle('série (Netflix OR HBO OR "Apple TV" OR "Disney+" OR "Prime Video") ("date de sortie" OR annulée OR record OR "nouvelle saison")') },
+  { id: 'google-films', nom: 'Google Actualités', rubrique: 'cinema', google: true, max: 12, url: rechercheGoogle('film (Dupieux OR "film de guerre" OR "histoire vraie") (sortie OR "bande-annonce")') },
+  { id: 'google-musique', nom: 'Google Actualités', rubrique: 'cinema', google: true, max: 15, url: rechercheGoogle('concert Belgique ("Stade Roi Baudouin" OR "Rock Werchter" OR Tomorrowland OR Sportpaleis OR "ING Arena" OR "Forest National" OR Dour)') },
+  { id: 'google-jeux', nom: 'Google Actualités', rubrique: 'cinema', google: true, max: 12, url: rechercheGoogle('jeu vidéo ("GTA 6" OR "GTA VI" OR Nintendo OR PlayStation OR Xbox) (sortie OR record OR annonce)') },
+  { id: 'google-maison', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 12, url: rechercheGoogle('("maison connectée" OR domotique OR "Philips Hue" OR Sonos OR "Google Home" OR Alexa) ("mise à jour" OR lance OR nouveauté)') },
+  { id: 'wikipedia', nom: 'Wikipédia', rubrique: 'insolite', anecdotes: true, url: 'https://fr.wikipedia.org/w/index.php?title=Wikip%C3%A9dia:Le_saviez-vous_%3F/Anecdotes_sur_l%27accueil&action=raw' },
   { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('UTMB OR "Golden Trail" OR "Sierre-Zinal" OR "Western States" OR "record du monde du marathon" OR "marathon de Paris" OR "marathon de Londres" OR "marathon de New York"') },
 ]
 
@@ -88,7 +100,7 @@ export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 //   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
 //   presseAgenda/matchs : les matchs de l'Union pour le calendrier
 // À augmenter quand la forme du condensé change : celui de la veille est alors refait
-export const VERSION_EDITION = 6
+export const VERSION_EDITION = 7
 
 export const COLLECTION_EDITIONS = 'presseEditions'
 export const COLLECTION_COLLECTE = 'presseCollecte'

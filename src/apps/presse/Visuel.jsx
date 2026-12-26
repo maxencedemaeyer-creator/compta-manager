@@ -12,6 +12,7 @@ export const NEONS = {
   cinema: ['#ffd500', '#ff1f5a', '#8a00ff'],
   trail: ['#c8ff00', '#00e676', '#00c2d1'],
   sport: ['#ff2e93', '#ff4d2e', '#ffb300'],
+  insolite: ['#ff9d00', '#ff2e93', '#00d5ff'],
   // Calendrier
   velo: ['#ffe600', '#ff8a00', '#ff3d6e'],
   cyclocross: ['#ff2e93', '#d01fff', '#6a3dff'],
@@ -30,6 +31,8 @@ export const degrade = (rubrique) => `linear-gradient(120deg, ${neon(rubrique).j
 const DESSINS = {
   // Sommets et soleil
   trail: <><path d="M8 78 38 32l14 20 12-17 28 43z" /><path d="m30 44 8 7 7-8" /><circle cx="76" cy="24" r="8" /></>,
+  // Point d'interrogation
+  insolite: <><path d="M34 36c0-22 34-22 34 0 0 14-17 13-17 29" /><circle cx="51" cy="80" r="3" /></>,
   // Clap
   cinema: <><path d="M16 42h68v40H16z" /><path d="m16 40-3-13 66-15 3 13z" /><path d="m30 23 9 12M48 19l9 12M66 15l9 12" /><path d="m44 53 16 9-16 9z" /></>,
   // Atome

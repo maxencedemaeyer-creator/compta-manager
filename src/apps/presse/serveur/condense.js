@@ -24,7 +24,7 @@ Règles :
 - Si le titre et le résumé cachent cette réponse : prends-la dans un autre article de la liste, sinon cherche-la sur le web si tu as un outil de recherche (média reconnu, même fait, même date). Introuvable : écarte l'info.
 - Sois TRÈS strict : vise 20 à 25 infos en tout (hors politique), moins si la journée est calme. Une rubrique peut rester vide, ne la remplis jamais pour la remplir. Test pour chaque info : « s'il ne la lit pas, aura-t-il raté quelque chose dont on parlera encore dans une semaine, ou qui change sa vie ou celle de ses favoris ? » Si non, écarte. Écarte aussi « à suivre », « annoncé », « pourrait », hommages, célébrités à côté du sport (qui chante au Super Bowl) et réactions sans fait nouveau.
 - À part ces recherches, n'utilise que ce qui est écrit dans le titre et le résumé. N'invente ni chiffre, ni nom, ni résultat.
-- Traduis en français les articles en anglais.
+- Traduis en français les articles en anglais et en néerlandais.
 - Favoris du lecteur : ${[...ATHLETES, ...FAVORIS_SPORT].join(', ')}. Garde les infos concrètes à leur sujet : résultat, participation à une course, programme, transfert officiel, entraîneur, sponsor, blessure, film ; une seule info par fait, sans vie privée ni statistique anecdotique.
 - Aussi suivis, mais uniquement pour les très grands rendez-vous : ${GRANDS_RENDEZ_VOUS.join(' ; ')}.
 - Écarte le putaclic, les polémiques, les moqueries et les articles à charge contre une personne (influenceurs compris) : ce ne sont pas des infos.
@@ -33,7 +33,7 @@ Règles :
 - politique : true pour la politique et la géopolitique (partis, élections, gouvernements, ministres, diplomatie, guerres, défense, sanctions). Ces infos sont masquées par défaut : le maximum par rubrique se compte SANS elles, garde-en en plus 5 au total, les plus importantes.
 - importance : 3 = à ne pas manquer, 2 = important, 1 = bon à savoir.
 - AUCUNE rumeur, même sur un favori : écarte tout ce qui est au conditionnel, « proche de », « pisté », « pourrait », « selon nos infos », non confirmé. Seulement des faits établis ou annoncés officiellement. rumeur : true si tu as un doute, l'info sera supprimée.
-- Classe chaque info dans la bonne rubrique, même si l'article était rangé ailleurs.
+- Classe chaque info dans la bonne rubrique (celles prévues ci-dessus ; insolite : seulement les anecdotes de Wikipédia), même si l'article était rangé ailleurs.
 
 Réponds uniquement en JSON : {"infos":[{"rubrique":"belgique","phrase":"…","importance":2,"rumeur":false,"politique":false,"articles":[12,31]}],"politiques":[4,18]}
 "politiques" = numéros de tous les AUTRES articles de la liste qui parlent de politique ou de géopolitique.`
