@@ -10,7 +10,7 @@ import { bientot, lundiDe, semaine } from '../agenda/semaine.js'
 import { estPolitique } from '../politique.js'
 import { lireAnecdotes } from '../serveur/anecdotes.js'
 import { ajouterGout, consigneGouts, goutsActuels, retirerGout } from '../gouts.js'
-import { lireAB, lireBotanique, lireInfoLux, lireLiveNation, lirePageForest, majConcerts, toutBotanique, toutForest } from '../serveur/concerts.js'
+import { lireAB, lireBotanique, lireConcertje, lireInfoLux, lireLiveNation, lirePageForest, majConcerts, toutBotanique, toutConcertje, toutForest } from '../serveur/concerts.js'
 import { FAVORIS, REFUSES } from '../concerts/profil.js'
 import { avis, choixDe, choixIndispo, enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
 import { choisirUne } from '../selection.js'
@@ -315,6 +315,39 @@ describe('concerts', () => {
     await expect(toutBotanique(lire(0), [], null, '2026-12-26', { pause: 0 })).rejects.toThrow('429')
     // Jamais revu : retiré
     expect((await toutBotanique(async () => '', p1.concerts, null, '2027-01-02', { pause: 0 })).concerts).toEqual([])
+  })
+
+  it('Concertje : salle entière, le reste un par un, mes artistes partout en Belgique', async () => {
+    const e = (nom, id, page, plus = {}) => ({ '@type': 'MusicEvent', name: nom, url: `https://concertje.be/en/concert/2027-02-25/${page}/x-${id}`, startDate: '2027-02-25', performer: [{ name: nom }], location: { name: 'Lotto Arena', address: { addressCountry: 'BE', addressLocality: 'Antwerpen' } }, offers: { price: 90, availability: 'https://schema.org/InStock' }, ...plus })
+    const ld = (d) => `<script type="application/ld+json">${JSON.stringify(d)}</script>`
+    const loc = (page, nom, id) => `<loc>https://concertje.be/concert/2027-02-25/${page}/${nom}-${id}</loc>`
+    const lues = []
+    const lire = async (url) => {
+      lues.push(url)
+      if (url.endsWith('concerts.xml')) return [loc('brussels-la-madeleine', 'kemmler', 1), loc('brussels-la-madeleine', 'zelie', 2), loc('antwerpen-lotto-arena', 'royal-blood', 3), loc('antwerpen-trix', 'inconnu', 4), loc('brussels-botanique', 'deja-la', 5)].join('')
+      if (url.includes('/venue/brussels-la-madeleine')) return ld({ '@type': 'MusicVenue', event: [e('Kemmler', 1, 'brussels-la-madeleine', { offers: { availability: 'https://schema.org/SoldOut' } })] })
+      if (url.endsWith('-2')) return ld(e('Zélie', 2, 'brussels-la-madeleine'))
+      if (url.endsWith('-3')) return ld(e('Royal Blood', 3, 'antwerpen-lotto-arena'))
+      return ''
+    }
+    const { concerts, reste } = await toutConcertje(lire, [], [{ artiste: 'Déjà là', salle: 'botanique', jour: '2027-02-25' }], ['Royal Blood'], '2026-12-26')
+    expect(concerts.map((c) => [c.artiste, c.salle, c.etat, c.lieu])).toEqual([['Kemmler', 'madeleine', 'complet', undefined], ['Zélie', 'madeleine', '', undefined], ['Royal Blood', 'ailleurs', '', 'Lotto Arena, Anvers']])
+    expect(reste).toBe(0)
+    expect(lues.some((u) => /-[45]$/.test(u))).toBe(false)
+    expect(avis(grouper({ concertje: concerts }, '2026-12-26').find((g) => g.artiste === 'Royal Blood'), [], []).mentions).toContain('€€€')
+    expect(lireConcertje(ld(e('Pays-Bas', 9, 'x', { location: { address: { addressCountry: 'NL' } } })), 'ailleurs', '')).toEqual([])
+  })
+
+  it('un même concert sur plusieurs sites = une seule carte', () => {
+    const c = (artiste, jour, salle, plus = {}) => ({ artiste, titre: artiste, jour, salle, etat: '', lien: '', genres: [], ventes: [], ...plus })
+    const deux = (a, b) => grouper({ ab: [c(a, '2027-02-12', 'ab')], concertje: [c(b, '2027-02-12', 'ab', { appoint: true })] }, '2026-12-26').length
+    expect(deux('Uncle Acid & The Deadbeats + Conan', 'Uncle Acid and The Deadbeats')).toBe(1)
+    expect(deux('Yendry', 'YEИDRY')).toBe(1)
+    expect(deux('Roger Waters Presents Pink Floyd Legacy', 'Roger Waters Presents Legacy')).toBe(1)
+    expect(deux('Bernard Lavilliers', 'Lowey')).toBe(2)
+    // Ancienne date sans billets : ignorée quand la salle donne la nouvelle
+    const eros = grouper({ forest: [c('Eros Ramazzotti - Una Storia Importante', '2028-04-14', 'forest')], concertje: [c('Eros Ramazzotti', '2027-04-04', 'forest', { appoint: true, sansBillet: true }), c('Eros Ramazzotti', '2028-04-14', 'forest', { appoint: true, prix: 60 })] }, '2026-12-26')
+    expect(eros.map((g) => g.dates.map((d) => d.jour))).toEqual([['2028-04-14']])
   })
 
   it('Info-Lux : concerts seulement, et la salle passe avant', () => {

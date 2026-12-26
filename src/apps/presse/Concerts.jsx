@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, Heart, Ticket } from 'lucide-react'
 import { useConcerts, useGouts } from './acces.js'
 import { ajouterGout, goutsActuels, retirerGout } from './gouts.js'
 import { Categorie } from './Gouts.jsx'
-import { avis, choixDe, choixIndispo, grouper, SALLES, ventesAVenir } from './concerts/liste.js'
+import { avis, choixDe, choixIndispo, grouper, lieuDe, SALLES, ventesAVenir } from './concerts/liste.js'
 import { jourDe } from './dates.js'
 import { FUSEAU } from './reglages.js'
 import { degrade, neon } from './Visuel.jsx'
@@ -45,7 +45,7 @@ function Carte({ g, valeur, choisir, ventes = [] }) {
   return (
     <li className={`rounded-2xl px-3.5 py-3 ${favori || ventes.length ? 'presse-actif' : 'border-2 border-neutral-200'}`} style={favori || ventes.length ? NEON : undefined}>
       <div className="flex items-center justify-between gap-3 text-[13px] text-neutral-700">
-        <span>{SALLES[g.salle]}{g.genres.length > 0 && `, ${g.genres.slice(0, 2).join(', ')}`}</span>
+        <span>{lieuDe(g)}{g.genres.length > 0 && `, ${g.genres.slice(0, 2).join(', ')}`}</span>
         <span className="shrink-0 font-semibold text-black">{favori ? 'Pour toi' : g.nouveau ? 'Nouveau' : ''}</span>
       </div>
       <p className={`presse-titre mt-1 text-[17px] font-semibold leading-snug ${complet ? 'text-neutral-600' : 'text-black'}`}>{g.artiste}</p>

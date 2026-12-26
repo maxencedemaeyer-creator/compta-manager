@@ -53,14 +53,14 @@ export const SHOW = [
 ]
 export const ATYPIQUE = ['Mezerg', 'Meute', 'Salut c’est cool', 'Roland Cristal', 'Tenacious D', 'Electric Callboy', 'Viagra Boys', 'Ultra Vomit', 'The Dead South', 'Heilung']
 
-// €€€ : places en général à plus de 80 €. Les sites des salles ne donnent pas les prix : c'est une estimation.
+// €€€ : places en général à plus de 80 €. Sert seulement quand aucun agenda ne donne le prix : c'est une estimation.
 export const CHERS = [
   'The Rolling Stones', 'Bob Dylan', 'Dua Lipa', 'Imagine Dragons', 'Ed Sheeran', 'Olivia Rodrigo', 'P!nk', 'Radiohead', 'The Weeknd', 'Billie Eilish', 'Coldplay', 'Muse', 'Green Day',
   'Arctic Monkeys', 'Linkin Park', 'Robbie Williams', 'Rosalía', 'Lenny Kravitz',
 ]
 
 // Pas des concerts, ou styles jamais voulus (titre de l'événement, style donné par la salle)
-export const TITRES_REFUSES = /\bfest(ival)?\b|com[ée]die musicale|\bmusical\b|rom[ée]o\s*(&|et)\s*juliette|\bballet\b|swan lake|lac des cygnes|carmina burana|nutcracker|cassenoisette|notenkraker|cin[ée].?concert|\bwwe\b|rocky in concert|lord of the rings|home alone/i
+export const TITRES_REFUSES = /nuits botanique|obsidian dust|emigrason|\bfest(ival)?\b|com[ée]die musicale|\bmusical\b|rom[ée]o\s*(&|et)\s*juliette|\bballet\b|swan lake|lac des cygnes|carmina burana|nutcracker|cassenoisette|notenkraker|cin[ée].?concert|\bwwe\b|rocky in concert|lord of the rings|home alone/i
 // Humoristes et spectacles que la salle ne distingue pas des concerts
 export const PAS_CONCERTS = ['Alex Vizorek', 'Booder', 'Philippe Caverivière', 'Gabriel Iglesias', 'Jeff Dunham', 'Jimmy Carr', 'Ilyes Djadel', 'Ilyes Djaldel', 'Muriel Robin', 'Les Folies de Jarry', 'Michaël Gregorio Symphonique', 'Redouanne Bougheraba']
 export const STYLES_REFUSES = ['Classique']

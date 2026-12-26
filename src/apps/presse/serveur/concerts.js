@@ -1,14 +1,16 @@
 import { COLLECTION_AGENDA } from '../reglages.js'
 import { decalerJour, jourDe } from '../dates.js'
 import { nettoyer } from './flux.js'
-import { estFavori } from '../concerts/liste.js'
-import { A_DECOUVRIR, FAVORIS } from '../concerts/profil.js'
+import { goutsActuels } from '../gouts.js'
+import { estFavori, memeArtiste, simple } from '../concerts/liste.js'
+import { A_DECOUVRIR, COUPS_DE_COEUR, FAVORIS, TITRES_REFUSES } from '../concerts/profil.js'
 
 // =============================================================
 //  CONCERTS : agendas lus sur les sites des salles, une fois par jour.
 //  - Live Nation Belgique : dates ET heures d'ouverture des ventes ;
 //  - Ancienne Belgique, Botanique et Forest National : agenda de la salle.
 //  - Info-Lux : complète Forest National, l'ING Arena et le Cirque Royal (tous organisateurs).
+//  - Concertje.be : toute la Belgique ; seule source complète pour La Madeleine et le stade, et prix réels.
 //  Site en panne : on garde ses concerts déjà connus.
 //  Firestore : presseAgenda/concerts { listes: { source: [concert] }, majLe }
 // =============================================================
@@ -241,6 +243,81 @@ export function lireInfoLux(html, salle) {
   }).filter((c) => !PAS_CONCERTS_INFOLUX.includes(c.categorie) || estFavori(c, CONCERTS_MAL_CLASSES)).map(({ categorie, ...c }) => c)
 }
 
+// ---------- Concertje : agenda belge. Son plan du site liste tous les concerts (jour, salle, artiste) ;
+// la page d'une salle détaille les 48 prochains, les autres se lisent un par un (gardés d'un passage à l'autre). ----------
+const CONCERTJE = 'https://concertje.be'
+const SALLES_CONCERTJE = {
+  'brussels-la-madeleine': 'madeleine', 'brussels-vorst-nationaal': 'forest', 'brussels-koninklijk-circus': 'cirque', 'brussels-ing-arena': 'ing',
+  'brussels-koning-boudewijnstadion': 'stade', 'brussel-ancienne-belgique': 'ab', 'brussels-botanique': 'botanique',
+}
+const DEJA_COMPLETES = ['ab', 'botanique'] // leur propre agenda est lu en entier : on ne prend que ce qui lui manque
+const VILLES = { Antwerpen: 'Anvers', Gent: 'Gand', Brugge: 'Bruges', Leuven: 'Louvain', Mechelen: 'Malines', Kortrijk: 'Courtrai', Oostende: 'Ostende', Luik: 'Liège', Brussel: 'Bruxelles', Deurne: 'Anvers' }
+
+export function lirePlanConcertje(xml, aujourdhui) {
+  const plan = new Map()
+  for (const m of xml.matchAll(/<loc>https:\/\/concertje\.be\/concert\/(\d{4}-\d\d-\d\d)\/([^/<]+)\/([^/<]*?)-(\d+)<\/loc>/g)) {
+    const [, jour, page, nom, id] = m
+    if (jour >= aujourdhui) plan.set(id, { id, jour, page, salle: SALLES_CONCERTJE[page] || 'ailleurs', nom: nom.replace(/-/g, ' '), url: `${CONCERTJE}/en/concert/${jour}/${page}/${nom}-${id}` })
+  }
+  return plan
+}
+
+export function lireConcertje(html, salle, vu) {
+  const evenements = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => {
+    try {
+      const d = JSON.parse(m[1])
+      return d['@type'] === 'MusicVenue' ? d.event || [] : d['@type'] === 'MusicEvent' ? [d] : []
+    } catch {
+      return []
+    }
+  })
+  return evenements.filter((e) => e.name && e.startDate && /-\d+$/.test(e.url) && (e.location?.address?.addressCountry || 'BE') === 'BE').map((e) => {
+    const titre = nettoyer(e.name)
+    const tete = nettoyer(e.performer?.[0]?.name || '')
+    const reste = titre.slice(tete.length)
+    const seul = tete && titre.toLowerCase().startsWith(tete.toLowerCase()) && (e.performer.length === 1 || /^\s*([(:–-]|\/\/|\+?\s*support)/i.test(reste))
+    const ville = e.location?.address?.addressLocality || ''
+    return {
+      id: /-(\d+)$/.exec(e.url)[1], vu, artiste: seul ? tete : titre, titre, jour: e.startDate.slice(0, 10), salle, appoint: true, genres: [], ventes: [],
+      ...(salle === 'ailleurs' ? { lieu: [nettoyer(e.location?.name || ''), VILLES[ville] || ville].filter(Boolean).join(', ') } : {}),
+      prix: Number(e.offers?.price) || 0, ...(e.offers?.price || /SoldOut/.test(e.offers?.availability) ? {} : { sansBillet: true }), lien: e.url.replace('/en/', '/fr/'),
+      etat: /Cancelled/.test(e.eventStatus) ? 'annule' : /Postponed/.test(e.eventStatus) ? 'reporte' : /SoldOut/.test(e.offers?.availability) ? 'complet' : '',
+    }
+  })
+}
+
+// Artistes suivis partout en Belgique : profil + ajouts de « Mes goûts »
+const mesArtistes = (gouts) => [...COUPS_DE_COEUR, ...Object.keys(A_DECOUVRIR), ...goutsActuels(gouts).find((c) => c.id === 'musique').elements]
+
+// connus : ce que Concertje avait donné au passage d'avant ; autres : concerts donnés par les autres sources
+export async function toutConcertje(lire, connus, autres, artistes, aujourdhui, { pagesMax = 45, dureeMax = 25000 } = {}) {
+  const fin = Date.now() + dureeMax
+  const plan = lirePlanConcertje(await lire(`${CONCERTJE}/sitemap/concerts.xml`), aujourdhui)
+  if (!plan.size) throw new Error('plan vide')
+  const lus = new Map(connus.filter((c) => plan.has(c.id)).map((c) => [c.id, c]))
+  const entieres = Object.entries(SALLES_CONCERTJE).filter(([, salle]) => !DEJA_COMPLETES.includes(salle))
+  await Promise.all(entieres.map(async ([page, salle]) => {
+    const html = await lire(`${CONCERTJE}/en/venue/${page}`).catch(() => '')
+    for (const c of lireConcertje(html, salle, aujourdhui)) lus.set(c.id, c)
+  }))
+  const utile = (p) => {
+    if (TITRES_REFUSES.test(p.nom)) return false
+    if (p.salle === 'ailleurs') return artistes.some((a) => ` ${p.nom} `.startsWith(` ${simple(a)} `))
+    return !DEJA_COMPLETES.includes(p.salle) || !autres.some((c) => c.salle === p.salle && c.jour === p.jour && memeArtiste(c.artiste, p.nom))
+  }
+  // Les inconnus d'abord, puis ceux lus il y a plus de 4 jours (complet entre-temps ?)
+  const ancien = decalerJour(aujourdhui, -4)
+  const aLire = [...plan.values()].filter((p) => utile(p) && (lus.get(p.id)?.vu || '') < ancien).sort((a, b) => (lus.get(a.id)?.vu || '').localeCompare(lus.get(b.id)?.vu || '') || a.jour.localeCompare(b.jour))
+  let n = 0
+  for (; n < Math.min(aLire.length, pagesMax) && Date.now() < fin; n += 4) {
+    await Promise.all(aLire.slice(n, n + 4).map(async (p) => {
+      const c = lireConcertje(await lire(p.url).catch(() => ''), p.salle, aujourdhui)[0]
+      if (c && c.id === p.id) lus.set(c.id, c)
+    }))
+  }
+  return { concerts: [...lus.values()].filter((c) => c.salle !== 'ailleurs' || estFavori(c, artistes)), reste: Math.max(0, aLire.length - n) }
+}
+
 async function telecharger(url) {
   const rep = await fetch(url, { headers: { 'User-Agent': AGENT }, signal: AbortSignal.timeout(12000) })
   if (!rep.ok) throw new Error(`HTTP ${rep.status}`)
@@ -264,10 +341,11 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
   try {
     const avant = await base.lire(COLLECTION_AGENDA, 'concerts')
     const total = (listes) => Object.values(listes).flat().length
-    if (avant?.version === VERSION && maintenant - avant.majLe < (avant.pannes?.length || avant.suiteBotanique ? FRAICHEUR_PANNE_MS : FRAICHEUR_MS)) return total(avant.listes)
+    if (avant?.version === VERSION && maintenant - avant.majLe < (avant.pannes?.length || avant.suiteBotanique || avant.suiteConcertje ? FRAICHEUR_PANNE_MS : FRAICHEUR_MS)) return total(avant.listes)
     const aujourdhui = jourDe(maintenant)
     let pagesForest = avant?.pagesForest || {}
     let suiteBotanique = avant?.suiteBotanique || null
+    let suiteConcertje = 0
     const sources = {
       ...Object.fromEntries(PAGES_LN.map(([salle, page]) => [`ln-${salle}`, async () => {
         const html = await lire(`${LN}/fr/${page}`)
@@ -276,6 +354,12 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
         return lus
       }])),
       ...Object.fromEntries(PAGES_INFOLUX.map(([salle, page]) => [`infolux-${salle}`, async () => lireInfoLux(await lire(`${INFOLUX}/${page}`), salle)])),
+      concertje: async () => {
+        const autres = Object.entries(avant?.listes || {}).filter(([nom]) => nom !== 'concertje').flatMap(([, l]) => l)
+        const r = await toutConcertje(lire, avant?.listes?.concertje || [], autres, mesArtistes(await base.lire(COLLECTION_AGENDA, 'gouts').catch(() => null)), aujourdhui)
+        suiteConcertje = r.reste
+        return r.concerts
+      },
       ab: () => toutAB(lire),
       botanique: async () => {
         const r = await toutBotanique(lire, avant?.listes?.botanique || [], suiteBotanique, aujourdhui)
@@ -310,11 +394,11 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
       }
     }))
     if (pannes.length === Object.keys(sources).length) return 0
-    await base.ecrire(COLLECTION_AGENDA, 'concerts', { version: VERSION, listes, pagesForest, suiteBotanique, pannes, majLe: maintenant.getTime() })
+    await base.ecrire(COLLECTION_AGENDA, 'concerts', { version: VERSION, listes, pagesForest, suiteBotanique, suiteConcertje, pannes, majLe: maintenant.getTime() })
     return total(listes)
   } catch (e) {
     console.error('Presse, concerts :', e.message)
     return 0
   }
 }
-const VERSION = 7 // à augmenter quand la forme d'un concert change
+const VERSION = 8 // à augmenter quand la forme d'un concert change
