@@ -23,6 +23,9 @@ export const SEUILS = {
   pressionHaute: 60, // à partir de là : « pression forte »
 }
 
+// Plus rapide que ça en moyenne = réponse « à vérifier » (Huang et al., 2012)
+export const SECONDES_MIN_PAR_QUESTION = 2
+
 // En dessous de ce nombre de réponses, les corrélations ne sont pas affichées
 export const MIN_POUR_CORRELATION = 10
 

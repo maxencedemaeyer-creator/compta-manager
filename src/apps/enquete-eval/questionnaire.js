@@ -397,15 +397,17 @@ Object.assign(SCIENCE_PAR_ID, {
   activites: S('Charge extrascolaire', 'Nombre de jours d’activités extrascolaires par semaine.', []),
 })
 
-// FORME COURTE (43 questions, ≈ 6-7 min) = questionnaire par défaut : au moins 2 items par
-// composante, les plus centraux de chaque construit. Les autres questions de la banque sont
-// présentes mais masquées (« Tout afficher » dans l'éditeur).
+// FORME COURTE (34 questions, ≈ 5 min) = questionnaire par défaut, pensée pour des élèves qui lisent
+// difficilement. Règle : 2 à 3 items par indice (minimum pour estimer une fiabilité). Gardés : le stress
+// et ses 4 composantes, et ses causes possibles sur lesquelles on peut agir (pression, préparation, méthodes,
+// confiance, soutien, conditions d'évaluation). Masqués (réactivables dans l'éditeur) : évitement, climat de
+// classe, rythme de vie, et les questions longues à lire ou proches d'une autre.
 export const FORME_COURTE = new Set([
   'stress_global', 'stress_pendant', 'connait_stresse', 'ventre', 'sommeil', 'peur_note', 'peur_rater', 'trou', 'concentration',
-  'eviter', 'repousser', 'parents_attentes', 'parents_decus', 'parents_gentils', 'copains', 'air_nul', 'moi_pression', 'erreur',
-  'etude_freq', 'etude_quand', 'planning', 'pret', 'sait_si_pret', 'surprise_note', 'attention', 'comment_etudie', 'teste',
-  'plusieurs_fois', 'revoir_erreurs', 'bon_ecole', 'capable', 'parents_rassurent', 'prof_rassure', 'respirer', 'encourager',
-  'droit_erreur', 'progresser', 'manque_temps', 'menaces', 'coucher', 'ecrans', 'apaiser', 'genre',
+  'parents_attentes', 'parents_decus', 'copains', 'air_nul', 'moi_pression', 'erreur',
+  'etude_freq', 'etude_quand', 'pret', 'sait_si_pret', 'surprise_note', 'attention', 'teste', 'plusieurs_fois', 'revoir_erreurs',
+  'bon_ecole', 'capable', 'parents_rassurent', 'prof_rassure', 'respirer', 'encourager',
+  'manque_temps', 'menaces', 'apaiser', 'genre',
 ])
 
 export const QUESTIONS_PAR_DEFAUT = BANQUE.map((q) => ({ ...q, actif: FORME_COURTE.has(q.id) }))
@@ -432,6 +434,11 @@ export function compteDansIndice(q) {
   if (!BLOCS_INDICE.includes(q.bloc) || q.scoreBloc === false) return false
   if (q.type === 'echelle' || q.type === 'curseur') return true
   return q.type === 'choix' && !!q.ordonne
+}
+
+// Indices réellement mesurés par ces questions (les blocs entièrement masqués ne sont pas affichés)
+export function indicesMesures(questions) {
+  return INDICES.filter((cle) => questions.some((q) => (COMPOSITES[cle]?.blocs || [cle]).includes(q.bloc) && compteDansIndice(q)))
 }
 
 // Réponse → note de 0 à 100 (ou null si pas de réponse / pas numérique)

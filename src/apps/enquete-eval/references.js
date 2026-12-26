@@ -62,6 +62,8 @@ export const REFERENCES = {
   Borgers2004: { court: 'Borgers et al. (2004)', apa: 'Borgers, N., Hox, J., & Sikkel, D. (2004). Response effects in surveys on children and adolescents: The effect of number of response options, negative wording, and neutral mid-point. Quality & Quantity, 38(1), 17–33.' },
   Marsh1986: { court: 'Marsh (1986)', apa: 'Marsh, H. W. (1986). Negative item bias in ratings scales for preadolescent children: A cognitive-developmental phenomenon. Developmental Psychology, 22(1), 37–49.' },
   MellorMoore2014: { court: 'Mellor & Moore (2014)', apa: 'Mellor, D., & Moore, K. A. (2014). The use of Likert scales with children. Journal of Pediatric Psychology, 39(3), 369–379.' },
+  Huang2012: { court: 'Huang et al. (2012)', apa: 'Huang, J. L., Curran, P. G., Keeney, J., Poposki, E. M., & DeShon, R. P. (2012). Detecting and deterring insufficient effort responding to surveys. Journal of Business and Psychology, 27(1), 99–114.' },
+  BenjaminiHochberg1995: { court: 'Benjamini & Hochberg (1995)', apa: 'Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: A practical and powerful approach to multiple testing. Journal of the Royal Statistical Society: Series B, 57(1), 289–300.' },
   MeadeCraig2012: { court: 'Meade & Craig (2012)', apa: 'Meade, A. W., & Craig, S. B. (2012). Identifying careless responses in survey data. Psychological Methods, 17(3), 437–455.' },
   SteeleAronson1995: { court: 'Steele & Aronson (1995)', apa: 'Steele, C. M., & Aronson, J. (1995). Stereotype threat and the intellectual test performance of African Americans. Journal of Personality and Social Psychology, 69(5), 797–811.' },
   Cronbach1951: { court: 'Cronbach (1951)', apa: 'Cronbach, L. J. (1951). Coefficient alpha and the internal structure of tests. Psychometrika, 16(3), 297–334.' },
@@ -70,7 +72,7 @@ export const REFERENCES = {
 }
 
 // Références de la démarche (méthodologie générale), affichées dans « Méthode » et exportées
-export const REFS_METHODE = ['Borgers2000', 'Borgers2004', 'Marsh1986', 'MellorMoore2014', 'Lichtenfeld2012', 'MeadeCraig2012', 'SteeleAronson1995', 'Cronbach1951', 'Taber2018', 'Podsakoff2003']
+export const REFS_METHODE = ['Borgers2000', 'Borgers2004', 'Marsh1986', 'MellorMoore2014', 'Lichtenfeld2012', 'MeadeCraig2012', 'Huang2012', 'BenjaminiHochberg1995', 'SteeleAronson1995', 'Cronbach1951', 'Taber2018', 'Podsakoff2003']
 
 export const citationCourte = (cle) => REFERENCES[cle]?.court || cle
 export const citationApa = (cle) => REFERENCES[cle]?.apa || cle

@@ -1,5 +1,6 @@
+import { QUESTIONS_PAR_DEFAUT } from '../questionnaire.js'
 import { describe, expect, it } from 'vitest'
-import { LIEUX, decouper, estFinEtape, etapeDe } from '../parcours.js'
+import { LIEUX, decouper, estFinEtape, etapeDe, texteALire } from '../parcours.js'
 
 describe('voyage', () => {
   it('chaque question est dans une seule étape, quel que soit le total', () => {
@@ -12,7 +13,14 @@ describe('voyage', () => {
     }
     expect(decouper(0)).toEqual([])
   })
-  it('forme courte : 6 étapes de 7 ou 8 questions', () => {
+  it('forme courte : 5 étapes', () => {
+    expect(decouper(34).map((x) => x.taille)).toEqual([7, 7, 7, 7, 6])
+  })
+  it('la voix lit la question et les réponses, sans point médian', () => {
+    for (const q of QUESTIONS_PAR_DEFAUT) expect(texteALire(q), q.id).not.toMatch(/·|undefined/)
+    expect(texteALire(QUESTIONS_PAR_DEFAUT.find((q) => q.id === 'stress_pendant'))).toMatch(/sens-tu \? Très calme\. .*Très stressé$/)
+  })
+  it('étapes : débuts et fins', () => {
     const e = decouper(43)
     expect(e.map((x) => x.taille)).toEqual([8, 7, 7, 7, 7, 7])
     expect([0, 7, 8, 42].map((i) => etapeDe(e, i))).toEqual([0, 0, 1, 5])

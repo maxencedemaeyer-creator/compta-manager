@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BLOCS, COMPOSITES, FORME_COURTE, QUESTIONS_PAR_DEFAUT, avecScience, lireConfig, noteSur100, niveauDeClasse } from '../questionnaire.js'
+import { BLOCS, COMPOSITES, FORME_COURTE, QUESTIONS_PAR_DEFAUT, avecScience, indicesMesures, lireConfig, noteSur100, niveauDeClasse } from '../questionnaire.js'
 import { REFERENCES } from '../references.js'
-import { alphaCronbach, enrichir, fiabilites, indices, qualiteDe, spearman, correlationsAvecStress, hypotheses, repartition } from '../analyse.js'
+import { alphaCronbach, enrichir, fiabilites, indices, qualiteDe, spearman, correlationsAvecStress, hypotheses, pAjustees, repartition } from '../analyse.js'
 import { construireFeuilles, fabriquerXlsx, versCsv } from '../exportExcel.js'
 import { unzipSync, strFromU8 } from 'fflate'
 
@@ -125,8 +125,9 @@ describe('questionnaire scientifique', () => {
     }
     for (const [k, b] of Object.entries(BLOCS)) for (const r of b.sci.refs) expect(REFERENCES[r], `${k} → ${r}`).toBeTruthy()
   })
-  it('par défaut : seules les 43 questions de la forme courte sont affichées', () => {
-    expect(Q.filter((q) => q.actif).length).toBe(FORME_COURTE.size)
+  it('par défaut : seules les 34 questions de la forme courte sont affichées', () => {
+    expect(FORME_COURTE.size).toBe(34)
+    expect(Q.filter((q) => q.actif).length).toBe(34)
     expect(Q.filter((q) => q.actif).every((q) => FORME_COURTE.has(q.id))).toBe(true)
   })
   it('une question masquée ne compte pas dans l’indice', () => {
@@ -145,6 +146,27 @@ describe('questionnaire scientifique', () => {
     expect(c.version).toBe(1)
     expect(c.questions[0].sci.formulation).toBeTruthy()
     expect(lireConfig(null).version).toBe(2)
+  })
+})
+
+describe('rigueur', () => {
+  it('chaque indice de la forme courte a au moins 2 items', () => {
+    const actives = Q.filter((q) => q.actif)
+    const mesures = indicesMesures(actives)
+    expect(mesures).toContain('ecole')
+    expect(mesures).not.toContain('climat')
+    for (const f of fiabilites([], actives).filter((x) => mesures.includes(x.cle))) expect(f.k, f.cle).toBeGreaterThanOrEqual(2)
+  })
+  it('correction de Benjamini-Hochberg', () => {
+    const p = pAjustees([0.01, 0.04, 0.03, 0.5])
+    ;[0.04, 0.16 / 3, 0.16 / 3, 0.5].forEach((x, i) => expect(p[i]).toBeCloseTo(x, 6))
+    expect(pAjustees([])).toEqual([])
+  })
+  it('signale une passation trop rapide, sans pénaliser les anciennes réponses sans durée', () => {
+    const e = eleve('a', { stress: 2 })
+    expect(qualiteDe(e, Q).tropRapide).toBeNull()
+    expect(qualiteDe({ ...e, dureeSec: 30 }, Q).douteuse).toBe(true)
+    expect(qualiteDe({ ...e, dureeSec: 300 }, Q).douteuse).toBe(false)
   })
 })
 

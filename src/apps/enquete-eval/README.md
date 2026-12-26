@@ -10,7 +10,7 @@ avec résultats, profils, corrélations, export Excel et éditeur de questions.
 - `/enquete-eval/enseignant` : centre enseignant (code)
 
 ## Le questionnaire (`questionnaire.js`, v2 « recherche »)
-**43 questions affichées par défaut** (forme courte, ≈ 6-7 min). Les 31 autres de la banque (74 au total) sont présentes
+**34 questions affichées par défaut** (forme courte, ≈ 5 min, 2 à 3 items par indice). Les 40 autres de la banque (74 au total) sont présentes
 mais masquées : on peut les réactiver une à une ou avec « Tout afficher » dans l'éditeur. 4 types de réponses visuels
 (visages, barres, ronds, curseur 0-10) + choix + texte libre. Chaque question a **deux faces** :
 - `texte` : ce que lit l'élève (une idée, mots du quotidien, pas de négation, pas d'item inversé) ;
@@ -40,16 +40,17 @@ Un questionnaire déjà enregistré en v1 garde ses questions : elles reçoivent
 
 ## Le voyage de l'élève (`parcours.js`, `Voyage.jsx`, `voyage.css`)
 Habillage ludique pour que le questionnaire paraisse moins long : les questions affichées sont découpées automatiquement en étapes
-(≈ 7 questions, 6 étapes pour la forme courte), de la plage aux étoiles. L'élève choisit un compagnon, gagne un souvenir à chaque étape
+(≈ 7 questions, 5 étapes pour la forme courte), de la plage aux étoiles. L'élève choisit un compagnon, gagne un souvenir à chaque étape
 (un seul clic pour continuer). Réglages dans `reglages.js` (`QUESTIONS_PAR_ETAPE`, `MAX_ETAPES`).
 Pour ne pas biaiser les réponses : textes et ordre des questions inchangés, récompenses identiques quelles que soient les réponses,
 lieux sans lien avec le thème des questions, pauses neutres (ni respiration, ni message sur le stress). Rien du voyage n'est enregistré.
+« Lis-moi les questions » (accueil) lit à voix haute chaque question et ses réponses, pour les élèves qui lisent difficilement ; le bouton 🔊 fait pareil à la demande.
 
 ## Analyses (`analyse.js`, sans dépendance, testées)
 - indices par élève, **profils** (stress × préparation, seuils dans `reglages.js`) + indicateur « pression forte » ;
 - **fiabilité** : α de Cronbach par indice (repères de Taber, 2018) ;
-- **qualité des données** : contrôle d'attention, réponses identiques partout, taux de réponse ; filtre « exclure les réponses douteuses » ;
-- corrélations de **Spearman** (n ≥ 10) avec p approchée, matrice des indices, classement des facteurs liés au stress,
+- **qualité des données** : durée de passation (< 2 s par question = à vérifier), contrôle d'attention, réponses identiques partout, taux de réponse ; filtre « exclure les réponses douteuses » ;
+- corrélations de **Spearman** (n ≥ 10) avec p approchée et correction de Benjamini-Hochberg pour les comparaisons multiples, matrice des indices, classement des facteurs liés au stress,
   phrases d'hypothèses prudentes ; stress moyen par groupe (niveau, classe, réponse à chaque question à choix).
 
 ## Données et export

@@ -94,11 +94,11 @@ export function construireFeuilles(lignes, questionsActuelles, { anonymiser = fa
     }
   }
 
-  const ind = [[...entete, ...base, ...INDICES.map((b) => `Indice ${nomIndice(b)} (0-100)`), 'Profil', 'Pression forte', 'Taux de réponse (%)', 'Contrôle d’attention', 'Mêmes réponses partout', 'Réponse douteuse']]
+  const ind = [[...entete, ...base, ...INDICES.map((b) => `Indice ${nomIndice(b)} (0-100)`), 'Profil', 'Pression forte', 'Taux de réponse (%)', 'Durée (s)', 'Trop rapide', 'Contrôle d’attention', 'Mêmes réponses partout', 'Réponse douteuse']]
   for (const l of ordre) {
     const qa = l.qualite || {}
     ind.push([...idCols(l), ...baseVals(l), ...INDICES.map((b) => arrondi(l.ind[b])), l.profil ? PROFILS[l.profil].nom : '', l.pressionForte ? 'oui' : 'non',
-      qa.taux === null || qa.taux === undefined ? null : arrondi(qa.taux * 100), qa.attention === null || qa.attention === undefined ? '' : qa.attention ? 'réussi' : 'raté', qa.lignesDroites ? 'oui' : 'non', qa.douteuse ? 'oui' : 'non'])
+      qa.taux === null || qa.taux === undefined ? null : arrondi(qa.taux * 100), qa.dureeSec ?? null, qa.tropRapide === null || qa.tropRapide === undefined ? '' : qa.tropRapide ? 'oui' : 'non', qa.attention === null || qa.attention === undefined ? '' : qa.attention ? 'réussi' : 'raté', qa.lignesDroites ? 'oui' : 'non', qa.douteuse ? 'oui' : 'non'])
   }
 
   const dico = [['Question', 'Bloc', 'Construit du bloc', 'Type', 'Texte (lu par l’élève)', 'Construit (item)', 'Formulation scientifique', 'Note méthodologique', 'Références', 'Codage', 'Dans un indice', 'Supprimée du questionnaire']]

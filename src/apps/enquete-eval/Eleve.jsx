@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Volume2 } from 'lucide-react'
 import { ECHELLES } from './questionnaire.js'
 import { envoyerReponse, lireConfigUneFois, useConfig, useConnexion } from './acces.js'
-import { decouper, estFinEtape, etapeDe } from './parcours.js'
+import { decouper, estFinEtape, etapeDe, texteALire } from './parcours.js'
 import { Arrivee, Chemin, ChoixCompagnon, Decor, Pause } from './Voyage.jsx'
 
 // =============================================================
@@ -20,6 +20,9 @@ function lire(texte) {
   u.rate = 0.9
   window.speechSynthesis.speak(u)
 }
+
+// Résumé oral de la page d'accueil, pour les élèves qui lisent difficilement
+const CONSIGNES_LUES = 'D’accord, je te lis tout. Ce n’est pas un test : il n’y a pas de bonne ou de mauvaise réponse, et pas de note. Pense aux évaluations de cette année, et réponds comme c’est vraiment pour toi. Seuls les adultes de l’école liront tes réponses, et ils verront ton nom. Tu peux passer une question si tu préfères ne pas répondre.'
 
 const FOND = 'min-h-[100dvh] bg-gradient-to-b from-sky-50 via-white to-amber-50 text-slate-800'
 const BOUTON = 'rounded-2xl bg-sky-600 px-6 py-3 text-lg font-bold text-white shadow-md active:scale-95 transition disabled:opacity-40'
@@ -123,6 +126,8 @@ export default function Eleve({ retour, base }) {
   const etapes = useMemo(() => decouper(questions.length), [questions.length])
   const [compagnon, setCompagnon] = useState('')
   const [pause, setPause] = useState(null) // numéro de l'étape qui vient de finir, ou null
+  const [lecture, setLecture] = useState(false) // lire chaque question à voix haute
+  const debut = useRef(0)
   const [finies, setFinies] = useState([]) // étapes dont la pause a déjà été vue (retour en arrière)
   const [problemeEnvoi, setProblemeEnvoi] = useState('')
   const delai = useRef(null)
@@ -159,6 +164,10 @@ export default function Eleve({ retour, base }) {
       delai.current = setTimeout(avancer, 350)
     }
   }
+  // Lecture automatique de chaque nouvelle question (si l'élève l'a demandée)
+  const aLire = lecture && etape === 'quiz' && pause === null ? q : null
+  useEffect(() => { if (aLire) lire(texteALire(aLire)) }, [aLire])
+
   const passer = () => {
     setReponses((r) => { const { [q.id]: _, ...reste } = r; return reste })
     suivant()
@@ -175,6 +184,7 @@ export default function Eleve({ retour, base }) {
         passation: cfg.passation,
         reponses: nettoyer(dernieres, questions),
         questionnaire: questions,
+        dureeSec: Math.round((Date.now() - debut.current) / 1000),
       })
       setEtape('merci')
     } catch (e) {
@@ -187,6 +197,7 @@ export default function Eleve({ retour, base }) {
     setIdentite({ prenom: '', nom: '', classe: '', autre: '' })
     setReponses({})
     setI(0)
+    setLecture(false)
     setCompagnon('')
     setPause(null)
     setFinies([])
@@ -212,8 +223,15 @@ export default function Eleve({ retour, base }) {
               <p>On veut juste savoir comment tu te sens avant une évaluation, pour mieux t’aider.</p>
               <p>🗓️ Pense aux <b>évaluations de cette année</b> (interros, contrôles, bilans). Réponds comme c’est <b>vraiment</b> pour toi, pas comme il faudrait.</p>
               <p>🔒 Tes réponses sont lues seulement par les adultes de l’école (ils verront ton nom).</p>
-              <p>Tu peux passer une question si tu préfères ne pas répondre. Et tu peux toucher le 🔊 pour qu’on te la lise.</p>
+              <p>Tu peux passer une question si tu préfères ne pas répondre.</p>
             </div>
+            {'speechSynthesis' in window && (
+              <button type="button" aria-pressed={lecture} onClick={() => { if (lecture) window.speechSynthesis.cancel(); else lire(CONSIGNES_LUES); setLecture(!lecture) }}
+                className={`mt-4 inline-flex items-center gap-2 rounded-2xl border-4 bg-white px-5 py-2.5 text-lg font-semibold shadow-sm ${lecture ? 'border-sky-500 bg-sky-50 text-sky-800' : 'border-transparent'}`}>
+                <Volume2 size={22} />{lecture ? 'Je te lis tout ✓' : 'Lis-moi les questions'}
+              </button>
+            )}
+            <br />
             <button type="button" className={`${BOUTON} mt-6`} onClick={() => setEtape('identite')}>C’est parti ! <ArrowRight className="ml-1 inline" size={22} /></button>
             <div className="mt-10"><Link to={`${base}/enseignant`} className="text-xs text-slate-400">Espace enseignant</Link></div>
           </div>
@@ -251,7 +269,7 @@ export default function Eleve({ retour, base }) {
           </div>
         )}
 
-        {etape === 'compagnon' && <ChoixCompagnon onChoisir={(c) => { setCompagnon(c); setEtape('quiz') }} />}
+        {etape === 'compagnon' && <ChoixCompagnon onChoisir={(c) => { setCompagnon(c); debut.current = Date.now(); setEtape('quiz') }} />}
 
         {enVoyage && pause !== null && <Pause key={pause} etapes={etapes} finie={pause} compagnon={compagnon} onContinuer={() => setPause(null)} />}
 
@@ -262,7 +280,7 @@ export default function Eleve({ retour, base }) {
             <div key={q.id} className="ee-entree">
             <div className="flex items-start justify-center gap-3 px-1 py-3">
               <h2 className="text-center text-xl font-extrabold leading-snug sm:text-2xl lg:text-3xl">{q.texte}</h2>
-              <button type="button" onClick={() => lire(q.texte)} aria-label="Écouter la question" className="mt-0.5 shrink-0 rounded-full bg-white p-2.5 text-sky-700 shadow"><Volume2 size={22} /></button>
+              <button type="button" onClick={() => lire(texteALire(q))} aria-label="Écouter la question" className="mt-0.5 shrink-0 rounded-full bg-white p-2.5 text-sky-700 shadow"><Volume2 size={22} /></button>
             </div>
 
             <div className="mt-2">

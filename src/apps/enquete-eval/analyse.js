@@ -1,5 +1,5 @@
 import { BLOCS_INDICE, COMPOSITES, INDICES, avecScience, codeReponse, controleReussi, nomIndice, compteDansIndice, niveauDeClasse, noteSur100, texteReponse } from './questionnaire.js'
-import { MIN_POUR_CORRELATION, SEUILS } from './reglages.js'
+import { MIN_POUR_CORRELATION, SECONDES_MIN_PAR_QUESTION, SEUILS } from './reglages.js'
 
 // =============================================================
 //  ENQUÊTE ÉVAL : calculs (aucune dépendance, testable seul).
@@ -90,6 +90,7 @@ export function profilDe(ind) {
 // ---------- Qualité des données (Meade & Craig, 2012) ----------
 // • taux : part des questions affichées qui ont reçu une réponse
 // • lignesDroites : même réponse à toutes les échelles (≥ 10 réponses) → réponses peut-être données sans lire
+// • tropRapide : moins de 2 s par question en moyenne (Huang et al., 2012) ; null si durée inconnue
 // • attention : item de contrôle réussi (true / false / null si absent)
 export function qualiteDe(reponse, questionsActuelles) {
   const qs = questionsDe(reponse, questionsActuelles).filter((q) => q.actif !== false && q.type !== 'texte')
@@ -99,11 +100,15 @@ export function qualiteDe(reponse, questionsActuelles) {
   const qc = qs.find((q) => q.controle !== undefined)
   const attention = qc ? controleReussi(qc, val(qc)) : null
   const lignesDroites = echelles.length >= 10 && new Set(echelles.map(Number)).size === 1
+  const dureeSec = Number(reponse.dureeSec) || null
+  const tropRapide = dureeSec && repondu.length ? dureeSec / repondu.length < SECONDES_MIN_PAR_QUESTION : null
   return {
+    dureeSec,
+    tropRapide,
     taux: qs.length ? repondu.length / qs.length : null,
     lignesDroites,
     attention,
-    douteuse: lignesDroites || attention === false,
+    douteuse: lignesDroites || attention === false || tropRapide === true,
   }
 }
 
@@ -158,10 +163,13 @@ export function fiabilites(lignes, questions) {
 // Résumé de la qualité de l'échantillon
 export function resumeQualite(lignes) {
   const n = lignes.length
+  const durees = lignes.map((l) => l.qualite?.dureeSec).filter(Boolean).sort((a, b) => a - b)
   const taux = lignes.map((l) => l.qualite?.taux).filter((x) => x !== null && x !== undefined)
   return {
     n,
     tauxMoyen: taux.length ? moyenne(taux) : null,
+    dureeMediane: durees.length ? (durees[Math.floor((durees.length - 1) / 2)] + durees[Math.ceil((durees.length - 1) / 2)]) / 2 : null,
+    tropRapides: lignes.filter((l) => l.qualite?.tropRapide),
     attentionRatee: lignes.filter((l) => l.qualite?.attention === false),
     lignesDroites: lignes.filter((l) => l.qualite?.lignesDroites),
     douteuses: lignes.filter((l) => l.qualite?.douteuse),
@@ -241,28 +249,43 @@ export function variables(lignes, questions) {
   return vars
 }
 
+// Correction pour comparaisons multiples (Benjamini & Hochberg, 1995). En testant ~30 liens, 1 ou 2 sortent
+// « significatifs » (p < 0,05) par pur hasard : on limite la part attendue de fausses découvertes à 5 %.
+export function pAjustees(ps) {
+  const ordre = ps.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0])
+  const res = new Array(ps.length)
+  let min = 1
+  ordre.forEach(([p, i], k) => {
+    min = Math.min(min, (p * ps.length) / (ps.length - k))
+    res[i] = min
+  })
+  return res
+}
+
 // Corrélations de toutes les variables avec l'indice de stress, triées par force
 export function correlationsAvecStress(lignes, questions) {
   const vars = variables(lignes, questions)
   const stress = vars.find((v) => v.cle === 'indice:stress')
   if (!stress) return []
-  return vars
+  const liens = vars
     // on retire le stress lui-même, ses 3 volets et leurs questions : ils « expliquent » trivialement l'indice
     .filter((v) => v !== stress && !COMPOSITES.stress.blocs.includes(v.bloc) && v.bloc !== 'stress')
     .map((v) => ({ variable: v, res: spearman(v.valeurs, stress.valeurs) }))
     .filter((c) => c.res)
+  const ajustees = pAjustees(liens.map((c) => c.res.p))
+  return liens
+    .map((c, i) => ({ ...c, res: { ...c.res, pAjustee: ajustees[i] } }))
     .sort((a, b) => Math.abs(b.res.rho) - Math.abs(a.res.rho))
 }
 
-export function matriceIndices(lignes) {
-  const cles = INDICES
+export function matriceIndices(lignes, cles = INDICES) {
   return cles.map((a) => cles.map((b) => (a === b ? { rho: 1, n: lignes.filter((l) => l.ind[a] !== null).length, p: 0 } : spearman(lignes.map((l) => l.ind[a]), lignes.map((l) => l.ind[b])))))
 }
 
 // Phrases d'hypothèses (prudentes) à partir des corrélations avec le stress
 export function hypotheses(correlations, { seuil = 0.25, max = 8 } = {}) {
   return correlations
-    .filter((c) => Math.abs(c.res.rho) >= seuil && c.res.p < 0.05)
+    .filter((c) => Math.abs(c.res.rho) >= seuil && c.res.pAjustee < 0.05)
     .slice(0, max)
     .map((c) => {
       const plus = c.res.rho > 0

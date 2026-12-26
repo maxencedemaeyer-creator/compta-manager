@@ -1,6 +1,6 @@
 // =============================================================
 //  ENQUÊTE ÉVAL : le « voyage » de l'élève (habillage ludique du questionnaire).
-//  Aucune dépendance, testable seul.
+//  Testable seul.
 //
 //  RÈGLES pour ne pas fausser l'enquête :
 //   • les questions, leur texte et leur ordre ne changent pas : on les découpe seulement en étapes ;
@@ -8,6 +8,7 @@
 //   • les récompenses ne dépendent NI des réponses NI de la vitesse (passer une question compte pareil) ;
 //   • les pauses sont neutres : pas de respiration, pas de message sur le stress (ce sont des choses mesurées).
 // =============================================================
+import { ECHELLES } from './questionnaire.js'
 import { MAX_ETAPES, QUESTIONS_PAR_ETAPE } from './reglages.js'
 
 export const LIEUX = [
@@ -47,3 +48,11 @@ export function etapeDe(etapes, i) {
 }
 
 export const estFinEtape = (etapes, i) => etapes.some((e) => e.debut + e.taille - 1 === i)
+
+// Ce que la voix lit : la question PUIS les réponses possibles. Les formes « stressé·e » sont lues « stressé ».
+export function texteALire(q) {
+  const reponses = q.type === 'echelle' ? (ECHELLES[q.echelle] || ECHELLES.accord).libelles
+    : q.type === 'curseur' ? [`de 0, ${(q.aide || ['Pas du tout', 'Énormément'])[0]}, à 10, ${(q.aide || ['Pas du tout', 'Énormément'])[1]}`]
+      : q.options || []
+  return [q.texte, ...reponses].join('. ').replace(/·\p{L}+/gu, '').replace(/([.?!…])\./g, '$1')
+}
