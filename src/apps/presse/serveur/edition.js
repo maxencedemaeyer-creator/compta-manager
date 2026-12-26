@@ -25,7 +25,7 @@ export async function ramasser(base, maintenant, lire = lireSources) {
   for (const jour of [decalerJour(aujourdhui, -1), aujourdhui]) {
     const connus = (await base.lire(COLLECTION_COLLECTE, jour))?.articles || []
     const tous = fusionner(connus, articles.filter((a) => jourDe(new Date(a.paru)) === jour)).slice(0, MAX_ARTICLES_JOUR)
-    if (tous.length > connus.length) await base.ecrire(COLLECTION_COLLECTE, jour, { articles: tous, majLe: maintenant.getTime() })
+    if (JSON.stringify(tous) !== JSON.stringify(connus)) await base.ecrire(COLLECTION_COLLECTE, jour, { articles: tous, majLe: maintenant.getTime() })
     parJour[jour] = tous
   }
   return { parJour, pannes }

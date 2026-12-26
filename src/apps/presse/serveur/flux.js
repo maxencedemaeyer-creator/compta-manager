@@ -1,4 +1,4 @@
-import { MEDIAS_EXCLUS } from '../reglages.js'
+import { MEDIAS_EXCLUS, TITRES_EXCLUS } from '../reglages.js'
 
 // =============================================================
 //  Lecture des flux RSS / Atom (sans dépendance)
@@ -33,6 +33,17 @@ function lienDe(bloc) {
   return /^https?:\/\//i.test(lien) ? lien : ''
 }
 
+// Photo de l'article (https seulement), sinon ''
+function imageDe(bloc) {
+  const balises = [...(bloc.match(/<media:(?:content|thumbnail)\b[^>]*>/gi) || []), ...(bloc.match(/<enclosure\b[^>]*>/gi) || [])]
+  for (const b of balises) {
+    if (/(?:type|medium)=["'](?:video|audio)/i.test(b)) continue
+    const url = decoder((b.match(/\burl=["']([^"']+)["']/i) || [])[1] || '')
+    if (/^https:\/\//i.test(url)) return url
+  }
+  return ''
+}
+
 export function couper(texte, max) {
   if (texte.length <= max) return texte
   return `${texte.slice(0, max).replace(/\s+\S*$/, '')}…`
@@ -45,7 +56,7 @@ export function lireFlux(xml, source) {
     let titre = nettoyer(balise(bloc, 'title'))
     const lien = lienDe(bloc)
     const date = new Date(nettoyer(balise(bloc, 'pubDate') || balise(bloc, 'published') || balise(bloc, 'dc:date') || balise(bloc, 'updated')))
-    if (!titre || !lien || Number.isNaN(date.getTime())) continue
+    if (!titre || TITRES_EXCLUS.test(titre) || !lien || Number.isNaN(date.getTime())) continue
     let media = source.nom
     let resume = nettoyer(balise(bloc, 'description') || balise(bloc, 'summary'))
     if (source.google) {
@@ -56,22 +67,32 @@ export function lireFlux(xml, source) {
       if (MEDIAS_EXCLUS.some((m) => media.includes(m))) continue
     }
     resume = resume.replace(/The post .*? appeared first on [^.]*\.\s*/, '') // formule automatique de WordPress
-    articles.push({ titre: couper(titre, 220), resume: couper(resume, 260), lien, media, rubrique: source.rubrique, paru: date.toISOString() })
+    articles.push({ titre: couper(titre, 220), resume: couper(resume, 260), lien, media, rubrique: source.rubrique, paru: date.toISOString(), image: imageDe(bloc) })
   }
-  return articles
+  // Une même image sur plusieurs articles = le logo du média, pas une photo
+  const fois = {}
+  for (const a of articles) fois[a.image] = (fois[a.image] || 0) + 1
+  return articles.map((a) => (fois[a.image] > 2 ? { ...a, image: '' } : a))
 }
 
 const cleTitre = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
-// Réunit deux listes sans doublon (même lien ou même titre : Google et le flux direct donnent le même article)
+// Réunit deux listes sans doublon (même lien ou même titre : Google et le flux direct donnent le même article).
+// Le doublon complète l'article déjà connu : photo, résumé et lien direct du média.
 export function fusionner(anciens, nouveaux) {
-  const vus = new Set()
+  const connus = new Map()
   const sortie = []
   for (const a of [...anciens, ...nouveaux]) {
     const cles = [a.lien.split('#')[0], cleTitre(a.titre)]
-    if (cles.some((c) => vus.has(c))) continue
-    cles.forEach((c) => vus.add(c))
-    sortie.push(a)
+    const deja = connus.get(cles[0]) || connus.get(cles[1])
+    if (deja) {
+      if (!deja.image && a.image) Object.assign(deja, { image: a.image, lien: a.lien })
+      if (!deja.resume && a.resume) deja.resume = a.resume
+      continue
+    }
+    const copie = { ...a }
+    cles.forEach((c) => connus.set(c, copie))
+    sortie.push(copie)
   }
   return sortie
 }

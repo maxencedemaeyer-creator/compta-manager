@@ -11,7 +11,7 @@ export const FUSEAU = 'Europe/Brussels'
 export const RUBRIQUES = [
   { id: 'belgique', nom: 'Belgique', max: 8, consigne: 'actualité belge : politique, société, économie, faits marquants' },
   { id: 'monde', nom: 'Monde', max: 6, consigne: 'actualité internationale' },
-  { id: 'trail', nom: 'Trail & course à pied', max: 8, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
+  { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 8, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
   { id: 'sport', nom: 'Sport', max: 8, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
 ]
 
@@ -47,6 +47,9 @@ export const SOURCES = [
 
 // Faux sites d'info vus dans Google Actualités (morceau du nom du média)
 export const MEDIAS_EXCLUS = ['horticulture-abadie']
+
+// Pages qui ne sont pas des articles (début du titre)
+export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 
 // Firestore (tout est ici) :
 //   presseEditions/<AAAA-MM-JJ> : le condensé de cette journée

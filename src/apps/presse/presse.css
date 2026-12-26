@@ -1,0 +1,10 @@
+/* Revue de presse */
+.presse-titre { font-family: 'Bricolage Grotesque', Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+.presse-defile { scrollbar-width: none; overscroll-behavior-x: contain; }
+.presse-defile::-webkit-scrollbar { display: none; }
+.presse-carte { transition: transform 0.2s ease; }
+.presse-carte:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: no-preference) {
+  .presse-entree { animation: presse-entree 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  @keyframes presse-entree { from { transform: translateY(14px); opacity: 0; } }
+}

@@ -42,6 +42,8 @@ function sourcesDe(articles) {
   return articles.filter((a) => !vus.has(a.media) && vus.add(a.media)).slice(0, 4).map((a) => ({ media: a.media, lien: a.lien }))
 }
 
+const imageDe = (articles) => articles.find((a) => a.image)?.image || ''
+
 const enReste = (a) => ({ titre: a.titre, media: a.media, lien: a.lien, rubrique: a.rubrique })
 
 // Vérifie la réponse de l'IA : chaque info doit renvoyer à de vrais articles de la liste.
@@ -57,7 +59,7 @@ export function lireReponse(reponse, articles) {
     const max = RUBRIQUES.find((r) => r.id === rubrique).max
     if (infos.filter((i) => i.rubrique === rubrique).length >= max) continue
     numeros.forEach((n) => pris.add(n))
-    infos.push({ rubrique, phrase: couper(phrase, 260), importance: [1, 2, 3].includes(brut.importance) ? brut.importance : 1, rumeur: brut.rumeur === true, sources: sourcesDe(lies) })
+    infos.push({ rubrique, phrase: couper(phrase, 260), importance: [1, 2, 3].includes(brut.importance) ? brut.importance : 1, rumeur: brut.rumeur === true, sources: sourcesDe(lies), image: imageDe(lies) })
   }
   infos.sort((a, b) => b.importance - a.importance)
   return { infos, reste: articles.filter((_, i) => !pris.has(i + 1)).map(enReste) }
@@ -70,7 +72,7 @@ export function condenseTitres(articles) {
   for (const r of RUBRIQUES) {
     for (const a of articles.filter((x) => x.rubrique === r.id).slice(0, r.max)) {
       pris.add(a)
-      infos.push({ rubrique: r.id, phrase: a.titre, importance: 1, rumeur: false, sources: sourcesDe([a]) })
+      infos.push({ rubrique: r.id, phrase: a.titre, importance: 1, rumeur: false, sources: sourcesDe([a]), image: imageDe([a]) })
     }
   }
   return { infos, reste: articles.filter((a) => !pris.has(a)).map(enReste) }

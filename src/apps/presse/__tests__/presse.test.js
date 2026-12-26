@@ -3,6 +3,7 @@ import { decalerJour, hier, jourDe } from '../dates.js'
 import { fusionner, lireFlux } from '../serveur/flux.js'
 import { condenseTitres, lireReponse } from '../serveur/condense.js'
 import { decoderChamps, encoderChamps } from '../serveur/base.js'
+import { choisirUne } from '../selection.js'
 import { preparer } from '../serveur/edition.js'
 
 const art = (n, rubrique = 'trail', paru = '2026-12-25T10:00:00.000Z') => ({ titre: `Titre ${n}`, resume: '', lien: `https://x.be/${n}`, media: `M${n}`, rubrique, paru })
@@ -25,7 +26,7 @@ describe('dates (heure belge)', () => {
 describe('flux', () => {
   it('lit le RSS : CDATA, entités, balises', () => {
     const xml = `<rss><channel><title>X</title><item><title><![CDATA[L'été &amp; l&#233;quipe]]></title><link>https://a.be/1</link><description>&lt;p&gt;Bon&lt;/p&gt; jour</description><pubDate>Fri, 25 Dec 2026 10:00:00 +0100</pubDate></item><item><title>Sans date</title><link>https://a.be/2</link></item></channel></rss>`
-    expect(lireFlux(xml, { nom: 'A', rubrique: 'sport' })).toEqual([{ titre: "L'été & léquipe", resume: 'Bon jour', lien: 'https://a.be/1', media: 'A', rubrique: 'sport', paru: '2026-12-25T09:00:00.000Z' }])
+    expect(lireFlux(xml, { nom: 'A', rubrique: 'sport' })).toEqual([{ titre: "L'été & léquipe", resume: 'Bon jour', lien: 'https://a.be/1', media: 'A', rubrique: 'sport', paru: '2026-12-25T09:00:00.000Z', image: '' }])
   })
   it('lit Atom et refuse les liens non http', () => {
     const e = (l) => `<entry><title>T</title><link rel="self" href="https://a.be/self"/><link href="${l}"/><published>2026-12-25T10:00:00Z</published></entry>`
@@ -35,6 +36,15 @@ describe('flux', () => {
   it('Google : retrouve le média et retire son nom du titre', () => {
     const xml = '<item><title>Jornet gagne - Ouest-France</title><link>https://news.google.com/a</link><pubDate>Fri, 25 Dec 2026 10:00:00 GMT</pubDate><source url="https://of.fr">Ouest-France</source></item>'
     expect(lireFlux(xml, { nom: 'Google', google: true })[0]).toMatchObject({ titre: 'Jornet gagne', media: 'Ouest-France' })
+  })
+  it('garde la photo, pas le logo répété', () => {
+    const i = (n, img) => `<item><title>T${n}</title><link>https://a.be/${n}</link><pubDate>Fri, 25 Dec 2026 10:00:00 GMT</pubDate><enclosure url="${img}" type="image/jpeg"/></item>`
+    const xml = i(1, 'https://a.be/p.jpg?a=1&amp;b=2') + [2, 3, 4].map((n) => i(n, 'https://a.be/logo.png')).join('') + i(5, 'http://a.be/x.jpg')
+    expect(lireFlux(xml, { nom: 'A' }).map((a) => a.image)).toEqual(['https://a.be/p.jpg?a=1&b=2', '', '', '', ''])
+  })
+  it('le doublon apporte photo et lien direct', () => {
+    const direct = { ...art(1), lien: 'https://media.be/1', image: 'https://media.be/1.jpg' }
+    expect(fusionner([art(1)], [direct])).toEqual([direct])
   })
   it('fusionne sans doublon', () => {
     expect(fusionner([art(1)], [art(1), { ...art(1), lien: 'https://x.be/bis' }, art(2)])).toHaveLength(2)
@@ -87,4 +97,10 @@ describe('préparation', () => {
     expect((await preparer(base, { maintenant: plusTard(5), lire, avecIa: true, demander: panne })).etat).toBe('deja-prete')
     expect((await preparer(base, { maintenant: plusTard(11), lire, avecIa: true, demander: async () => ({ infos: [{ phrase: 'Ok.', articles: [1] }] }) })).mode).toBe('ia')
   })
+})
+
+it('à la une : importance, alternance, photo', () => {
+  const i = (id, rubrique, importance = 1, image = '') => ({ id, rubrique, importance, image })
+  const une = choisirUne([i(1, 'belgique'), i(2, 'belgique', 1, 'x'), i(3, 'belgique'), i(4, 'sport'), i(5, 'sport'), i(6, 'trail', 3)])
+  expect(une.map((x) => x.id)).toEqual([6, 2, 4, 1, 5])
 })

@@ -15,3 +15,9 @@ export const hier = (maintenant = new Date()) => decalerJour(jourDe(maintenant),
 
 export const jourEnLettres = (jour) =>
   new Intl.DateTimeFormat('fr-BE', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${jour}T12:00:00Z`))
+
+// « ven. » + « 25 », pour les pastilles du choix du jour
+export function jourCourt(jour) {
+  const d = new Date(`${jour}T12:00:00Z`)
+  return { nom: new Intl.DateTimeFormat('fr-BE', { timeZone: 'UTC', weekday: 'short' }).format(d).replace('.', ''), numero: d.getUTCDate() }
+}
