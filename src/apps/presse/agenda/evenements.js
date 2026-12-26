@@ -18,7 +18,7 @@ const CDM = 'Coupe du monde'
 const LISTE = [
   // Cyclo-cross 2026-2027
   ['cyclocross', '2026-12-26', '', 'Cyclo-cross de Gavere', CDM, { avec: [WOUT, MATHIEU] }],
-  ['cyclocross', '2026-12-27', '', 'Cyclo-cross de Namur', CDM],
+  ['cyclocross', '2026-12-27', '', 'Cyclo-cross de Namur', CDM, { avec: [WOUT] }],
   ['cyclocross', '2026-12-29', '', 'Cyclo-cross de Besançon', CDM],
   ['cyclocross', '2026-12-30', '', 'Cyclo-cross de Diegem', 'Superprestige', { avec: [WOUT] }],
   ['cyclocross', '2027-01-01', '', 'Cyclo-cross de Baal', 'Trophée X²O', { avec: [WOUT] }],
@@ -49,7 +49,7 @@ const LISTE = [
   ['velo', '2027-03-31', '', 'À travers la Flandre', 'Belgique'],
   ['velo', '2027-04-04', '', 'Tour des Flandres', 'Monument, Belgique', { avec: [REMCO], grand }],
   ['velo', '2027-04-05', '2027-04-10', 'Tour du Pays basque', 'Espagne'],
-  ['velo', '2027-04-11', '', 'Paris-Roubaix', 'Monument, France', { grand }],
+  ['velo', '2027-04-11', '', 'Paris-Roubaix', 'Monument, France, date à confirmer', { grand }],
   ['velo', '2027-04-18', '', 'Amstel Gold Race', 'Pays-Bas', { avec: [REMCO], grand }],
   ['velo', '2027-04-21', '', 'Flèche wallonne', 'Belgique', { grand }],
   ['velo', '2027-04-25', '', 'Liège-Bastogne-Liège', 'Monument, Belgique', { avec: [REMCO], grand }],
