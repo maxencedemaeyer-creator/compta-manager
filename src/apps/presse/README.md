@@ -9,6 +9,9 @@ Ouvre directement sur le **condensé de la journée précédente** : une phrase 
 4. **Sans clé d'API** : une tâche Claude planifiée appelle `GET /api/presse?travail=1` (consigne + articles), écrit les phrases et les renvoie en `POST` (`{empreinte, infos}`).
 5. Sans clé ni tâche, en panne ou quota dépassé : titres bruts, refaits avec l'IA dès que possible (au plus toutes les 10 minutes).
 
+## Politique
+Politique et géopolitique sont masquées par défaut (bouton « Politique masquée » en bas). L'IA marque chaque info (`politique`) ; `politique.js` sert de filet par mots-clés.
+
 ## Calendrier
 `?vue=calendrier` : événements de la semaine, puis les prochains grands rendez-vous. Dates fixes dans `agenda/evenements.js` (**à compléter chaque année en décembre**) ; matchs de l'Union lus sur Wikipédia par `serveur/matchs.js` et gardés dans `presseAgenda/matchs`.
 

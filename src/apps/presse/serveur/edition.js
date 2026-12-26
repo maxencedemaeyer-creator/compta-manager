@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { COLLECTION_COLLECTE, COLLECTION_EDITIONS, SOURCES } from '../reglages.js'
+import { COLLECTION_COLLECTE, COLLECTION_EDITIONS, SOURCES, VERSION_EDITION } from '../reglages.js'
 import { decalerJour, jourDe } from '../dates.js'
 import { fusionner, lireSources } from './flux.js'
 import { choisirArticles, condenseTitres, CONSIGNE, lireReponse, texteArticles } from './condense.js'
@@ -56,7 +56,7 @@ export async function preparer(base, { tache = false, maintenant = new Date(), l
   const [{ parJour, pannes }] = await Promise.all([ramasser(base, maintenant, lire), tache && matchs(base, maintenant)])
   if (!refaire) return { jour: veille, etat: 'ramassage', pannes }
   const contenu = await fabriquer(parJour[veille], { avecIa, demander })
-  await base.ecrire(COLLECTION_EDITIONS, veille, { jour: veille, genereLe: maintenant.getTime(), nbArticles: parJour[veille].length, pannes, ...contenu })
+  await base.ecrire(COLLECTION_EDITIONS, veille, { jour: veille, version: VERSION_EDITION, genereLe: maintenant.getTime(), nbArticles: parJour[veille].length, pannes, ...contenu })
   return { jour: veille, etat: 'faite', mode: contenu.mode, pannes }
 }
 
@@ -66,6 +66,8 @@ export async function preparer(base, { tache = false, maintenant = new Date(), l
 //  2. deposerTravail : les phrases reviennent, contrôlées comme celles d'une IA.
 //  L'empreinte garantit que les numéros d'articles n'ont pas bougé entre les deux.
 // -------------------------------------------------------------
+const dejaFait = (edition) => edition?.mode === 'ia' && edition.version === VERSION_EDITION
+
 async function travail(base, maintenant) {
   const veille = decalerJour(jourDe(maintenant), -1)
   const [edition, collecte] = await Promise.all([base.lire(COLLECTION_EDITIONS, veille), base.lire(COLLECTION_COLLECTE, veille)])
@@ -77,17 +79,17 @@ async function travail(base, maintenant) {
 export async function donnerTravail(base, { maintenant = new Date(), lire = lireSources, matchs = majMatchs } = {}) {
   const [, nbMatchs] = await Promise.all([ramasser(base, maintenant, lire), matchs(base, maintenant)])
   const { veille, edition, articles, texte, empreinte } = await travail(base, maintenant)
-  if (edition?.mode === 'ia') return { jour: veille, etat: 'deja-fait', nbMatchs }
+  if (dejaFait(edition)) return { jour: veille, etat: 'deja-fait', nbMatchs }
   if (!articles.length) return { jour: veille, etat: 'aucun-article', nbMatchs }
   return { jour: veille, etat: 'a-faire', nbMatchs, empreinte, consigne: CONSIGNE, articles: texte }
 }
 
-export async function deposerTravail(base, { empreinte, infos } = {}, { maintenant = new Date() } = {}) {
+export async function deposerTravail(base, { empreinte, infos, politiques } = {}, { maintenant = new Date() } = {}) {
   const t = await travail(base, maintenant)
-  if (t.edition?.mode === 'ia') return { jour: t.veille, etat: 'deja-fait' }
+  if (dejaFait(t.edition)) return { jour: t.veille, etat: 'deja-fait' }
   if (empreinte !== t.empreinte) return { jour: t.veille, etat: 'articles-changes' }
-  const resultat = lireReponse({ infos }, t.articles)
+  const resultat = lireReponse({ infos, politiques }, t.articles)
   if (!resultat.infos.length) return { jour: t.veille, etat: 'inutilisable' }
-  await base.ecrire(COLLECTION_EDITIONS, t.veille, { jour: t.veille, genereLe: maintenant.getTime(), nbArticles: t.articles.length, pannes: [], mode: 'ia', par: 'claude', ...resultat })
+  await base.ecrire(COLLECTION_EDITIONS, t.veille, { jour: t.veille, version: VERSION_EDITION, genereLe: maintenant.getTime(), nbArticles: t.articles.length, pannes: [], mode: 'ia', par: 'claude', ...resultat })
   return { jour: t.veille, etat: 'enregistre', recues: infos.length, gardees: resultat.infos.length }
 }

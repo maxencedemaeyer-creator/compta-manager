@@ -28,7 +28,7 @@ export const FAVORIS_SPORT = ['Union Saint-Gilloise', 'Wout van Aert', 'Remco Ev
 export const GRANDS_RENDEZ_VOUS = [
   'fléchettes : seulement les plus grands tournois de la PDC (Mondial, World Masters, Premier League, World Matchplay, World Grand Prix, Grand Slam)',
   'boxe : seulement les énormes combats entre stars, influenceurs compris (style Jake Paul - Cédric Doumbè), leur annonce officielle avec la date et leur résultat',
-  'tennis : les quatre Grands Chelems, et les infos importantes sur Carlos Alcaraz, Jannik Sinner et les Belges Alexander Blockx, Zizou Bergs et Raphaël Collignon',
+  'tennis : les quatre Grands Chelems, et les infos importantes sur Carlos Alcaraz, Jannik Sinner et les Belges Zizou Bergs, Raphaël Collignon et Alexander Blockx',
   'NBA et NFL : seulement les playoffs, les finales et le Super Bowl, pas la saison régulière',
   'padel : seulement les vainqueurs et finalistes (noms des paires) des plus gros tournois du circuit mondial Premier Padel, rien d’autre',
 ]
@@ -76,6 +76,9 @@ export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 //   presseEditions/<AAAA-MM-JJ> : le condensé de cette journée
 //   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
 //   presseAgenda/matchs : les matchs de l'Union pour le calendrier
+// À augmenter quand la forme du condensé change : celui de la veille est alors refait
+export const VERSION_EDITION = 2
+
 export const COLLECTION_EDITIONS = 'presseEditions'
 export const COLLECTION_COLLECTE = 'presseCollecte'
 export const COLLECTION_AGENDA = 'presseAgenda'

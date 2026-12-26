@@ -6,6 +6,7 @@ import '@fontsource/bricolage-grotesque/latin-800.css'
 import './presse.css'
 import { RUBRIQUES } from './reglages.js'
 import { decalerJour, hier, jourCourt, jourEnLettres } from './dates.js'
+import { estPolitique } from './politique.js'
 import { useEdition } from './acces.js'
 import { choisirUne } from './selection.js'
 import Calendrier from './Calendrier.jsx'
@@ -70,6 +71,15 @@ function Ligne({ info }) {
   )
 }
 
+const Article = ({ a }) => (
+  <li className="border-b border-neutral-200 last:border-0">
+    <a href={a.lien} target="_blank" rel="noopener noreferrer" className="flex gap-3 py-3 text-[15px] leading-snug text-neutral-800 hover:underline">
+      <span className="mt-1.5"><Pastille rubrique={a.rubrique} /></span>
+      <span>{a.titre} <span className="text-neutral-600">{a.media}</span></span>
+    </a>
+  </li>
+)
+
 function Reste({ articles }) {
   const [ouvert, setOuvert] = useState(false)
   if (!articles.length) return null
@@ -81,16 +91,24 @@ function Reste({ articles }) {
       </button>
       {ouvert && (
         <ul className="mt-2">
-          {articles.map((a) => (
-            <li key={a.lien} className="border-b border-neutral-200 last:border-0">
-              <a href={a.lien} target="_blank" rel="noopener noreferrer" className="flex gap-3 py-3 text-[15px] leading-snug text-neutral-800 hover:underline">
-                <span className="mt-1.5"><Pastille rubrique={a.rubrique} /></span>
-                <span>{a.titre} <span className="text-neutral-600">{a.media}</span></span>
-              </a>
-            </li>
-          ))}
+          {articles.map((a) => <Article key={a.lien} a={a} />)}
         </ul>
       )}
+    </section>
+  )
+}
+
+// Politique et géopolitique : masquées, consultables d'un appui
+function Politique({ infos, articles }) {
+  const [ouvert, setOuvert] = useState(false)
+  if (!infos.length && !articles.length) return null
+  return (
+    <section className="mt-2">
+      <button type="button" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert} className="flex min-h-11 w-full items-center justify-between rounded-xl bg-neutral-100 px-4 text-left text-[15px] font-semibold text-black hover:bg-neutral-200">
+        {ouvert ? 'Politique et géopolitique' : `Politique masquée (${infos.length + articles.length})`}
+        <ChevronDown className={`h-5 w-5 transition-transform ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {ouvert && <ul className="mt-2">{infos.map((i, n) => <Ligne key={i.sources[0]?.lien || n} info={i} />)}{articles.map((a) => <Article key={a.lien} a={a} />)}</ul>}
     </section>
   )
 }
@@ -111,11 +129,17 @@ function Message({ children, action }) {
 function Edition({ edition }) {
   const [rubrique, setRubrique] = useState(null) // null = tout
   const feuille = useRef(null)
-  const une = useMemo(() => choisirUne(edition.infos), [edition])
+  const { visibles, resteVisible, cachees, resteCache } = useMemo(() => {
+    const politique = (x) => x.politique ?? estPolitique(x.phrase || x.titre, x.rubrique)
+    const reste = edition.reste || []
+    return { visibles: edition.infos.filter((i) => !politique(i)), resteVisible: reste.filter((a) => !politique(a)), cachees: edition.infos.filter(politique), resteCache: reste.filter(politique) }
+  }, [edition])
+  const une = useMemo(() => choisirUne(visibles), [visibles])
   // « Tout » : sans répéter la une. Dans un onglet : toutes les infos de la rubrique.
-  const infos = rubrique ? edition.infos.filter((i) => i.rubrique === rubrique) : edition.infos.filter((i) => !une.includes(i))
-  const reste = (edition.reste || []).filter((a) => !rubrique || a.rubrique === rubrique)
-  const onglets = [{ id: null, nom: 'Tout' }, ...RUBRIQUES.filter((r) => edition.infos.some((i) => i.rubrique === r.id))]
+  const infos = rubrique ? visibles.filter((i) => i.rubrique === rubrique) : visibles.filter((i) => !une.includes(i))
+  const deLaRubrique = (x) => !rubrique || x.rubrique === rubrique
+  const reste = resteVisible.filter(deLaRubrique)
+  const onglets = [{ id: null, nom: 'Tout' }, ...RUBRIQUES.filter((r) => visibles.some((i) => i.rubrique === r.id))]
 
   function choisir(id) {
     setRubrique(id)
@@ -145,6 +169,7 @@ function Edition({ edition }) {
           {edition.mode === 'titres' && <p className="mb-1 text-[13px] text-neutral-600">Titres d’origine, pas encore résumés.</p>}
           <ul>{RUBRIQUES.flatMap((r) => infos.filter((i) => i.rubrique === r.id)).map((i, n) => <Ligne key={i.sources[0]?.lien || n} info={i} />)}</ul>
           <Reste articles={reste} />
+          <Politique key={rubrique} infos={cachees.filter(deLaRubrique)} articles={resteCache.filter(deLaRubrique)} />
         </div>
       </div>
     </main>

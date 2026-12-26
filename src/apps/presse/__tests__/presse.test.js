@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { RUBRIQUES } from '../reglages.js'
+import { RUBRIQUES, VERSION_EDITION } from '../reglages.js'
 import { decalerJour, hier, jourDe } from '../dates.js'
 import { fusionner, lireFlux } from '../serveur/flux.js'
 import { condenseTitres, lireReponse } from '../serveur/condense.js'
@@ -7,6 +7,7 @@ import { decoderChamps, encoderChamps } from '../serveur/base.js'
 import { lireMatchs, majMatchs, pageSaison } from '../serveur/matchs.js'
 import { EVENEMENTS } from '../agenda/evenements.js'
 import { bientot, lundiDe, semaine } from '../agenda/semaine.js'
+import { estPolitique } from '../politique.js'
 import { choisirUne } from '../selection.js'
 import { deposerTravail, donnerTravail, preparer } from '../serveur/edition.js'
 
@@ -179,5 +180,29 @@ describe('calendrier', () => {
     const s = semaine(liste, '2026-12-28', '2026-12-30')
     expect([s.enCours, s.jours.flatMap((j) => j.liste), s.passes].map((l) => l.map((x) => x.titre))).toEqual([['long'], ['dimanche'], ['lundi']])
     expect(bientot(liste, '2026-12-28').map((x) => x.titre)).toEqual(['apres'])
+  })
+})
+
+describe('politique masquée', () => {
+  it('mots-clés : seulement en Belgique et Monde', () => {
+    expect(estPolitique('Trump menace Cuba', 'monde')).toBe(true)
+    expect(estPolitique('Le MR victime d’un piratage', 'belgique')).toBe(true)
+    expect(estPolitique('Serbie : un premier test électoral, des élections en vue', 'monde')).toBe(true)
+    expect(estPolitique('Un député démissionne', 'belgique')).toBe(true)
+    expect(estPolitique('Trump assiste au Super Bowl', 'sport')).toBe(false)
+    expect(estPolitique('De la neige attendue en Belgique', 'belgique')).toBe(false)
+    expect(estPolitique('Une Prusse d’antan au musée', 'monde')).toBe(false)
+  })
+  it('l’IA marque les infos et le reste ; le maximum se compte sans la politique', () => {
+    const max = RUBRIQUES.find((r) => r.id === 'monde').max
+    const articles = Array.from({ length: max + 9 }, (_, i) => art(i + 1, 'monde'))
+    const infos = articles.slice(0, max + 7).map((_, i) => ({ rubrique: 'monde', phrase: `P${i}.`, politique: i < 7, articles: [i + 1] }))
+    const r = lireReponse({ infos, politiques: [max + 9] }, articles)
+    expect([r.infos.filter((i) => i.politique).length, r.infos.filter((i) => !i.politique).length]).toEqual([5, max])
+    expect(r.reste.find((a) => a.titre === `Titre ${max + 9}`)).toEqual({ titre: `Titre ${max + 9}`, media: `M${max + 9}`, lien: `https://x.be/${max + 9}`, rubrique: 'monde', politique: true })
+  })
+  it('un condensé d’une ancienne version est refait', async () => {
+    const base = fausseBase({ 'presseEditions/2026-12-25': { mode: 'ia', version: VERSION_EDITION - 1, infos: [{}] }, 'presseCollecte/2026-12-25': { articles: [art(1)] } })
+    expect((await donnerTravail(base, { maintenant, lire: async () => ({ articles: [], pannes: [] }), matchs: async () => 0 })).etat).toBe('a-faire')
   })
 })
