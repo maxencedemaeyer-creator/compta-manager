@@ -13,8 +13,8 @@ export const RUBRIQUES = [
   { id: 'monde', nom: 'Monde', max: 6, consigne: 'actualité internationale' },
   { id: 'sciences', nom: 'Sciences & tech', court: 'Sciences', max: 10, consigne: 'découvertes et études marquantes (espace, santé, nature, archéologie, physique) et grandes nouveautés tech (intelligence artificielle, smartphones, applis, réseaux sociaux, pannes et piratages importants) ; dis ce qui a été découvert ou annoncé ; écarte bons plans, promos, comparatifs, tests, tutoriels, conseils santé et rappels de vieilles découvertes' },
   { id: 'cinema', nom: 'Cinéma', max: 6, consigne: 'les grosses productions mondiales (Marvel, DC, Star Wars, Disney, Pixar, grandes sagas) : sorties, bandes-annonces, dates, castings, records au box-office, Oscars ; écarte petits films, programmes télé, critiques, théories de fans ; ne dévoile jamais la fin ni un rebondissement' },
-  { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 10, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
-  { id: 'sport', nom: 'Sport', max: 14, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
+  { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 6, consigne: 'SEULEMENT les athlètes favoris, les très grandes courses (UTMB et ses finales, Golden Trail, Sierre-Zinal, Zegama, Western States, Hardrock, Diagonale des Fous, marathons de Paris, Londres, Berlin, Chicago, New York, Boston, Tokyo, JO et Mondiaux), les records du monde et les énormes annonces (mort ou dopage d’une star mondiale) ; écarte toute course locale, régionale ou nationale, ses résultats et ses reports' },
+  { id: 'sport', nom: 'Sport', max: 12, consigne: 'SEULEMENT les favoris du lecteur et les sports suivis cités plus bas, avec le cyclisme (World Tour, championnats, grands cyclo-cross) et le foot des Diables rouges, de l’Union et des grandes coupes ; tout autre sport ou sportif : uniquement une nouvelle énorme dont le monde entier parle (exemple : la mort de Tiger Woods, la retraite d’une légende, un titre olympique ou mondial belge) ; sinon écarte, même s’il reste de la place' },
 ]
 
 // Athlètes suivis : une recherche Google Actualités par groupe, et priorité dans le tri de l'IA.
@@ -70,7 +70,7 @@ export const SOURCES = [
   { id: 'google-tech', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 30, url: rechercheGoogle('site:numerama.com OR site:frandroid.com OR site:01net.com OR site:next.ink') },
   { id: 'google-ia', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 20, url: rechercheGoogle('(OpenAI OR ChatGPT OR Anthropic OR Gemini OR Mistral OR Apple OR SpaceX) (annonce OR lance OR dévoile)') },
   { id: 'google-cinema', nom: 'Google Actualités', rubrique: 'cinema', google: true, max: 30, url: rechercheGoogle('film (Marvel OR Avengers OR "Star Wars" OR "DC Studios" OR Disney OR Pixar OR "box-office" OR blockbuster) (sortie OR "bande-annonce" OR casting OR record OR annonce)') },
-  { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('"ultra-trail" OR "trail running" OR UTMB OR marathon') },
+  { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('UTMB OR "Golden Trail" OR "Sierre-Zinal" OR "Western States" OR "record du monde du marathon" OR "marathon de Paris" OR "marathon de Londres" OR "marathon de New York"') },
 ]
 
 // Faux sites d'info vus dans Google Actualités (morceau du nom du média)
@@ -84,7 +84,7 @@ export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 //   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
 //   presseAgenda/matchs : les matchs de l'Union pour le calendrier
 // À augmenter quand la forme du condensé change : celui de la veille est alors refait
-export const VERSION_EDITION = 4
+export const VERSION_EDITION = 5
 
 export const COLLECTION_EDITIONS = 'presseEditions'
 export const COLLECTION_COLLECTE = 'presseCollecte'
