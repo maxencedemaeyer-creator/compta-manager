@@ -42,6 +42,14 @@ function objetA(texte, debut) {
   return ''
 }
 
+// 3 = épuisé, 5 = annulé. Le statut global reste « ouvert » tant qu'il reste un pack VIP ou une liste d'attente :
+// c'est la vente générale (typeId 2) qui dit si le concert est complet.
+function etatLN(e) {
+  if (e.allTicketStatus === 5) return 'annule'
+  const generale = (e.tickets || []).filter((t) => t.isVisible && t.typeId === 2)
+  return e.allTicketStatus === 3 || (generale.length > 0 && generale.every((t) => t.ticketStatus === 3)) ? 'complet' : ''
+}
+
 export function lireLiveNation(html, salle) {
   const flux = [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((m) => JSON.parse(m[1])).join('')
   const vus = new Map()
@@ -62,7 +70,7 @@ export function lireLiveNation(html, salle) {
       artiste: nettoyer((e.lineup || []).find((a) => a.isPrimary)?.name || e.name),
       titre: nettoyer(e.name), jour: e.eventDate.slice(0, 10), salle, ventes,
       genres: [...new Set(genres.filter((g) => !PAS_DES_CONCERTS.includes(g)).map((g) => STYLES[g] ?? g).filter(Boolean))],
-      etat: { 3: 'complet', 5: 'annule' }[e.allTicketStatus] || '',
+      etat: etatLN(e),
       lien: `${LN}${chemin.startsWith('/') ? chemin : `/${chemin}`}`,
     })
   }
@@ -167,4 +175,4 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
     return 0
   }
 }
-const VERSION = 2 // à augmenter quand la forme d'un concert change
+const VERSION = 3 // à augmenter quand la forme d'un concert change

@@ -255,6 +255,11 @@ describe('concerts', () => {
     expect(r[0].ventes.map((v) => v.nom)).toEqual(['Vente générale', 'Prévente'])
   })
 
+  it('Live Nation : complet dès que la vente générale est épuisée, même s’il reste des packs', () => {
+    const etat = (general, vip) => lireLiveNation(page({ ...evenement, tickets: evenement.tickets.map((t) => ({ ...t, ticketStatus: t.typeId === 2 ? general : vip })) }), 'ing')[0].etat
+    expect([etat(3, 1), etat(1, 3), etat(1, 1)]).toEqual(['complet', '', ''])
+  })
+
   it('Ancienne Belgique : date, complet, annulé', () => {
     expect(lireAB(carte('Étienne Daho', "mar 12 janv '27", 'Complet'))).toMatchObject([{ jour: '2027-01-12', etat: 'complet' }])
     expect(lireAB(carte('X', "dim 1 août '27", 'Annulé'))).toMatchObject([{ jour: '2027-08-01', etat: 'annule' }])
