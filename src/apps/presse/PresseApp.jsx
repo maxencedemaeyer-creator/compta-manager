@@ -33,9 +33,9 @@ function Jours({ dernier, jour, choisir }) {
         const { nom, numero } = jourCourt(j)
         const actif = j === jour
         return (
-          <button key={j} type="button" onClick={() => choisir(j)} aria-pressed={actif} aria-label={jourEnLettres(j)} style={actif ? styleActif('monde') : undefined} className={`flex h-14 flex-col items-center justify-center rounded-2xl ${actif ? 'presse-actif text-black' : 'text-neutral-600 hover:bg-neutral-100'}`}>
-            <span className="text-xs">{nom}</span>
-            <span className="presse-titre text-lg font-semibold leading-tight">{numero}</span>
+          <button key={j} type="button" onClick={() => choisir(j)} aria-pressed={actif} aria-label={jourEnLettres(j)} style={actif ? styleActif('monde') : undefined} className={`flex h-11 flex-col items-center justify-center rounded-xl ${actif ? 'presse-actif text-black' : 'text-neutral-600 hover:bg-neutral-100'}`}>
+            <span className="text-[11px] leading-none">{nom}</span>
+            <span className="presse-titre mt-0.5 text-[15px] font-semibold leading-none">{numero}</span>
           </button>
         )
       })}
@@ -45,12 +45,12 @@ function Jours({ dernier, jour, choisir }) {
 
 function CarteUne({ info, rang }) {
   return (
-    <a href={info.sources[0]?.lien} target="_blank" rel="noopener noreferrer" className="presse-carte presse-entree block w-[82vw] max-w-[21rem] shrink-0 snap-center" style={{ animationDelay: `${rang * 60}ms` }}>
-      <div className="rounded-[1.75rem]" style={{ boxShadow: `0 14px 32px -14px ${neon(info.rubrique)[1]}` }}>
-        <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} prioritaire={rang < 2} className="aspect-[4/3] rounded-[1.75rem]" />
+    <a href={info.sources[0]?.lien} target="_blank" rel="noopener noreferrer" className="presse-carte presse-entree block w-[62vw] max-w-[16rem] shrink-0 snap-start" style={{ animationDelay: `${rang * 60}ms` }}>
+      <div className="rounded-2xl" style={{ boxShadow: `0 10px 22px -12px ${neon(info.rubrique)[1]}` }}>
+        <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} prioritaire={rang < 2} className="aspect-[16/9] rounded-2xl" />
       </div>
-      <p className="presse-titre mt-5 text-[1.4rem] font-semibold leading-[1.2] text-black">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}</p>
-      <p className="mt-2 truncate text-sm text-neutral-600">{medias(info)}</p>
+      <p className="presse-titre mt-3 text-[17px] font-semibold leading-[1.2] text-black">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}</p>
+      <p className="mt-1 truncate text-[13px] text-neutral-600">{medias(info)}</p>
     </a>
   )
 }
@@ -58,12 +58,12 @@ function CarteUne({ info, rang }) {
 function Ligne({ info }) {
   return (
     <li className="border-b border-neutral-200 last:border-0">
-      <a href={info.sources[0]?.lien} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 py-4">
+      <a href={info.sources[0]?.lien} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 py-2.5">
+        <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} className="h-11 w-11 shrink-0 rounded-xl" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-medium leading-snug text-black group-hover:underline">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}</span>
-          <span className="mt-1 block truncate text-sm text-neutral-600">{medias(info)}</span>
+          <span className="block text-[15px] font-medium leading-snug text-black group-hover:underline">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}</span>
+          <span className="block truncate text-[13px] text-neutral-600">{medias(info)}</span>
         </span>
-        {info.image && <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} className="h-16 w-16 shrink-0 rounded-2xl" />}
       </a>
     </li>
   )
@@ -73,8 +73,8 @@ function Reste({ articles }) {
   const [ouvert, setOuvert] = useState(false)
   if (!articles.length) return null
   return (
-    <section className="mt-8">
-      <button type="button" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert} className="flex min-h-14 w-full items-center justify-between rounded-2xl bg-neutral-100 px-5 text-left font-semibold text-black hover:bg-neutral-200">
+    <section className="mt-4">
+      <button type="button" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert} className="flex min-h-11 w-full items-center justify-between rounded-xl bg-neutral-100 px-4 text-[15px] text-left font-semibold text-black hover:bg-neutral-200">
         Voir tout le reste ({articles.length})
         <ChevronDown className={`h-5 w-5 transition-transform ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
@@ -124,33 +124,25 @@ function Edition({ edition }) {
   return (
     <main>
       <h2 className="sr-only">À la une</h2>
-      <div className="presse-defile mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[9vw] pb-6 md:px-8">
+      <div className="presse-defile mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 md:justify-center">
         {une.map((i, n) => <CarteUne key={i.sources[0]?.lien || n} info={i} rang={n} />)}
       </div>
       <div ref={feuille} className="min-h-[70dvh] pb-[max(4rem,env(safe-area-inset-bottom))]">
         <div className="sticky top-0 z-10 bg-white/95 pt-[env(safe-area-inset-top)]">
-          <div className="presse-defile mx-auto flex max-w-2xl gap-2 overflow-x-auto px-5 py-4" role="group" aria-label="Rubriques">
+          <div className="presse-defile mx-auto flex max-w-2xl gap-1.5 overflow-x-auto px-4 py-2" role="group" aria-label="Rubriques">
             {onglets.map((o) => {
               const actif = o.id === rubrique
               return (
-                <button key={o.nom} type="button" aria-pressed={actif} onClick={() => choisir(o.id)} style={actif ? styleActif(o.id) : undefined} className={`flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-semibold ${actif ? 'presse-actif text-black' : 'border-2 border-neutral-200 text-neutral-700 hover:border-neutral-400'}`}>
+                <button key={o.nom} type="button" aria-pressed={actif} onClick={() => choisir(o.id)} style={actif ? styleActif(o.id) : undefined} className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${actif ? 'presse-actif text-black' : 'border-2 border-neutral-200 text-neutral-700 hover:border-neutral-400'}`}>
                   {o.id && <Pastille rubrique={o.id} />}{o.court || o.nom}
                 </button>
               )
             })}
           </div>
         </div>
-        <div className="mx-auto max-w-2xl px-5">
-          {edition.mode === 'titres' && <p className="mb-2 text-sm text-neutral-600">Titres d’origine, pas encore résumés.</p>}
-          {RUBRIQUES.map((r) => {
-            const liste = infos.filter((i) => i.rubrique === r.id)
-            return liste.length > 0 && (
-              <section key={r.id} className="pb-4 pt-3">
-                <h3 className="presse-titre flex items-center gap-2.5 text-2xl font-extrabold text-black"><Pastille rubrique={r.id} />{r.nom}</h3>
-                <ul>{liste.map((i, n) => <Ligne key={i.sources[0]?.lien || n} info={i} />)}</ul>
-              </section>
-            )
-          })}
+        <div className="mx-auto max-w-2xl px-4">
+          {edition.mode === 'titres' && <p className="mb-1 text-[13px] text-neutral-600">Titres d’origine, pas encore résumés.</p>}
+          <ul>{RUBRIQUES.flatMap((r) => infos.filter((i) => i.rubrique === r.id)).map((i, n) => <Ligne key={i.sources[0]?.lien || n} info={i} />)}</ul>
           <Reste articles={reste} />
         </div>
       </div>
@@ -175,18 +167,14 @@ export default function PresseApp({ retour = '/' }) {
     return () => document.removeEventListener('visibilitychange', verifier)
   }, [dernier])
 
-  const nb = etat === 'prete' ? edition.infos.length : 0
   return (
     <div className="min-h-[100dvh] bg-white text-black">
-      <header className="pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="pt-[max(0.25rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-3">
           <Link to={retour} aria-label="Retour à l’accueil" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-neutral-100"><ArrowLeft className="h-5 w-5" /></Link>
-          <div className="min-w-0">
-            <h1 className="presse-titre text-2xl font-extrabold leading-tight">{jour === dernier ? 'Hier en bref' : 'Ce jour-là en bref'}</h1>
-            <p className="truncate text-sm text-neutral-600"><span className="inline-block first-letter:uppercase">{jourEnLettres(jour)}</span>{nb > 0 && `, ${nb} infos`}</p>
-          </div>
+          <h1 className="presse-titre truncate text-lg font-semibold first-letter:uppercase">{jourEnLettres(jour)}</h1>
         </div>
-        <div className="mt-4"><Jours dernier={dernier} jour={jour} choisir={setJour} /></div>
+        <div className="mt-1"><Jours dernier={dernier} jour={jour} choisir={setJour} /></div>
       </header>
 
       {etat === 'chargement' && <Message>Ouverture du condensé…</Message>}
