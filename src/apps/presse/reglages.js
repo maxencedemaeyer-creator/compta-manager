@@ -12,7 +12,7 @@ export const RUBRIQUES = [
   { id: 'belgique', nom: 'Belgique', max: 8, consigne: 'actualité belge : politique, société, économie, faits marquants' },
   { id: 'monde', nom: 'Monde', max: 6, consigne: 'actualité internationale' },
   { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 10, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
-  { id: 'sport', nom: 'Sport', max: 10, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
+  { id: 'sport', nom: 'Sport', max: 14, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
 ]
 
 // Athlètes suivis : une recherche Google Actualités par groupe, et priorité dans le tri de l'IA.
@@ -24,6 +24,15 @@ export const ATHLETES = [
 // Favoris hors trail : une recherche pour tous, même priorité dans le tri de l'IA.
 export const FAVORIS_SPORT = ['Union Saint-Gilloise', 'Wout van Aert', 'Remco Evenepoel', 'Mathieu van der Poel', 'Diables rouges']
 
+// Sports suivis seulement pour les très grands rendez-vous (consigne donnée à l'IA)
+export const GRANDS_RENDEZ_VOUS = [
+  'fléchettes : seulement les plus grands tournois de la PDC (Mondial, World Masters, Premier League, World Matchplay, World Grand Prix, Grand Slam)',
+  'boxe : seulement les énormes combats entre stars, influenceurs compris (style Jake Paul - Cédric Doumbè), leur annonce officielle avec la date et leur résultat',
+  'tennis : les quatre Grands Chelems, et les infos importantes sur Carlos Alcaraz, Jannik Sinner et les Belges Alexander Blockx, Zizou Bergs et Raphaël Collignon',
+  'NBA et NFL : seulement les playoffs, les finales et le Super Bowl, pas la saison régulière',
+  'padel : seulement les vainqueurs et finalistes (noms des paires) des plus gros tournois du circuit mondial Premier Padel, rien d’autre',
+]
+
 // Recherche Google Actualités (dernières 48 h ; le tri par jour est fait ensuite)
 export function rechercheGoogle(requete, langue = 'fr') {
   const zone = langue === 'en' ? 'hl=en-US&gl=US&ceid=US:en' : 'hl=fr&gl=BE&ceid=BE:fr'
@@ -32,7 +41,7 @@ export function rechercheGoogle(requete, langue = 'fr') {
 
 const noms = (liste) => liste.map((n) => `"${n}"`).join(' OR ')
 
-// Sources. rubrique = rubrique de départ (l'IA peut reclasser). google = le vrai média est dans chaque article.
+// Sources. rubrique = rubrique de départ (l'IA peut reclasser). google = le vrai média est dans chaque article. max = articles gardés à chaque passage.
 export const SOURCES = [
   { id: 'rtbf', nom: 'RTBF', rubrique: 'belgique', url: 'https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml' },
   { id: 'lequipe', nom: "L'Équipe", rubrique: 'sport', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/' },
@@ -49,6 +58,11 @@ export const SOURCES = [
     ))
   ),
   { id: 'google-favoris', nom: 'Google Actualités', rubrique: 'sport', google: true, url: rechercheGoogle(noms(FAVORIS_SPORT)) },
+  { id: 'google-darts', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('fléchettes PDC OR "Luke Littler" OR "Premier League Darts"') },
+  { id: 'google-boxe', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('boxe ("Jake Paul" OR Doumbè OR KSI OR "Tyson Fury" OR Usyk OR Mayweather OR Canelo OR "Anthony Joshua")') },
+  { id: 'google-tennis', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('tennis (Alcaraz OR Sinner OR Blockx OR "Zizou Bergs" OR Collignon OR "Grand Chelem")') },
+  { id: 'google-us', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('"playoffs NBA" OR "finale NBA" OR "finales NBA" OR "playoffs NFL" OR "Super Bowl"') },
+  { id: 'google-padel', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('"Premier Padel" (finale OR vainqueurs OR titre OR remportent)') },
   { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('"ultra-trail" OR "trail running" OR UTMB OR marathon') },
 ]
 

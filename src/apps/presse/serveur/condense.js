@@ -1,11 +1,11 @@
-import { ATHLETES, FAVORIS_SPORT, RUBRIQUES } from '../reglages.js'
+import { ATHLETES, FAVORIS_SPORT, GRANDS_RENDEZ_VOUS, RUBRIQUES } from '../reglages.js'
 import { couper } from './flux.js'
 
 // =============================================================
 //  Des articles du jour au condensé : une phrase par info.
 // =============================================================
 const IDS = RUBRIQUES.map((r) => r.id)
-const MAX_PAR_RUBRIQUE = 90 // articles envoyés à l'IA
+const MAX_PAR_RUBRIQUE = 150 // articles envoyés à l'IA
 
 export const CONSIGNE = `Tu prépares la revue de presse quotidienne d'un lecteur belge qui ne lit aucun autre média et veut ne rien manquer d'important.
 On te donne les articles parus la veille, un par ligne : numéro | rubrique | média | titre | résumé.
@@ -21,6 +21,7 @@ Règles :
 - N'utilise que ce qui est écrit dans le titre et le résumé. Si le fait n'y figure pas clairement, écarte l'article. N'invente ni chiffre, ni nom, ni résultat.
 - Traduis en français les articles en anglais.
 - Favoris du lecteur : ${[...ATHLETES, ...FAVORIS_SPORT].join(', ')}. Garde toute info concrète à leur sujet, même mineure : résultat, participation à une course, programme, transfert, entraîneur, sponsor, blessure, film.
+- Aussi suivis, mais uniquement pour les très grands rendez-vous : ${GRANDS_RENDEZ_VOUS.join(' ; ')}.
 - Méfie-toi des sites inconnus : en cas de contradiction, suis le média reconnu.
 - importance : 3 = à ne pas manquer, 2 = important, 1 = bon à savoir.
 - rumeur : true si l'article est au conditionnel ou non confirmé.

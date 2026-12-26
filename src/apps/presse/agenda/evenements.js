@@ -2,7 +2,7 @@
 //  CALENDRIER : événements à ne pas manquer (dates vérifiées le 26/12/2026).
 //  C'est ICI qu'on ajoute un événement :
 //  [type, début, fin ou heure ou '', titre, détail, options]
-//    type    : velo, cyclocross, foot, trail, autre
+//    type    : velo, cyclocross, foot, trail, darts, boxe, tennis, nba, nfl, padel, autre
 //    options : avec = favoris annoncés au départ ; favori = mis en avant ;
 //              grand = annoncé à l'avance dans « Bientôt »
 //  Les matchs de l'Union n'y sont pas : le serveur les met à jour (serveur/matchs.js).
@@ -93,15 +93,57 @@ const LISTE = [
   ['trail', '2027-08-21', '', 'Leadville 100', 'Colorado'],
   ['trail', '2027-08-22', '2027-08-28', 'Semaine de l’UTMB', 'Chamonix, départ de l’UTMB le mercredi 25', { grand }],
 
+  // Fléchettes : les plus grands tournois de la PDC
+  ['darts', '2026-12-11', '2027-01-03', 'Championnat du monde de fléchettes', 'Londres'],
+  ['darts', '2027-01-01', '', 'Mondial de fléchettes : quarts de finale', 'Londres'],
+  ['darts', '2027-01-02', '', 'Mondial de fléchettes : demi-finales', 'Londres'],
+  ['darts', '2027-01-03', '', 'Mondial de fléchettes : finale', 'Londres, en soirée', { grand }],
+  ['darts', '2027-01-27', '2027-01-31', 'World Masters', 'Milton Keynes', { grand }],
+  ['darts', '2027-02-04', '', 'Premier League : première soirée', 'Glasgow'],
+  ['darts', '2027-03-05', '2027-03-07', 'UK Open', 'Minehead'],
+  ['darts', '2027-03-25', '', 'Premier League : soirée belge', 'AFAS Dome, Anvers', { grand }],
+  ['darts', '2027-05-27', '', 'Premier League : finale', 'Londres', { grand }],
+  ['darts', '2027-06-10', '2027-06-13', 'Coupe du monde par équipes', 'Francfort', { grand }],
+  ['darts', '2027-07-17', '2027-07-25', 'World Matchplay', 'Blackpool', { grand }],
+  ['darts', '2027-09-27', '2027-10-03', 'World Grand Prix', 'Leicester', { grand }],
+  ['darts', '2027-11-06', '2027-11-14', 'Grand Slam', 'Wolverhampton', { grand }],
+
+  // Boxe : seulement les combats de stars officiellement datés
+  ['boxe', '2027-01-30', '', 'Daniel Dubois - Joseph Parker', 'Titre mondial poids lourds WBO, Manchester', { grand }],
+  ['boxe', '2027-03-09', '', 'Naoya Inoue - Bruce Carrington', 'Titre mondial WBC, Tokyo Dome', { grand }],
+
+  // Tennis : Grands Chelems
+  ['tennis', '2027-01-17', '2027-01-31', 'Open d’Australie', 'Melbourne, sans Sinner (blessé)', { avec: ['Alcaraz'], grand }],
+  ['tennis', '2027-01-31', '', 'Open d’Australie : finale messieurs', 'Melbourne'],
+  ['tennis', '2027-05-23', '2027-06-06', 'Roland-Garros', 'Paris', { favori, grand }],
+  ['tennis', '2027-06-06', '', 'Roland-Garros : finale messieurs', 'Paris'],
+  ['tennis', '2027-06-28', '2027-07-11', 'Wimbledon', 'Londres', { favori, grand }],
+  ['tennis', '2027-07-11', '', 'Wimbledon : finale messieurs', 'Londres'],
+  ['tennis', '2027-08-30', '2027-09-12', 'US Open', 'New York', { favori, grand }],
+  ['tennis', '2027-09-12', '', 'US Open : finale messieurs', 'New York'],
+
+  // NFL et NBA : playoffs et finales
+  ['nfl', '2027-01-16', '2027-01-18', 'Playoffs NFL : premier tour', 'Wild card', { grand }],
+  ['nfl', '2027-01-23', '2027-01-24', 'Playoffs NFL : quarts de finale', 'Divisional round'],
+  ['nfl', '2027-01-31', '21:05', 'Playoffs NFL : finale NFC', 'Le vainqueur va au Super Bowl'],
+  ['nfl', '2027-02-01', '00:40', 'Playoffs NFL : finale AFC', 'Dans la nuit de dimanche à lundi'],
+  ['nfl', '2027-02-14', '', 'Super Bowl', 'Los Angeles, dans la nuit de dimanche à lundi', { grand }],
+  ['nba', '2027-04-13', '2027-04-16', 'Barrages NBA', 'Play-in'],
+  ['nba', '2027-04-17', '', 'Début des playoffs NBA', 'Jusqu’à fin mai', { grand }],
+  ['nba', '2027-06-03', '', 'Début de la finale NBA', 'Date à confirmer', { grand }],
+
+  // Padel : les plus gros tournois de Premier Padel, et Bruxelles
+  ['padel', '2027-04-05', '2027-04-10', 'Major du Qatar', 'Premier Padel, Doha', { grand }],
+  ['padel', '2027-04-18', '2027-04-25', 'Premier Padel de Bruxelles', 'Gare Maritime, Tour et Taxis', { grand }],
+  ['padel', '2027-05-31', '2027-06-06', 'Major d’Italie', 'Premier Padel, Rome', { grand }],
+  ['padel', '2027-09-06', '2027-09-12', 'Major de Paris', 'Premier Padel, Roland-Garros', { grand }],
+  ['padel', '2027-11-22', '2027-11-28', 'Major du Mexique', 'Premier Padel', { grand }],
+  ['padel', '2027-12-06', '2027-12-12', 'Finales de Premier Padel', 'Barcelone', { grand }],
+
   // Autres incontournables
-  ['autre', '2027-01-17', '2027-01-31', 'Open d’Australie', 'Tennis, Melbourne', { grand }],
   ['autre', '2027-02-01', '2027-02-14', 'Mondiaux de ski alpin', 'Crans-Montana, Suisse', { grand }],
-  ['autre', '2027-02-14', '', 'Super Bowl', 'Los Angeles, dans la nuit de dimanche à lundi'],
-  ['autre', '2027-05-30', '2027-06-13', 'Roland-Garros', 'Tennis, Paris', { grand }],
-  ['autre', '2027-06-28', '2027-07-11', 'Wimbledon', 'Tennis, Londres', { grand }],
   ['autre', '2027-07-23', '2027-07-25', 'Grand Prix de Belgique', 'Formule 1, Spa-Francorchamps', { grand }],
   ['autre', '2027-08-27', '2027-09-12', 'Coupe du monde de basket', 'Qatar'],
-  ['autre', '2027-08-30', '2027-09-12', 'US Open', 'Tennis, New York', { grand }],
   ['autre', '2027-09-10', '2027-09-19', 'Mondiaux d’athlétisme', 'Pékin', { grand }],
   ['autre', '2027-10-01', '2027-11-13', 'Coupe du monde de rugby', 'Australie', { grand }],
   ['autre', '2028-07-14', '2028-07-30', 'Jeux olympiques', 'Los Angeles', { grand }],

@@ -14,6 +14,12 @@ export const NEONS = {
   velo: ['#ffe600', '#ff8a00', '#ff3d6e'],
   cyclocross: ['#ff2e93', '#d01fff', '#6a3dff'],
   foot: ['#00e5ff', '#3d5bff', '#a020ff'],
+  darts: ['#c8ff00', '#00c853', '#ff1744'],
+  boxe: ['#ff1744', '#ff0080', '#7a00ff'],
+  tennis: ['#eaff00', '#7dff00', '#00c853'],
+  nba: ['#ffb300', '#ff6a00', '#ff2e2e'],
+  nfl: ['#00c2ff', '#0050ff', '#ff1744'],
+  padel: ['#00ffd0', '#00b8ff', '#0066ff'],
   autre: ['#ffb300', '#ff4d2e', '#ff2e93'],
 }
 export const neon = (rubrique) => NEONS[rubrique] || NEONS.monde

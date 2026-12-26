@@ -110,7 +110,7 @@ export async function lireSources(sources, { delaiMs = 9000 } = {}) {
         const octets = await rep.arrayBuffer()
         const debut = new TextDecoder('latin1').decode(octets.slice(0, 200))
         const encodage = (debut.match(/encoding=["']([\w-]+)["']/i) || [])[1] || 'utf-8'
-        const articles = lireFlux(new TextDecoder(encodage).decode(octets), source)
+        const articles = lireFlux(new TextDecoder(encodage).decode(octets), source).slice(0, source.max)
         if (!articles.length && !source.google) throw new Error('flux vide')
         return { articles }
       } catch (e) {
