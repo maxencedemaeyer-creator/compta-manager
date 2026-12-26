@@ -31,7 +31,7 @@ Règles :
 - politique : true pour la politique et la géopolitique (partis, élections, gouvernements, ministres, diplomatie, guerres, défense, sanctions). Ces infos sont masquées par défaut : le maximum par rubrique se compte SANS elles, garde-en en plus 5 au total, les plus importantes.
 - Remplis d'abord belgique et monde avec le reste : société, faits divers marquants, économie du quotidien, météo, transports, santé, culture.
 - importance : 3 = à ne pas manquer, 2 = important, 1 = bon à savoir.
-- rumeur : true si l'article est au conditionnel ou non confirmé.
+- AUCUNE rumeur, même sur un favori : écarte tout ce qui est au conditionnel, « proche de », « pisté », « pourrait », « selon nos infos », non confirmé. Seulement des faits établis ou annoncés officiellement. rumeur : true si tu as un doute, l'info sera supprimée.
 - Classe chaque info dans la bonne rubrique, même si l'article était rangé ailleurs.
 
 Réponds uniquement en JSON : {"infos":[{"rubrique":"belgique","phrase":"…","importance":2,"rumeur":false,"politique":false,"articles":[12,31]}],"politiques":[4,18]}
@@ -67,11 +67,15 @@ export function lireReponse(reponse, articles) {
     const lies = numeros.map((n) => articles[n - 1])
     const rubrique = IDS.includes(brut.rubrique) ? brut.rubrique : lies[0].rubrique
     const max = RUBRIQUES.find((r) => r.id === rubrique).max
+    if (brut.rumeur === true) { // le lecteur ne veut que des faits
+      numeros.forEach((n) => pris.add(n))
+      continue
+    }
     const politique = typeof brut.politique === 'boolean' ? brut.politique : estPolitique(String(brut.phrase || ''), rubrique)
     if (politique ? nbPolitiques >= MAX_POLITIQUES : infos.filter((i) => i.rubrique === rubrique && !i.politique).length >= max) continue
     if (politique) nbPolitiques += 1
     numeros.forEach((n) => pris.add(n))
-    infos.push({ rubrique, phrase: couper(phrase, 260), importance: [1, 2, 3].includes(brut.importance) ? brut.importance : 1, rumeur: brut.rumeur === true, politique, sources: sourcesDe(lies), image: imageDe(lies) })
+    infos.push({ rubrique, phrase: couper(phrase, 260), importance: [1, 2, 3].includes(brut.importance) ? brut.importance : 1, politique, sources: sourcesDe(lies), image: imageDe(lies) })
   }
   infos.sort((a, b) => b.importance - a.importance)
   const politiques = new Set((Array.isArray(reponse?.politiques) ? reponse.politiques : []).map(Number))
@@ -87,7 +91,7 @@ export function condenseTitres(articles) {
     const candidats = articles.filter((x) => x.rubrique === r.id && !estPolitique(x.titre, r.id))
     for (const a of candidats.slice(0, r.max)) {
       pris.add(a)
-      infos.push({ rubrique: r.id, phrase: a.titre, importance: 1, rumeur: false, politique: false, sources: sourcesDe([a]), image: imageDe([a]) })
+      infos.push({ rubrique: r.id, phrase: a.titre, importance: 1, politique: false, sources: sourcesDe([a]), image: imageDe([a]) })
     }
   }
   return { infos, reste: articles.filter((a) => !pris.has(a)).map(enReste) }

@@ -60,13 +60,14 @@ describe('condensé', () => {
   it('écarte les infos sans vrai article et range le reste', () => {
     const r = lireReponse({ infos: [
       { rubrique: 'trail', phrase: 'Jornet gagne.', importance: 1, articles: [1, 2] },
-      { rubrique: 'inconnue', phrase: 'Autre.', importance: 3, rumeur: true, articles: ['3'] },
+      { rubrique: 'inconnue', phrase: 'Autre.', importance: 3, articles: ['3'] },
+      { rubrique: 'sport', phrase: 'Transfert proche.', importance: 3, rumeur: true, articles: [5] },
       { rubrique: 'sport', phrase: 'Inventée.', articles: [99] },
       { rubrique: 'sport', phrase: 'Déjà pris.', articles: [1] },
       null,
-    ] }, [art(1), art(2), art(3), art(4)])
+    ] }, [art(1), art(2), art(3), art(4), art(5)])
     expect(r.infos.map((i) => i.phrase)).toEqual(['Autre.', 'Jornet gagne.'])
-    expect(r.infos[0]).toMatchObject({ rubrique: 'trail', rumeur: true })
+    expect(r.infos[0]).toMatchObject({ rubrique: 'trail', importance: 3 })
     expect(r.infos[1].sources).toHaveLength(2)
     expect(r.reste.map((a) => a.titre)).toEqual(['Titre 4'])
   })

@@ -24,7 +24,6 @@ const JOURS_VISIBLES = 7
 const styleActif = (rubrique) => ({ '--neon': degrade(rubrique), '--lueur': neon(rubrique)[1] })
 const Pastille = ({ rubrique }) => <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: degrade(rubrique) }} />
 
-const Rumeur = () => <span className="rounded-md bg-amber-300 px-1.5 py-0.5 text-xs font-bold text-amber-950">Rumeur</span>
 
 // Un petit bouton par média, à la fin de la phrase : ouvre le vrai article
 const Sources = ({ info }) => info.sources.map((s) => (
@@ -57,7 +56,7 @@ function CarteUne({ info, rang }) {
       <div className="rounded-2xl" style={{ boxShadow: `0 10px 22px -12px ${neon(info.rubrique)[1]}` }}>
         <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} prioritaire={rang < 2} className="aspect-[16/9] rounded-2xl" />
       </div>
-      <p className="presse-titre mt-3 text-[17px] font-semibold leading-[1.3] text-black">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}<Sources info={info} /></p>
+      <p className="presse-titre mt-3 text-[17px] font-semibold leading-[1.3] text-black">{info.phrase}<Sources info={info} /></p>
     </article>
   )
 }
@@ -66,7 +65,7 @@ function Ligne({ info }) {
   return (
     <li className="flex items-center gap-3 border-b border-neutral-200 py-2.5 last:border-0">
       <Visuel image={info.image} rubrique={info.rubrique} cle={info.phrase} className="h-11 w-11 shrink-0 rounded-xl" />
-      <p className="min-w-0 flex-1 text-[15px] font-medium leading-normal text-black">{info.rumeur && <><Rumeur />{' '}</>}{info.phrase}<Sources info={info} /></p>
+      <p className="min-w-0 flex-1 text-[15px] font-medium leading-normal text-black">{info.phrase}<Sources info={info} /></p>
     </li>
   )
 }
@@ -132,7 +131,7 @@ function Edition({ edition }) {
   const { visibles, resteVisible, cachees, resteCache } = useMemo(() => {
     const politique = (x) => x.politique ?? estPolitique(x.phrase || x.titre, x.rubrique)
     const reste = edition.reste || []
-    return { visibles: edition.infos.filter((i) => !politique(i)), resteVisible: reste.filter((a) => !politique(a)), cachees: edition.infos.filter(politique), resteCache: reste.filter(politique) }
+    return { visibles: edition.infos.filter((i) => !politique(i) && !i.rumeur), resteVisible: reste.filter((a) => !politique(a)), cachees: edition.infos.filter((i) => politique(i) && !i.rumeur), resteCache: reste.filter(politique) }
   }, [edition])
   const une = useMemo(() => choisirUne(visibles), [visibles])
   // « Tout » : sans répéter la une. Dans un onglet : toutes les infos de la rubrique.
