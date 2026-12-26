@@ -81,10 +81,13 @@ async function travail(base, maintenant) {
   return { veille, edition, articles, texte, empreinte: createHash('sha256').update(texte).digest('hex').slice(0, 16) }
 }
 
+// Salles que le dernier passage n'a pas pu lire (pour diagnostiquer)
+const pannesConcerts = async (base) => (await base.lire(COLLECTION_AGENDA, 'concerts').catch(() => null))?.pannes || []
+
 export async function donnerTravail(base, { maintenant = new Date(), lire = lireSources, matchs = majMatchs, concerts = majConcerts } = {}) {
   const [, nbMatchs, nbConcerts] = await Promise.all([ramasser(base, maintenant, lire), matchs(base, maintenant), concerts(base, maintenant)])
   const { veille, edition, articles, texte, empreinte } = await travail(base, maintenant)
-  if (dejaFait(edition)) return { jour: veille, etat: 'deja-fait', nbMatchs, nbConcerts }
+  if (dejaFait(edition)) return { jour: veille, etat: 'deja-fait', nbMatchs, nbConcerts, pannes: await pannesConcerts(base) }
   if (!articles.length) return { jour: veille, etat: 'aucun-article', nbMatchs, nbConcerts }
   return { jour: veille, etat: 'a-faire', nbMatchs, nbConcerts, empreinte, consigne: CONSIGNE + consigneGouts(await goutsDe(base)), articles: texte }
 }

@@ -10,7 +10,7 @@ import { bientot, lundiDe, semaine } from '../agenda/semaine.js'
 import { estPolitique } from '../politique.js'
 import { lireAnecdotes } from '../serveur/anecdotes.js'
 import { ajouterGout, consigneGouts, goutsActuels, retirerGout } from '../gouts.js'
-import { lireAB, lireBotanique, lireLiveNation, lirePageForest, majConcerts, toutForest } from '../serveur/concerts.js'
+import { lireAB, lireBotanique, lireLiveNation, lirePageForest, majConcerts, toutBotanique, toutForest } from '../serveur/concerts.js'
 import { FAVORIS, REFUSES } from '../concerts/profil.js'
 import { essaiTicketmaster } from '../serveur/essaiTicketmaster.js'
 import { avis, enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
@@ -300,16 +300,34 @@ describe('concerts', () => {
     expect(lireBotanique(['Complet', 'Derniers tickets', '<a>Achetez vos tickets</a>'].map(bloc).join('')).map((c) => c.etat)).toEqual(['complet', 'derniers', ''])
   })
 
+  it('Botanique : s’arrête quand le site limite, reprend à la bonne page', async () => {
+    const html = (n) => `<div data-history-node-id="1"><a href="/fr/concert/c${n}"></a><span class="node-date__day">${n}</span><span class="node-date__month">jan</span><span class="node-date__year">2027</span><div class="node-type-event__title "><h2>C${n}</h2></div></div>`
+    const lire = (limite) => async (url) => {
+      const [, annee, n] = /year=(\d+)&page=(\d+)/.exec(url).map(Number)
+      if (n >= limite) throw new Error('HTTP 429')
+      return annee === 2026 && n < 4 ? html(n + 1) : '<p>vide</p>'
+    }
+    const p1 = await toutBotanique(lire(2), [], null, '2026-12-26', { pause: 0 })
+    expect(p1.concerts).toHaveLength(2)
+    expect(p1.suite).toEqual({ annee: 2026, page: 2 })
+    const p2 = await toutBotanique(lire(99), p1.concerts, p1.suite, '2026-12-27', { pause: 0 })
+    expect(p2.concerts).toHaveLength(4)
+    expect(p2.suite).toBe(null)
+    await expect(toutBotanique(lire(0), [], null, '2026-12-26', { pause: 0 })).rejects.toThrow('429')
+    // Jamais revu : retiré
+    expect((await toutBotanique(async () => '', p1.concerts, null, '2027-01-02', { pause: 0 })).concerts).toEqual([])
+  })
+
   it('stade Roi Baudouin : page vide acceptée, page cassée signalée', async () => {
     let doc = null
     const base = { lire: async () => doc, ecrire: async (_, __, d) => { doc = d } }
     const lire = (stade) => async (url) => (url.includes('ing-arena') ? page(evenement) : url.includes('roi-baudouin') ? stade : '')
     await majConcerts(base, maintenant, lire('<h1 class="x">Stade Roi Baudouin</h1>'))
     expect(doc.listes['ln-stade']).toEqual([])
-    expect(doc.pannes).not.toContain('ln-stade')
+    expect(doc.pannes.join()).not.toContain('ln-stade')
     doc = null
     await majConcerts(base, maintenant, lire('<h1>Erreur</h1>'))
-    expect(doc.pannes).toContain('ln-stade')
+    expect(doc.pannes.join()).toContain('ln-stade : aucun concert lu')
   })
 
   it('retirer un artiste des « Déjà vus » le laisse dans les favoris', () => {
