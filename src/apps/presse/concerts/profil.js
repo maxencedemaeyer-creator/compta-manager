@@ -60,7 +60,7 @@ export const CHERS = [
 ]
 
 // Pas des concerts, ou styles jamais voulus (titre de l'événement, style donné par la salle)
-export const TITRES_REFUSES = /\bfest(ival)?\b|com[ée]die musicale|\bmusical\b|rom[ée]o\s*(&|et)\s*juliette|\bballet\b|nutcracker|cassenoisette|notenkraker|cin[ée].?concert|\bwwe\b|rocky in concert|lord of the rings|home alone/i
+export const TITRES_REFUSES = /\bfest(ival)?\b|com[ée]die musicale|\bmusical\b|rom[ée]o\s*(&|et)\s*juliette|\bballet\b|swan lake|lac des cygnes|carmina burana|nutcracker|cassenoisette|notenkraker|cin[ée].?concert|\bwwe\b|rocky in concert|lord of the rings|home alone/i
 // Humoristes et spectacles que la salle ne distingue pas des concerts
-export const PAS_CONCERTS = ['Alex Vizorek', 'Gabriel Iglesias', 'Jeff Dunham', 'Jimmy Carr', 'Ilyes Djadel', 'Ilyes Djaldel', 'Muriel Robin', 'Les Folies de Jarry', 'Michaël Gregorio Symphonique', 'Redouanne Bougheraba']
+export const PAS_CONCERTS = ['Alex Vizorek', 'Booder', 'Philippe Caverivière', 'Gabriel Iglesias', 'Jeff Dunham', 'Jimmy Carr', 'Ilyes Djadel', 'Ilyes Djaldel', 'Muriel Robin', 'Les Folies de Jarry', 'Michaël Gregorio Symphonique', 'Redouanne Bougheraba']
 export const STYLES_REFUSES = ['Classique']

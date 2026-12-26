@@ -1,11 +1,14 @@
 import { COLLECTION_AGENDA } from '../reglages.js'
 import { decalerJour, jourDe } from '../dates.js'
 import { nettoyer } from './flux.js'
+import { estFavori } from '../concerts/liste.js'
+import { A_DECOUVRIR, FAVORIS } from '../concerts/profil.js'
 
 // =============================================================
 //  CONCERTS : agendas lus sur les sites des salles, une fois par jour.
 //  - Live Nation Belgique : dates ET heures d'ouverture des ventes ;
 //  - Ancienne Belgique, Botanique et Forest National : agenda de la salle.
+//  - Info-Lux : complète Forest National, l'ING Arena et le Cirque Royal (tous organisateurs).
 //  Site en panne : on garde ses concerts déjà connus.
 //  Firestore : presseAgenda/concerts { listes: { source: [concert] }, majLe }
 // =============================================================
@@ -16,10 +19,17 @@ const PAGES_LN = [
   ['madeleine', 'la-madeleine-tickets-vdp761103'],
   ['ab', 'ancienne-belgique-tickets-vdp42998'],
   ['botanique', 'botanique-tickets-vdp201155'],
+  ['cirque', 'koninklijk-circus-cirque-royal-tickets-vdp42990'],
   ['stade', 'koning-boudewijnstadion-stade-roi-baudouin-tickets-vdp43227'],
 ]
 // Le stade n'a souvent aucun concert annoncé : page bien reçue mais vide = pas une panne
 const stadeVide = (html) => /<h1[^>]*>Stade Roi Baudouin</.test(html) && !html.includes('allTicketStatus')
+const INFOLUX = 'https://www.info-lux.com'
+const PAGES_INFOLUX = [
+  ['forest', 'forest-national-concerts-spectacles-programme-billets/pays/belgique/bruxelles/forest-national/'],
+  ['ing', 'ing-arena-bruxelles-concerts-spectacles-programme-billets/pays/belgique/bruxelles/ing-arena/'],
+  ['cirque', 'cirque-royal-bruxelles-concerts-spectacles-programme-billets/pays/belgique/bruxelles/cirque-royal-a-bruxelles/'],
+]
 const AB = 'https://www.abconcerts.be'
 const BOTANIQUE = 'https://botanique.be'
 const FOREST = 'https://www.forest-national.be'
@@ -202,6 +212,35 @@ function ouvrirVisite() {
 }
 
 const AGENT = 'Mozilla/5.0 (compatible; RevueDePresse/1.0)'
+// ---------- Info-Lux : la liste des dates est dans les données de la page, la catégorie dans le tableau (même ordre) ----------
+const PAS_CONCERTS_INFOLUX = ['Humour', 'Spectacle', 'Grand spectacle', 'Magie', 'En famille']
+const SANS_STYLE = ['Concert', 'Danse', 'Classique'] // parfois mis à tort : Feu! Chatterton en « Danse », Nena en « Classique »
+// Vrais concerts rangés en « Humour » par Info-Lux ; les artistes du profil passent toujours
+const CONCERTS_MAL_CLASSES = ['Beth Hart', 'Amel Bent', 'K-Pop Live', ...FAVORIS, ...Object.keys(A_DECOUVRIR)]
+
+export function lireInfoLux(html, salle) {
+  const evenements = [...html.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => {
+    try {
+      return (JSON.parse(m[1])['@graph'] || []).filter((x) => x['@type'] === 'ItemList').flatMap((x) => x.itemListElement.map((i) => i.item))
+    } catch {
+      return []
+    }
+  }).filter((e) => e?.name && e.startDate)
+  const lignes = [...html.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((m) => m[0]).filter((l) => l.includes('ilx-btn-resa'))
+  const alignees = lignes.length === evenements.length
+  return evenements.map((e, i) => {
+    const ligne = alignees ? lignes[i] : ''
+    const categorie = nettoyer(/font-size:\.86em">([^<·]*)/.exec(ligne)?.[1] || '')
+    const titre = nettoyer(e.name)
+    return {
+      artiste: titre.split(/\s[-–]\s|\s\/\/\s/)[0], titre, jour: e.startDate.slice(0, 10), salle, categorie, ventes: [], appoint: true,
+      genres: categorie && ![...SANS_STYLE, ...PAS_CONCERTS_INFOLUX].includes(categorie) ? [categorie] : [],
+      etat: /Cancelled/.test(e.eventStatus) ? 'annule' : /Postponed/.test(e.eventStatus) ? 'reporte' : '',
+      lien: /href="(https:\/\/www\.info-lux\.com\/[^"]+)"/.exec(ligne)?.[1] || e.url || INFOLUX,
+    }
+  }).filter((c) => !PAS_CONCERTS_INFOLUX.includes(c.categorie) || estFavori(c, CONCERTS_MAL_CLASSES)).map(({ categorie, ...c }) => c)
+}
+
 async function telecharger(url) {
   const rep = await fetch(url, { headers: { 'User-Agent': AGENT }, signal: AbortSignal.timeout(12000) })
   if (!rep.ok) throw new Error(`HTTP ${rep.status}`)
@@ -236,6 +275,7 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
         if (!lus.length && salle === 'stade' && stadeVide(html)) return null
         return lus
       }])),
+      ...Object.fromEntries(PAGES_INFOLUX.map(([salle, page]) => [`infolux-${salle}`, async () => lireInfoLux(await lire(`${INFOLUX}/${page}`), salle)])),
       ab: () => toutAB(lire),
       botanique: async () => {
         const r = await toutBotanique(lire, avant?.listes?.botanique || [], suiteBotanique, aujourdhui)
@@ -277,4 +317,4 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
     return 0
   }
 }
-const VERSION = 6 // à augmenter quand la forme d'un concert change
+const VERSION = 7 // à augmenter quand la forme d'un concert change

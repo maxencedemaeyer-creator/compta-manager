@@ -3,8 +3,7 @@
 const c = (artiste, jour, salle, lien, etat = '') => ({ artiste, titre: artiste, jour, salle, etat, lien, genres: [], ventes: [], depuis: '' })
 
 export const FIXES = [
-  c('Feu! Chatterton', '2027-02-14', 'forest', 'https://www.forest-national.be/calendrier'),
-  c('Ibrahim Maalouf', '2027-04-03', 'forest', 'https://www.forest-national.be/evenement/ibrahim-maalouf-638acbaf'),
+  c('Vianney', '2027-12-01', 'ing', 'https://www.info-lux.com/vianney-ing-arena-bruxelles-2027/pays/belgique/bruxelles/'),
   c('Clouseau', '2027-08-04', 'stade', 'https://www.greenhousetalent.com/', 'complet'),
   c('Clouseau', '2027-08-06', 'stade', 'https://www.greenhousetalent.com/', 'complet'),
   c('Clouseau', '2027-08-07', 'stade', 'https://www.greenhousetalent.com/'),

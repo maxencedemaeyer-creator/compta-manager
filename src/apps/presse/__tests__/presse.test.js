@@ -10,9 +10,9 @@ import { bientot, lundiDe, semaine } from '../agenda/semaine.js'
 import { estPolitique } from '../politique.js'
 import { lireAnecdotes } from '../serveur/anecdotes.js'
 import { ajouterGout, consigneGouts, goutsActuels, retirerGout } from '../gouts.js'
-import { lireAB, lireBotanique, lireLiveNation, lirePageForest, majConcerts, toutBotanique, toutForest } from '../serveur/concerts.js'
+import { lireAB, lireBotanique, lireInfoLux, lireLiveNation, lirePageForest, majConcerts, toutBotanique, toutForest } from '../serveur/concerts.js'
 import { FAVORIS, REFUSES } from '../concerts/profil.js'
-import { avis, enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
+import { avis, choixDe, choixIndispo, enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
 import { choisirUne } from '../selection.js'
 import { deposerTravail, donnerTravail, preparer } from '../serveur/edition.js'
 
@@ -317,6 +317,17 @@ describe('concerts', () => {
     expect((await toutBotanique(async () => '', p1.concerts, null, '2027-01-02', { pause: 0 })).concerts).toEqual([])
   })
 
+  it('Info-Lux : concerts seulement, et la salle passe avant', () => {
+    const lignes = [['FEU ! Chatterton', '2027-02-14', 'Danse · <a>lire</a>'], ['Nena – Tour', '2027-02-15', 'Classique'], ['Jarry', '2027-02-16', 'Humour'], ['Beth Hart', '2027-02-18', 'Humour'], ['Punks Night', '2027-02-17', 'Rock']]
+    const html = `<script type="application/ld+json">${JSON.stringify({ '@graph': [{ '@type': 'ItemList', itemListElement: lignes.map(([name, jour]) => ({ item: { name, startDate: `${jour}T20:00`, url: 'https://www.info-lux.com/page/' } })) }] })}</script><table><tr><td>Date</td></tr>${lignes.map(([n, , c]) => `<tr><td><a href="https://www.info-lux.com/art/">${n}</a><span style="font-size:.86em">${c}</span><a class="ilx-btn-resa">Réserver</a></td></tr>`).join('')}</table>`
+    const lus = lireInfoLux(html, 'forest')
+    expect(lus.map((c) => c.artiste)).toEqual(['FEU ! Chatterton', 'Nena', 'Beth Hart', 'Punks Night'])
+    expect(lus[0]).toMatchObject({ jour: '2027-02-14', lien: 'https://www.info-lux.com/art/', genres: [] })
+    // Même soir déjà donné par la salle sous un autre nom : pas de doublon
+    const salle = { artiste: 'Fall Out Boy', titre: 'Fall Out Boy', jour: '2027-02-17', salle: 'forest', etat: '', lien: '', genres: [], ventes: [] }
+    expect(grouper({ forest: [salle], 'infolux-forest': lus }, '2026-12-26').map((g) => g.artiste)).toEqual(['FEU ! Chatterton', 'Nena', 'Fall Out Boy', 'Beth Hart'])
+  })
+
   it('stade Roi Baudouin : page vide acceptée, page cassée signalée', async () => {
     let doc = null
     const base = { lire: async () => doc, ecrire: async (_, __, d) => { doc = d } }
@@ -337,6 +348,15 @@ describe('concerts', () => {
     expect(consigneGouts(ajouterGout(g, 'vus', 'Zaz'))).toBe('')
     expect(elements(ajouterGout(g, 'vus', 'The Hives'), 'vus')).toContain('The Hives')
     expect(elements(null, 'vus')).not.toContain('The Prodigy')
+  })
+
+  it('« Pas dispo » : mis de côté, mais revient si une date s’ajoute', () => {
+    const g = { cle: 'ing-x', dates: [{ jour: '2027-03-20' }, { jour: '2027-03-21' }] }
+    const choix = { 'ing-x': choixIndispo(g) }
+    expect(choixDe(g, choix)).toBe('indispo')
+    expect(choixDe({ ...g, dates: g.dates.slice(1) }, choix)).toBe('indispo')
+    expect(choixDe({ ...g, dates: [...g.dates, { jour: '2027-05-01' }] }, choix)).toBe('')
+    expect([choixDe(g, {}), choixDe(g, { 'ing-x': 'oui' })]).toEqual(['', 'oui'])
   })
 
   it('goûts : favoris, refus, mentions, et le doute reste affiché', () => {

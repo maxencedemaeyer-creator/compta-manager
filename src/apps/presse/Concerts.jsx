@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, Heart, Ticket, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Heart, Ticket } from 'lucide-react'
 import { useConcerts, useGouts } from './acces.js'
 import { ajouterGout, goutsActuels, retirerGout } from './gouts.js'
 import { Categorie } from './Gouts.jsx'
-import { avis, grouper, SALLES, ventesAVenir } from './concerts/liste.js'
+import { avis, choixDe, choixIndispo, grouper, SALLES, ventesAVenir } from './concerts/liste.js'
 import { jourDe } from './dates.js'
 import { FUSEAU } from './reglages.js'
 import { degrade, neon } from './Visuel.jsx'
@@ -11,6 +11,7 @@ import { degrade, neon } from './Visuel.jsx'
 // =============================================================
 //  CONCERTS : ouvertures de ventes d'abord, puis les dates.
 //  « Ça m'intéresse » garde le concert (et l'ajoute au calendrier),
+//  « Pas dispo » le met de côté (sauf nouvelle date),
 //  « Pas pour moi » le range : il ne revient plus.
 // =============================================================
 const PAR_PAGE = 40
@@ -21,14 +22,18 @@ const momentVente = (ms) => new Intl.DateTimeFormat('fr-BE', { timeZone: FUSEAU,
 const ETATS = { complet: 'Complet', derniers: 'Derniers tickets', reporte: 'Reporté' }
 
 function Choix({ g, valeur, choisir }) {
-  const bouton = 'flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold'
+  const bouton = 'flex h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 text-[13px] font-semibold'
+  const range = (actif) => `${bouton} ${actif ? 'bg-black text-white' : 'border-2 border-neutral-200 text-neutral-700 hover:border-neutral-400'}`
   return (
-    <div className="mt-3 flex gap-2">
+    <div className="mt-3 flex flex-wrap gap-1.5">
       <button type="button" aria-pressed={valeur === 'oui'} aria-label={`Ça m’intéresse : ${g.artiste}`} onClick={() => choisir(g.cle, valeur === 'oui' ? '' : 'oui')} style={valeur === 'oui' ? NEON : undefined} className={`${bouton} ${valeur === 'oui' ? 'presse-actif text-black' : 'border-2 border-neutral-200 text-black hover:border-neutral-400'}`}>
         <Heart className="h-4 w-4" fill={valeur === 'oui' ? '#ff2ee6' : 'none'} aria-hidden="true" />Ça m’intéresse
       </button>
-      <button type="button" aria-pressed={valeur === 'non'} aria-label={`Pas pour moi : ${g.artiste}`} onClick={() => choisir(g.cle, valeur === 'non' ? '' : 'non')} className={`${bouton} ${valeur === 'non' ? 'bg-black text-white' : 'border-2 border-neutral-200 text-neutral-700 hover:border-neutral-400'}`}>
-        <X className="h-4 w-4" aria-hidden="true" />{valeur === 'non' ? 'Écarté' : 'Pas pour moi'}
+      <button type="button" aria-pressed={valeur === 'indispo'} aria-label={`Pas dispo : ${g.artiste}`} onClick={() => choisir(g.cle, valeur === 'indispo' ? '' : choixIndispo(g))} className={range(valeur === 'indispo')}>
+        Pas dispo
+      </button>
+      <button type="button" aria-pressed={valeur === 'non'} aria-label={`Pas pour moi : ${g.artiste}`} onClick={() => choisir(g.cle, valeur === 'non' ? '' : 'non')} className={range(valeur === 'non')}>
+        {valeur === 'non' ? 'Écarté' : 'Pas pour moi'}
       </button>
     </div>
   )
@@ -96,7 +101,7 @@ export default function Concerts() {
   const groupes = useMemo(() => {
     const elements = (id) => goutsActuels(gouts).find((c) => c.id === id).elements
     const [favoris, refuses] = [elements('musique'), [...elements('artistesRefuses'), ...elements('jamais')]]
-    return grouper(listes, jourDe(new Date())).map((g) => ({ ...g, avis: avis(g, favoris, refuses) })).filter((g) => !g.avis.refuse || choix[g.cle] === 'oui')
+    return grouper(listes, jourDe(new Date())).map((g) => ({ ...g, avis: avis(g, favoris, refuses), choix: choixDe(g, choix) })).filter((g) => !g.avis.refuse || g.choix === 'oui')
   }, [listes, gouts, choix])
   const styles = useMemo(() => [...new Set(groupes.flatMap((g) => g.genres))].sort((a, b) => a.localeCompare(b)), [groupes])
 
@@ -105,14 +110,15 @@ export default function Concerts() {
   if (vus) return <DejaVus gouts={gouts} enregistrer={enregistrer} erreur={erreurGouts} fermer={() => setVus(false)} />
 
   const passe = (g) => (!salle || g.salle === salle) && (!style || g.genres.includes(style))
-  const ventes = groupes.filter((g) => choix[g.cle] !== 'non' && passe(g) && ventesAVenir(g, maintenant).length).sort((a, b) => ventesAVenir(a, maintenant)[0].le - ventesAVenir(b, maintenant)[0].le)
+  const ventes = groupes.filter((g) => !['non', 'indispo'].includes(g.choix) && passe(g) && ventesAVenir(g, maintenant).length).sort((a, b) => ventesAVenir(a, maintenant)[0].le - ventesAVenir(b, maintenant)[0].le)
   const listesVues = {
-    tri: groupes.filter((g) => !choix[g.cle]),
-    nouveaux: groupes.filter((g) => !choix[g.cle] && g.nouveau),
-    oui: groupes.filter((g) => choix[g.cle] === 'oui'),
-    non: groupes.filter((g) => choix[g.cle] === 'non'),
+    tri: groupes.filter((g) => !g.choix),
+    nouveaux: groupes.filter((g) => !g.choix && g.nouveau),
+    oui: groupes.filter((g) => g.choix === 'oui'),
+    indispo: groupes.filter((g) => g.choix === 'indispo'),
+    non: groupes.filter((g) => g.choix === 'non'),
   }
-  const onglets = [['tri', 'À trier'], ['nouveaux', 'Nouveaux'], ['oui', 'Mes concerts'], ['non', 'Écartés']].filter(([id]) => id === 'tri' || id === 'oui' || listesVues[id].length || id === vue)
+  const onglets = [['tri', 'À trier'], ['nouveaux', 'Nouveaux'], ['oui', 'Mes concerts'], ['indispo', 'Pas dispo'], ['non', 'Écartés']].filter(([id]) => id === 'tri' || id === 'oui' || listesVues[id].length || id === vue)
   // Tes artistes, puis ceux qui leur ressemblent, puis le reste par date
   const visibles = listesVues[vue].filter(passe).sort((a, b) => a.avis.rang - b.avis.rang)
   const mois = Object.entries(visibles.slice(0, combien).reduce((m, g) => {
@@ -137,7 +143,7 @@ export default function Concerts() {
       <section className="mt-5">
         <h2 className={titre}>Ouverture des ventes</h2>
         {ventes.length
-          ? <ul className="mt-2 space-y-2">{ventes.map((g) => <Carte key={g.cle} g={g} valeur={choix[g.cle]} choisir={choisir} ventes={ventesAVenir(g, maintenant)} />)}</ul>
+          ? <ul className="mt-2 space-y-2">{ventes.map((g) => <Carte key={g.cle} g={g} valeur={g.choix} choisir={choisir} ventes={ventesAVenir(g, maintenant)} />)}</ul>
           : <p className="mt-1 text-[15px] text-neutral-700">Aucune vente annoncée pour l’instant.</p>}
       </section>
 
@@ -152,7 +158,7 @@ export default function Concerts() {
         {mois.map(([nom, liste]) => (
           <section key={nom} className="mt-4">
             <h3 className="text-[15px] font-semibold text-black first-letter:uppercase">{nom}</h3>
-            <ul className="mt-2 space-y-2">{liste.map((g) => <Carte key={g.cle} g={g} valeur={choix[g.cle]} choisir={choisir} />)}</ul>
+            <ul className="mt-2 space-y-2">{liste.map((g) => <Carte key={g.cle} g={g} valeur={g.choix} choisir={choisir} />)}</ul>
           </section>
         ))}
         {visibles.length > combien && <button type="button" onClick={() => setCombien(combien + PAR_PAGE)} className="mt-4 min-h-11 w-full rounded-xl bg-neutral-100 px-4 text-[15px] font-semibold text-black hover:bg-neutral-200">Voir plus ({visibles.length - combien})</button>}

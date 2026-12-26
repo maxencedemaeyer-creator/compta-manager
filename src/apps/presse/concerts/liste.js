@@ -5,8 +5,9 @@ import { A_DECOUVRIR, ATYPIQUE, CHERS, COUPS_DE_COEUR, PAS_CONCERTS, SHOW, STYLE
 //  Des listes brutes des salles à la liste affichée, sans écran :
 //  un artiste = une carte (toutes ses dates dans la même salle).
 // =============================================================
-export const SALLES = { ab: 'Ancienne Belgique', forest: 'Forest National', ing: 'ING Arena', madeleine: 'La Madeleine', botanique: 'Botanique', stade: 'Stade Roi Baudouin' }
+export const SALLES = { ab: 'Ancienne Belgique', forest: 'Forest National', ing: 'ING Arena', madeleine: 'La Madeleine', botanique: 'Botanique', cirque: 'Cirque Royal', stade: 'Stade Roi Baudouin' }
 const JOURS_NOUVEAU = 14
+const UNE_SOIREE = ['forest', 'ing'] // un seul concert par soir : même jour = même concert, quel que soit le nom
 
 const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const memeArtiste = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `)))
@@ -15,7 +16,10 @@ export function grouper(listes, aujourdhui) {
   const groupes = []
   // Live Nation d'abord : nom d'artiste seul, style et dates de vente
   const tous = Object.entries(listes || {}).sort(([a], [b]) => b.startsWith('ln-') - a.startsWith('ln-') || a.localeCompare(b)).flatMap(([, l]) => l)
+  const soirs = new Set(tous.filter((c) => !c.appoint && UNE_SOIREE.includes(c.salle)).map((c) => `${c.salle}|${c.jour}`))
   for (const c of tous) {
+    // Info-Lux ne fait que compléter : la salle et Live Nation passent avant
+    if (c.appoint && soirs.has(`${c.salle}|${c.jour}`)) continue
     if (c.jour < aujourdhui || c.etat === 'annule') continue
     const nom = simple(c.artiste)
     const g = groupes.find((x) => x.salle === c.salle && (x.nom === nom || (x.dates.some((d) => d.jour === c.jour) && memeArtiste(x.nom, nom))))
@@ -39,6 +43,16 @@ export function grouper(listes, aujourdhui) {
     }))
     .filter((g) => g.dates.length)
     .sort((a, b) => a.dates[0].jour.localeCompare(b.dates[0].jour) || a.artiste.localeCompare(b.artiste))
+}
+
+// Choix du lecteur : '' | 'oui' | 'non' | 'indispo'. « Pas dispo » vaut pour les dates connues ce jour-là :
+// si la salle ajoute une date, le concert revient dans la liste à trier.
+export const choixIndispo = (g) => `indispo:${g.dates.map((d) => d.jour).join(',')}`
+export function choixDe(g, choix) {
+  const v = choix[g.cle] || ''
+  if (!v.startsWith('indispo:')) return v
+  const jours = v.slice(8).split(',')
+  return g.dates.every((d) => jours.includes(d.jour)) ? 'indispo' : ''
 }
 
 export const ventesAVenir = (g, maintenant) => g.ventes.filter((v) => v.le > maintenant)
