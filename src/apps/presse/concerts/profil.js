@@ -9,13 +9,13 @@ export const COUPS_DE_COEUR = ['Myd', 'Orelsan', 'Yungblud', 'The Hives', 'The O
 
 // Déjà vus en concert : liste de départ de l'écran « Déjà vus »
 export const DEJA_VUS = [
-  ...COUPS_DE_COEUR, 'Mezerg', 'Kid Francescoli', 'Bob Dylan', 'Papa Roach', 'Fall Out Boy', 'French 79', 'Henri PFR', 'Tenacious D', 'OMD', 'The Darkness', 'Groundation', 'Mumford & Sons', 'Triggerfinger', 'Soulwax', 'Vitalic',
+  ...COUPS_DE_COEUR, 'Mezerg', 'Kid Francescoli', 'Bob Dylan', 'Papa Roach', 'Fall Out Boy', 'French 79', 'Henri PFR', 'Tenacious D', 'OMD', 'The Darkness', 'Groundation', 'Mumford & Sons', 'Triggerfinger', 'Billy Talent', 'Two Door Cinema Club', 'Dropkick Murphys', 'deadmau5', 'Soulwax', 'Vitalic',
 ]
 
 export const FAVORIS = [
   ...COUPS_DE_COEUR,
   // Déjà vus, ou envie de voir
-  'Groundation', 'Mumford & Sons', 'Triggerfinger', 'Mezerg', 'Kid Francescoli', 'The Prodigy', 'Bob Dylan', 'Papa Roach', 'Fall Out Boy', 'French 79', 'Henri PFR', 'Tenacious D', 'OMD', 'The Darkness', 'The Subs',
+  'Groundation', 'Mumford & Sons', 'Triggerfinger', 'Two Door Cinema Club', 'Dropkick Murphys', 'deadmau5', 'Mezerg', 'Kid Francescoli', 'The Prodigy', 'Bob Dylan', 'Papa Roach', 'Fall Out Boy', 'French 79', 'Henri PFR', 'Tenacious D', 'OMD', 'The Darkness', 'The Subs',
   'The Rolling Stones', 'Angèle', 'Dua Lipa', 'Fontaines D.C.', 'Meute', 'Feu! Chatterton', 'Royal Blood', 'Green Day', 'Justice', 'The Blaze', 'Lomepal', 'Stromae',
   // Très présents dans les titres likés
   'Imagine Dragons', 'The Kooks', 'Tame Impala', 'Rosalía', 'P!nk', 'The All-American Rejects', 'Santa', 'Benson Boone', 'Ed Sheeran', 'Nada Surf', 'Olivia Rodrigo', 'Lily Allen',
@@ -48,7 +48,7 @@ export const A_DECOUVRIR = {
 }
 
 export const SHOW = [
-  'The Hives', 'Yungblud', 'Salut c’est cool', 'The Prodigy', 'Tenacious D', 'The Darkness', 'P!nk', 'The Rolling Stones', 'Robbie Williams',
+  'The Hives', 'Yungblud', 'Salut c’est cool', 'Dropkick Murphys', 'The Prodigy', 'Tenacious D', 'The Darkness', 'P!nk', 'The Rolling Stones', 'Robbie Williams',
   'Viagra Boys', 'Amyl and the Sniffers', 'Electric Callboy', 'Ultra Vomit', 'Airbourne', 'Frank Carter', 'Frank Carter & The Rattlesnakes', 'Turnstile', 'Idles', 'Lambrini Girls', 'The Cat Empire',
 ]
 export const ATYPIQUE = ['Mezerg', 'Meute', 'Salut c’est cool', 'Roland Cristal', 'Tenacious D', 'Electric Callboy', 'Viagra Boys', 'Ultra Vomit', 'The Dead South', 'Heilung']
