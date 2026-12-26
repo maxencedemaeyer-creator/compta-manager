@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, ClipboardCopy, Download, FlaskConical, Lock, Trash2 } from 'lucide-react'
-import { BLOCS, COMPOSITES, INDICES, couleurIndice, nomIndice, scienceIndice, sensIndice, texteReponse } from './questionnaire.js'
+import { BLOCS, COMPOSITES, INDICES, couleurIndice, indicesMesures, nomIndice, scienceIndice, sensIndice, texteReponse } from './questionnaire.js'
 import { REFERENCES, REFS_METHODE, citationApa, refsCourtes } from './references.js'
 import { CODE_ENSEIGNANT, MIN_POUR_CORRELATION } from './reglages.js'
 import { PROFILS, arrondi, correlationsAvecStress, enrichir, fiabilites, forceMots, hypotheses, lectureAlpha, matriceIndices, questionsConnues, questionsUtiles, repartition, resumeParBloc, resumeQualite, stressParChoix, stressParGroupe } from './analyse.js'
@@ -60,7 +60,8 @@ function Tuile({ cle, moyenne, n, science }) {
 }
 
 function Vue({ lignes, questions, science }) {
-  const resume = resumeParBloc(lignes)
+  const mesures = indicesMesures(questions)
+  const resume = resumeParBloc(lignes).filter((r) => mesures.includes(r.bloc))
   const stressBins = useMemo(() => {
     const bins = ['0-20', '20-40', '40-60', '60-80', '80-100'].map((l) => ({ libelle: l, n: 0 }))
     const xs = lignes.map((l) => l.ind.stress).filter((x) => x !== null)
@@ -171,7 +172,8 @@ function Facteurs({ lignes, questions }) {
   const assez = lignes.length >= MIN_POUR_CORRELATION
   const corr = useMemo(() => (assez ? correlationsAvecStress(lignes, questions) : []), [lignes, questions, assez])
   const hyp = hypotheses(corr)
-  const matrice = useMemo(() => (assez ? matriceIndices(lignes) : null), [lignes, assez])
+  const mesures = useMemo(() => indicesMesures(questions), [questions])
+  const matrice = useMemo(() => (assez ? matriceIndices(lignes, mesures) : null), [lignes, assez, mesures])
   const choixQuestions = questions.filter((q) => ['choix', 'multi'].includes(q.type) && !q.ordonne)
   if (!assez) return <div className={CARTE}>Il faut au moins {MIN_POUR_CORRELATION} réponses pour calculer des liens (là : {lignes.length}).</div>
   return (
@@ -193,19 +195,19 @@ function Facteurs({ lignes, questions }) {
               <div className="w-1/2 min-w-0 truncate text-right text-slate-600" title={c.variable.question?.sci?.formulation || scienceIndice(c.variable.bloc)?.construit || c.variable.nom}>{c.variable.nom}</div>
               <div className="relative h-4 flex-1 rounded bg-slate-50">
                 <div className="absolute inset-y-0 left-1/2 w-px bg-slate-300" />
-                <div className="absolute inset-y-0 rounded" style={{ background: c.res.rho >= 0 ? '#e4572e' : '#3b82c4', opacity: c.res.p < 0.05 ? 1 : 0.35, left: c.res.rho >= 0 ? '50%' : `${50 + c.res.rho * 50}%`, width: `${Math.abs(c.res.rho) * 50}%` }} />
+                <div className="absolute inset-y-0 rounded" style={{ background: c.res.rho >= 0 ? '#e4572e' : '#3b82c4', opacity: c.res.pAjustee < 0.05 ? 1 : 0.35, left: c.res.rho >= 0 ? '50%' : `${50 + c.res.rho * 50}%`, width: `${Math.abs(c.res.rho) * 50}%` }} />
               </div>
               <div className="w-28 shrink-0 text-xs tabular-nums text-slate-500">{c.res.rho.toFixed(2).replace('.', ',')} · {forceMots(c.res.rho).replace('lien ', '')}</div>
             </div>
           ))}
         </div>
-        <p className="mt-2 text-xs text-slate-500">Barres pâles = lien pas assez net (p ≥ 0,05).</p>
+        <p className="mt-2 text-xs text-slate-500">Barres pâles = lien pas assez net (p ≥ 0,05 après correction pour comparaisons multiples, Benjamini & Hochberg, 1995 : sans elle, 1 ou 2 liens sur 30 sortiraient par hasard).</p>
       </div>
       </div>
       <div className="space-y-3">
       <div className={CARTE}>
         <h3 className="mb-2 font-bold">Les indices entre eux</h3>
-        <div className="overflow-x-auto"><MatriceCorrelations blocs={INDICES} matrice={matrice} /></div>
+        <div className="overflow-x-auto"><MatriceCorrelations blocs={mesures} matrice={matrice} /></div>
       </div>
       <div className={CARTE}>
         <h3 className="mb-1 font-bold">Stress moyen selon les réponses (comparaison de groupes)</h3>
@@ -295,7 +297,7 @@ function Export({ lignes, questions }) {
 const couleurAlpha = (a) => (a === null || a === undefined ? '#94a3b8' : a >= 0.8 ? '#15803d' : a >= 0.7 ? '#65a30d' : a >= 0.6 ? '#d97706' : '#dc2626')
 
 function Methode({ lignes, questions }) {
-  const fia = useMemo(() => fiabilites(lignes, questions), [lignes, questions])
+  const fia = useMemo(() => fiabilites(lignes, questions).filter((f) => f.k > 0), [lignes, questions])
   const qual = resumeQualite(lignes)
   const blocs = blocsDe(questions)
   const refsUtilisees = new Set(REFS_METHODE)
@@ -338,9 +340,10 @@ function Methode({ lignes, questions }) {
         <div className={`${CARTE} space-y-2 text-sm`}>
           <h3 className="font-bold">Qualité des données</h3>
           <p>{qual.n} réponse(s) · taux moyen de réponse aux questions : <b>{pct(qual.tauxMoyen)}</b></p>
+          {qual.dureeMediane !== null && <p>Durée médiane : <b>{Math.floor(qual.dureeMediane / 60)} min {String(Math.round(qual.dureeMediane % 60)).padStart(2, '0')}</b> · trop rapides (moins de 2 s par question) : <b>{qual.tropRapides.length}</b>{qual.tropRapides.length ? ` (${qual.tropRapides.map((l) => `${l.prenom} ${l.nom}`).join(', ')})` : ''}</p>}
           <p>Contrôle d’attention raté : <b>{qual.attentionRatee.length}</b>{qual.attentionRatee.length ? ` (${qual.attentionRatee.map((l) => `${l.prenom} ${l.nom}`).join(', ')})` : ''}</p>
           <p>Même réponse à toutes les échelles : <b>{qual.lignesDroites.length}</b>{qual.lignesDroites.length ? ` (${qual.lignesDroites.map((l) => `${l.prenom} ${l.nom}`).join(', ')})` : ''}</p>
-          <p className="text-xs text-slate-500">Ces réponses sont marquées « à vérifier ». Avant de conclure, regardez-les une à une (un enfant peut aussi rater le contrôle par simple distraction) ; le filtre « Exclure les réponses douteuses » permet de comparer les résultats avec et sans elles (Meade & Craig, 2012).</p>
+          <p className="text-xs text-slate-500">Ces réponses sont marquées « à vérifier ». Avant de conclure, regardez-les une à une (un enfant peut aussi rater le contrôle par simple distraction) ; le filtre « Exclure les réponses douteuses » permet de comparer les résultats avec et sans elles (Meade & Craig, 2012 ; Huang et al., 2012).</p>
         </div>
       </div>
 

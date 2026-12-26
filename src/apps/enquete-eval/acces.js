@@ -81,13 +81,14 @@ export function useReponses(pret) {
 
 // Envoie la réponse d'un élève. Le questionnaire du moment est recopié avec la réponse :
 // les données restent compréhensibles même si les questions sont modifiées après.
-export function envoyerReponse({ nom, prenom, classe, passation, reponses, questionnaire }) {
+export function envoyerReponse({ nom, prenom, classe, passation, reponses, questionnaire, dureeSec }) {
   const id = idReponse(passation, classe, prenom, nom)
   return setDoc(doc(db, COLLECTION_REPONSES, id), {
     nom, prenom, classe, passation: passation || '',
     date: new Date().toISOString(),
     reponses,
     questionnaire,
+    dureeSec: dureeSec ?? null, // de la 1re question à l'envoi
     envoyeLe: serverTimestamp(),
   }).then(() => id)
 }

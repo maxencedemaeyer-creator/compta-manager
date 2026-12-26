@@ -1,0 +1,15 @@
+/* Enquête éval : animations du voyage de l'élève */
+@keyframes ee-entree { from { opacity: 0; transform: translateX(28px) } to { opacity: 1; transform: none } }
+@keyframes ee-pop { 0% { opacity: 0; transform: scale(.3) rotate(-15deg) } 70% { transform: scale(1.15) rotate(5deg) } 100% { opacity: 1; transform: none } }
+@keyframes ee-saut { 0%, 100% { transform: translateY(0) } 45% { transform: translateY(-9px) } }
+@keyframes ee-flotte { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+@keyframes ee-chute { from { transform: translateY(-12vh) rotate(0) } to { transform: translateY(112vh) rotate(540deg) } }
+.ee-entree { animation: ee-entree .25s ease-out }
+.ee-pop { animation: ee-pop .5s ease-out both }
+.ee-saut { animation: ee-saut .4s ease-out }
+.ee-flotte { animation: ee-flotte 2.6s ease-in-out infinite }
+.ee-chute { position: fixed; top: 0; pointer-events: none; animation: ee-chute linear both }
+@media (prefers-reduced-motion: reduce) {
+  .ee-entree, .ee-pop, .ee-saut, .ee-flotte { animation: none }
+  .ee-chute { display: none }
+}
