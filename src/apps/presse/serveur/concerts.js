@@ -5,7 +5,7 @@ import { nettoyer } from './flux.js'
 // =============================================================
 //  CONCERTS : agendas lus sur les sites des salles, une fois par jour.
 //  - Live Nation Belgique : dates ET heures d'ouverture des ventes ;
-//  - Ancienne Belgique et Botanique : agenda complet de la salle.
+//  - Ancienne Belgique, Botanique et Forest National : agenda de la salle.
 //  Site en panne : on garde ses concerts déjà connus.
 //  Firestore : presseAgenda/concerts { listes: { source: [concert] }, majLe }
 // =============================================================
@@ -22,6 +22,7 @@ const PAGES_LN = [
 const stadeVide = (html) => /<h1[^>]*>Stade Roi Baudouin</.test(html) && !html.includes('allTicketStatus')
 const AB = 'https://www.abconcerts.be'
 const BOTANIQUE = 'https://botanique.be'
+const FOREST = 'https://www.forest-national.be'
 const FRAICHEUR_MS = 10 * 3600000
 const PAS_DES_CONCERTS = ['Comedy', 'Arts and Culture', 'Family']
 const STYLES = { 'Alternative and Indie': 'Indé', 'Hard rock / Metal': 'Metal', 'RnB / Soul': 'R&B / Soul', 'Hip Hop / Rap': 'Rap', Electronic: 'Électro', 'Jazz and Blues': 'Jazz / Blues', Classical: 'Classique', Other: '' }
@@ -97,19 +98,98 @@ export function lireAB(html) {
   }).filter(Boolean)
 }
 
-// ---------- Botanique (page d'accueil : les prochains concerts mis en avant) ----------
+// ---------- Botanique ----------
+const champBloc = (bloc) => nettoyer(/event__status">([\s\S]*?)<\/div>/.exec(bloc)?.[1] || '')
+
 export function lireBotanique(html) {
   return html.split(/(?=<div data-history-node-id=)/).map((bloc) => {
     const lien = /href="(\/fr\/concert\/[^"#]+)"/.exec(bloc)?.[1]
     const champ = (nom) => nettoyer(new RegExp(`node-date__${nom}">([^<]*)`).exec(bloc)?.[1] || '')
-    const artiste = nettoyer(/node-type-event__title">[\s\S]*?<h2>([\s\S]*?)<\/h2>/.exec(bloc)?.[1] || '')
+    const artiste = nettoyer(/node-type-event__title\s*">[\s\S]*?<h2>([\s\S]*?)<\/h2>/.exec(bloc)?.[1] || '')
     const jour = jourEcrit(champ('day'), champ('month'), champ('year'))
-    return lien && artiste && /^\d{4}-\d\d-\d\d$/.test(jour) ? { artiste, titre: artiste, jour, salle: 'botanique', ventes: [], genres: [], etat: '', lien: BOTANIQUE + lien } : null
+    return lien && artiste && /^\d{4}-\d\d-\d\d$/.test(jour) ? { artiste, titre: artiste, jour, salle: 'botanique', ventes: [], genres: [], etat: ETATS_AB.find(([re]) => re.test(champBloc(bloc)))?.[1] || '', lien: BOTANIQUE + lien } : null
   }).filter(Boolean)
 }
 
+// Agenda du Botanique : 3 concerts par page, une liste par année
+async function toutBotanique(lire, aujourdhui) {
+  const an = Number(aujourdhui.slice(0, 4))
+  const annees = await Promise.all([an, an + 1].map(async (annee) => {
+    const lus = []
+    for (let n = 0; n < 96; n += 8) {
+      const pages = await Promise.all(Array.from({ length: 8 }, (_, i) => lire(`${BOTANIQUE}/fr/concerts?year=${annee}&page=${n + i}`)))
+      lus.push(...pages.flatMap(lireBotanique))
+      if (!pages.at(-1).includes('/fr/concert/')) break
+    }
+    return lus
+  }))
+  return [...new Map(annees.flat().map((c) => [`${c.lien}|${c.jour}`, c])).values()]
+}
+
+// ---------- Forest National : le plan du site donne les pages d'événements récemment modifiées ----------
+export function lirePlanForest(xml) {
+  return [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, bloc]) => ({ page: /www\.forest-national\.be\/evenement\/([a-z0-9-]+)/.exec(bloc)?.[1], modif: /<lastmod>([^<]*)/.exec(bloc)?.[1] || '' })).filter((p) => p.page)
+}
+
+export function lirePageForest(html, page) {
+  const lus = [...html.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => {
+    try {
+      return [JSON.parse(m[1])].flat()
+    } catch {
+      return []
+    }
+  })
+  return lus.filter((e) => e['@type'] === 'Event' && e.name && Date.parse(e.startDate) > 0).map((e) => ({
+    artiste: nettoyer(e.name), titre: nettoyer(e.name), jour: jourDe(new Date(e.startDate)), salle: 'forest', ventes: [], genres: [],
+    etat: /Cancelled/.test(e.eventStatus) ? 'annule' : /Postponed/.test(e.eventStatus) ? 'reporte' : '', lien: `${FOREST}/evenement/${page}`,
+  }))
+}
+
+// Ne relit que les pages nouvelles ou modifiées ; ce qui reste au bout du temps prévu attend le passage suivant.
+// pages : { page: { modif, dates } }, gardé d'un passage à l'autre (le plan du site ne liste que 100 événements).
+export async function toutForest(lire, connues = {}, aujourdhui, dureeMax = 25000) {
+  const debut = Date.now()
+  const plan = [...new Map(lirePlanForest(await lire(`${FOREST}/sitemap.xml`)).map((p) => [p.page, p])).values()].sort((a, b) => b.modif.localeCompare(a.modif))
+  if (!plan.length) throw new Error('plan du site vide')
+  const auPlan = new Set(plan.map((p) => p.page))
+  const pages = Object.fromEntries(Object.entries(connues).filter(([page, p]) => auPlan.has(page) || p.dates.some((d) => d.jour >= aujourdhui)))
+  const aLire = plan.filter((p) => pages[p.page]?.modif !== p.modif)
+  // La première page ouvre la visite (cookies), les autres suivent
+  for (let i = 0, n = 1; i < aLire.length && Date.now() - debut < dureeMax; i += n, n = 8) {
+    await Promise.all(aLire.slice(i, i + n).map(async ({ page, modif }) => {
+      const html = await lire(`${FOREST}/evenement/${page}`).catch(() => '')
+      if (html.includes('ld+json')) pages[page] = { modif, dates: lirePageForest(html, page) }
+    }))
+  }
+  return pages
+}
+
+// Visite avec cookies : le site de Forest National renvoie d'abord vers sa page de connexion, qui laisse passer les visiteurs sans compte
+function ouvrirVisite() {
+  const cookies = {}
+  return async (adresse) => {
+    let url = adresse
+    for (let i = 0; i < 12; i++) {
+      const hote = new URL(url).host
+      const rep = await fetch(url, { redirect: 'manual', headers: { 'User-Agent': AGENT, Cookie: Object.entries(cookies[hote] || {}).map(([k, v]) => `${k}=${v}`).join('; ') }, signal: AbortSignal.timeout(12000) })
+      for (const c of rep.headers.getSetCookie()) {
+        const [, nom, valeur] = /^([^=;]+)=([^;]*)/.exec(c) || []
+        if (nom) cookies[hote] = { ...cookies[hote], [nom]: valeur }
+      }
+      if (rep.status < 300 || rep.status >= 400) {
+        if (!rep.ok) throw new Error(`HTTP ${rep.status}`)
+        return rep.text()
+      }
+      await rep.body?.cancel()
+      url = new URL(rep.headers.get('location'), url).href
+    }
+    throw new Error('trop de redirections')
+  }
+}
+
+const AGENT = 'Mozilla/5.0 (compatible; RevueDePresse/1.0)'
 async function telecharger(url) {
-  const rep = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RevueDePresse/1.0)' }, signal: AbortSignal.timeout(12000) })
+  const rep = await fetch(url, { headers: { 'User-Agent': AGENT }, signal: AbortSignal.timeout(12000) })
   if (!rep.ok) throw new Error(`HTTP ${rep.status}`)
   return rep.text()
 }
@@ -133,6 +213,7 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
     const total = (listes) => Object.values(listes).flat().length
     if (avant?.version === VERSION && maintenant - avant.majLe < FRAICHEUR_MS) return total(avant.listes)
     const aujourdhui = jourDe(maintenant)
+    let pagesForest = avant?.pagesForest || {}
     const sources = {
       ...Object.fromEntries(PAGES_LN.map(([salle, page]) => [`ln-${salle}`, async () => {
         const html = await lire(`${LN}/fr/${page}`)
@@ -141,7 +222,11 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
         return lus
       }])),
       ab: () => toutAB(lire),
-      botanique: async () => lireBotanique(await lire(`${BOTANIQUE}/fr`)),
+      botanique: () => toutBotanique(lire, aujourdhui),
+      forest: async () => {
+        pagesForest = await toutForest(lire === telecharger ? ouvrirVisite() : lire, pagesForest, aujourdhui)
+        return Object.values(pagesForest).flatMap((p) => p.dates)
+      },
     }
     const pannes = []
     const listes = {}
@@ -158,9 +243,7 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
         if (!lus.length) throw new Error('aucun concert lu')
         // Premier remplissage : rien n'est « nouveau »
         const dates = lus.map((c) => ({ ...c, depuis: depuis.get(cle(c)) ?? (avant?.listes?.[nom] ? aujourdhui : '') }))
-        // La page du Botanique ne montre qu'une partie de l'agenda : on garde aussi les concerts déjà vus
-        const cles = new Set(dates.map(cle))
-        listes[nom] = nom === 'botanique' ? [...dates, ...connus.filter((c) => !cles.has(cle(c)))] : dates
+        listes[nom] = dates
       } catch (e) {
         console.error(`Presse, concerts ${nom} :`, e.message)
         pannes.push(nom)
@@ -168,11 +251,11 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
       }
     }))
     if (pannes.length === Object.keys(sources).length) return 0
-    await base.ecrire(COLLECTION_AGENDA, 'concerts', { version: VERSION, listes, pannes, majLe: maintenant.getTime() })
+    await base.ecrire(COLLECTION_AGENDA, 'concerts', { version: VERSION, listes, pagesForest, pannes, majLe: maintenant.getTime() })
     return total(listes)
   } catch (e) {
     console.error('Presse, concerts :', e.message)
     return 0
   }
 }
-const VERSION = 3 // à augmenter quand la forme d'un concert change
+const VERSION = 4 // à augmenter quand la forme d'un concert change

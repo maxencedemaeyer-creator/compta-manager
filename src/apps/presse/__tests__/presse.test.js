@@ -10,7 +10,7 @@ import { bientot, lundiDe, semaine } from '../agenda/semaine.js'
 import { estPolitique } from '../politique.js'
 import { lireAnecdotes } from '../serveur/anecdotes.js'
 import { ajouterGout, consigneGouts, goutsActuels, retirerGout } from '../gouts.js'
-import { lireAB, lireLiveNation, majConcerts } from '../serveur/concerts.js'
+import { lireAB, lireBotanique, lireLiveNation, lirePageForest, majConcerts, toutForest } from '../serveur/concerts.js'
 import { FAVORIS, REFUSES } from '../concerts/profil.js'
 import { essaiTicketmaster } from '../serveur/essaiTicketmaster.js'
 import { avis, enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
@@ -276,6 +276,28 @@ describe('concerts', () => {
     expect(estFavori(g[0], ['Pop', 'Bunt'])).toBe(true)
     expect(enEvenements(g, {}, () => ({}))).toEqual([])
     expect(enEvenements(g, { 'ab-bunt': 'oui' }, () => ({ jour: '2027-01-09', heure: '10:00' }))).toHaveLength(3)
+  })
+
+  it('Forest National : lit les pages nouvelles ou modifiées, garde les autres', async () => {
+    const plan = (...p) => p.map(([nom, modif]) => `<url><loc>https://www.vorst-nationaal.be/nl/evenement/${nom}</loc><lastmod>${modif}</lastmod><xhtml:link href="https://www.forest-national.be/evenement/${nom}" hreflang="fr"/></url>`).join('')
+    const html = (name, startDate) => `<script type="application/ld+json">${JSON.stringify([{ '@type': 'Event', name, startDate, eventStatus: 'https://schema.org/EventScheduled' }])}</script>`
+    const demandes = []
+    const lire = (xml) => async (url) => {
+      demandes.push(url)
+      return url.endsWith('sitemap.xml') ? xml : html(url.includes('blunt') ? 'James Blunt' : 'Autre', '2027-02-19T19:00:00.000Z')
+    }
+    const p1 = await toutForest(lire(plan(['james-blunt-1', 'a'], ['autre-2', 'a'])), {}, '2026-12-26')
+    expect(p1['james-blunt-1'].dates).toMatchObject([{ artiste: 'James Blunt', jour: '2027-02-19', salle: 'forest', lien: 'https://www.forest-national.be/evenement/james-blunt-1' }])
+    demandes.length = 0
+    const p2 = await toutForest(lire(plan(['autre-2', 'b'])), p1, '2026-12-26')
+    expect(demandes).toHaveLength(2)
+    expect(Object.keys(p2)).toEqual(['james-blunt-1', 'autre-2'])
+    expect(lirePageForest('<script type="application/ld+json">{cassé</script>', 'x')).toEqual([])
+  })
+
+  it('Botanique : complet et derniers tickets', () => {
+    const bloc = (etat) => `<div data-history-node-id="1"><a href="/fr/concert/x"></a><span class="node-date__day">21</span><span class="node-date__month">jan</span><span class="node-date__year">2027</span><div class="node-type-event__title "><h2>X</h2></div><div class="node-type-event__status">${etat}</div></div>`
+    expect(lireBotanique(['Complet', 'Derniers tickets', '<a>Achetez vos tickets</a>'].map(bloc).join('')).map((c) => c.etat)).toEqual(['complet', 'derniers', ''])
   })
 
   it('stade Roi Baudouin : page vide acceptée, page cassée signalée', async () => {

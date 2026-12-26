@@ -1,5 +1,5 @@
 import { decalerJour } from '../dates.js'
-import { A_DECOUVRIR, ATYPIQUE, CHERS, COUPS_DE_COEUR, SHOW, STYLES_REFUSES, TITRES_REFUSES } from './profil.js'
+import { A_DECOUVRIR, ATYPIQUE, CHERS, COUPS_DE_COEUR, PAS_CONCERTS, SHOW, STYLES_REFUSES, TITRES_REFUSES } from './profil.js'
 
 // =============================================================
 //  Des listes brutes des salles à la liste affichée, sans écran :
@@ -56,7 +56,7 @@ export function avis(g, favoris, refuses) {
   const favori = estFavori(g, favoris)
   const decouverte = contient(noms, Object.keys(A_DECOUVRIR))
   return {
-    refuse: !!contient(noms, refuses) || TITRES_REFUSES.test(`${g.artiste} ${g.titre}`) || (g.genres.length > 0 && g.genres.every((s) => STYLES_REFUSES.includes(s))),
+    refuse: !!contient(noms, [...refuses, ...PAS_CONCERTS]) || TITRES_REFUSES.test(`${g.artiste} ${g.titre}`) || (g.genres.length > 0 && g.genres.every((s) => STYLES_REFUSES.includes(s))),
     favori,
     rang: favori ? (contient(noms, COUPS_DE_COEUR) ? 0 : 1) : decouverte ? 2 : 3,
     pourquoi: decouverte ? A_DECOUVRIR[decouverte] : '',
