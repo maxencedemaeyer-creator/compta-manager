@@ -1,9 +1,9 @@
-import { COLLECTION_AGENDA } from '../reglages.js'
+import { COLLECTION } from '../reglages.js'
 import { decalerJour, jourDe } from '../dates.js'
-import { nettoyer } from './flux.js'
-import { goutsActuels } from '../gouts.js'
-import { estFavori, memeArtiste, simple } from '../concerts/liste.js'
-import { A_DECOUVRIR, COUPS_DE_COEUR, FAVORIS, TITRES_REFUSES } from '../concerts/profil.js'
+import { elementsDe } from '../gouts.js'
+import { estFavori, memeArtiste, simple } from '../liste.js'
+import { A_DECOUVRIR, COUPS_DE_COEUR, FAVORIS, TITRES_REFUSES } from '../profil.js'
+import { nettoyer } from './texte.js'
 
 // =============================================================
 //  CONCERTS : agendas lus sur les sites des salles, une fois par jour.
@@ -287,7 +287,7 @@ export function lireConcertje(html, salle, vu) {
 }
 
 // Artistes suivis partout en Belgique : profil + ajouts de « Mes goûts »
-const mesArtistes = (gouts) => [...COUPS_DE_COEUR, ...Object.keys(A_DECOUVRIR), ...goutsActuels(gouts).find((c) => c.id === 'musique').elements]
+const mesArtistes = (gouts) => [...COUPS_DE_COEUR, ...Object.keys(A_DECOUVRIR), ...elementsDe(gouts, 'musique')]
 
 // connus : ce que Concertje avait donné au passage d'avant ; autres : concerts donnés par les autres sources
 export async function toutConcertje(lire, connus, autres, artistes, aujourdhui, { pagesMax = 45, dureeMax = 25000 } = {}) {
@@ -339,7 +339,7 @@ const cle = (c) => `${c.salle}|${c.jour}|${c.artiste}`
 // Renvoie le nombre de concerts connus (0 si tout a échoué). Ne relit pas les sites plus de deux fois par jour.
 export async function majConcerts(base, maintenant = new Date(), lire = telecharger) {
   try {
-    const avant = await base.lire(COLLECTION_AGENDA, 'concerts')
+    const avant = await base.lire(COLLECTION, 'concerts')
     const total = (listes) => Object.values(listes).flat().length
     if (avant?.version === VERSION && maintenant - avant.majLe < (avant.pannes?.length || avant.suiteBotanique || avant.suiteConcertje ? FRAICHEUR_PANNE_MS : FRAICHEUR_MS)) return total(avant.listes)
     const aujourdhui = jourDe(maintenant)
@@ -356,7 +356,7 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
       ...Object.fromEntries(PAGES_INFOLUX.map(([salle, page]) => [`infolux-${salle}`, async () => lireInfoLux(await lire(`${INFOLUX}/${page}`), salle)])),
       concertje: async () => {
         const autres = Object.entries(avant?.listes || {}).filter(([nom]) => nom !== 'concertje').flatMap(([, l]) => l)
-        const r = await toutConcertje(lire, avant?.listes?.concertje || [], autres, mesArtistes(await base.lire(COLLECTION_AGENDA, 'gouts').catch(() => null)), aujourdhui)
+        const r = await toutConcertje(lire, avant?.listes?.concertje || [], autres, mesArtistes(await base.lire(COLLECTION, 'gouts').catch(() => null)), aujourdhui)
         suiteConcertje = r.reste
         return r.concerts
       },
@@ -384,21 +384,29 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
         }
         const lus = recus.filter((c) => c.jour >= aujourdhui)
         if (!lus.length) throw new Error('aucun concert lu')
-        // Premier remplissage : rien n'est « nouveau »
-        const dates = lus.map((c) => ({ ...c, depuis: depuis.get(cle(c)) ?? (avant?.listes?.[nom] ? aujourdhui : '') }))
+        // Premier remplissage, ou source lue en partie la fois d'avant : ce qui arrive n'est pas « nouveau »
+        const suivie = avant?.version === VERSION && avant.listes?.[nom] && !{ concertje: avant.suiteConcertje, botanique: avant.suiteBotanique }[nom]
+        const dates = lus.map((c) => ({ ...c, depuis: avant?.version === VERSION ? depuis.get(cle(c)) ?? (suivie ? aujourdhui : '') : '' }))
         listes[nom] = dates
       } catch (e) {
-        console.error(`Presse, concerts ${nom} :`, e.message)
+        console.error(`Concerts, ${nom} :`, e.message)
         pannes.push(`${nom} : ${String(e.message).slice(0, 80)}`)
         listes[nom] = connus
       }
     }))
     if (pannes.length === Object.keys(sources).length) return 0
-    await base.ecrire(COLLECTION_AGENDA, 'concerts', { version: VERSION, listes, pagesForest, suiteBotanique, suiteConcertje, pannes, majLe: maintenant.getTime() })
+    await base.ecrire(COLLECTION, 'concerts', { version: VERSION, listes, pagesForest, suiteBotanique, suiteConcertje, pannes, majLe: maintenant.getTime() })
     return total(listes)
   } catch (e) {
-    console.error('Presse, concerts :', e.message)
+    console.error('Concerts :', e.message)
     return 0
   }
 }
-const VERSION = 8 // à augmenter quand la forme d'un concert change
+const VERSION = 9 // à augmenter quand la forme d'un concert change
+
+// État du dernier passage, salle par salle
+export async function bilan(base) {
+  const d = await base.lire(COLLECTION, 'concerts')
+  if (!d) return { etat: 'vide' }
+  return { majLe: new Date(d.majLe).toISOString(), aJour: d.version === VERSION, sources: Object.fromEntries(Object.entries(d.listes).map(([k, l]) => [k, l.length])), pannes: d.pannes, resteALire: (d.suiteConcertje || 0) + (d.suiteBotanique ? 1 : 0) }
+}

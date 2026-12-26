@@ -1,4 +1,4 @@
-import { Activity, PartyPopper, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, Newspaper, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, Music, PartyPopper, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, Newspaper, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -112,6 +112,15 @@ export const APPS = [
     description: 'Les infos d’hier, en une phrase chacune',
     icon: Newspaper,
     couleur: 'from-stone-500 to-stone-800',
+    profils: ['maxence'],
+  },
+  {
+    id: 'concerts',
+    to: '/maxence/concerts',
+    nom: 'Concerts',
+    description: 'Les concerts en Belgique, selon mes goûts',
+    icon: Music,
+    couleur: 'from-fuchsia-500 via-violet-500 to-cyan-400',
     profils: ['maxence'],
   },
   {

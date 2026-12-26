@@ -29,6 +29,7 @@ const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
 const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'))
 const EnqueteEvalApp = lazy(() => import('./apps/enquete-eval/EnqueteEvalApp.jsx'))
 const MarvelApp = lazy(() => import('./apps/marvel/MarvelApp.jsx'))
+const ConcertsApp = lazy(() => import('./apps/concerts/ConcertsApp.jsx'))
 const PresseApp = lazy(() => import('./apps/presse/PresseApp.jsx'))
 const PartyAdmin = lazy(() => import('./apps/christmas-party/PartyApp.jsx').then((m) => ({ default: m.PartyAdmin })))
 const PartyPublic = lazy(() => import('./apps/christmas-party/PartyApp.jsx').then((m) => ({ default: m.PartyPublic })))
@@ -333,6 +334,9 @@ export default function App() {
         {/* Enquête éval (publique : accès élève ; l'espace enseignant a son propre code) */}
         <Route path="/maxence/enquete-eval/*" element={<Protege><Suspense fallback={<Chargement />}><EnqueteEvalApp base="/maxence/enquete-eval" baseEleve="/enquete-eval" retour="/maxence" sansCode /></Suspense></Protege>} />
         <Route path="/enquete-eval/*" element={<Suspense fallback={<Chargement />}><EnqueteEvalApp base="/enquete-eval" retour="/maxence" /></Suspense>} />
+
+        {/* Concerts en Belgique, triés selon mes goûts */}
+        <Route path="/maxence/concerts/*" element={<Protege><Suspense fallback={<Chargement />}><ConcertsApp retour="/maxence" /></Suspense></Protege>} />
 
         {/* Marvel : les films du MCU vus / pas vus */}
         <Route path="/maxence/presse/*" element={<Protege><Suspense fallback={<Chargement />}><PresseApp retour="/maxence" /></Suspense></Protege>} />

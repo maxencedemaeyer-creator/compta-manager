@@ -10,7 +10,6 @@ import { estPolitique } from './politique.js'
 import { useEdition } from './acces.js'
 import { choisirUne } from './selection.js'
 import Calendrier from './Calendrier.jsx'
-import Concerts from './Concerts.jsx'
 import Gouts from './Gouts.jsx'
 import Visuel, { degrade, neon } from './Visuel.jsx'
 
@@ -177,8 +176,8 @@ function Edition({ edition }) {
   )
 }
 
-const VUES = [{ id: null, nom: 'Actus' }, { id: 'calendrier', nom: 'Calendrier' }, { id: 'concerts', nom: 'Concerts' }]
-const ECRANS = { calendrier: Calendrier, concerts: Concerts, gouts: Gouts }
+const VUES = [{ id: null, nom: 'Actus' }, { id: 'calendrier', nom: 'Calendrier' }]
+const ECRANS = { calendrier: Calendrier, gouts: Gouts }
 
 export default function PresseApp({ retour = '/' }) {
   const [params, setParams] = useSearchParams()

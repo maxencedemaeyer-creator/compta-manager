@@ -56,6 +56,27 @@ function Presse() {
   )
 }
 
+// Concerts : scène sombre, faisceaux et micro au contour néon
+function Concerts() {
+  const id = useIds('concerts')
+  return (
+    <Carre>
+      <defs>
+        <linearGradient id={id('n')} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff2ee6" /><stop offset=".5" stopColor="#8b5cff" /><stop offset="1" stopColor="#00e5ff" /></linearGradient>
+      </defs>
+      <Fond id={id('f')} de="#2a1158" a="#0b0620" />
+      <path d="M6 0h12l16 64H2z" fill="#ff2ee6" opacity=".2" />
+      <path d="M46 0h12l4 64H30z" fill="#00e5ff" opacity=".2" />
+      <g transform="rotate(28 32 32)">
+        <path d="M27.5 29h9l-2 26h-5z" fill="#f5f3ff" />
+        <circle cx="32" cy="20" r="11" fill={`url(#${id('n')})`} />
+        <path d="M23 15.5h18M21.5 20h21M23 24.5h18M27.5 10.5v19M32 9v22M36.5 10.5v19" stroke="#fff" strokeOpacity=".55" strokeWidth="1.1" />
+        <rect x="25" y="28.5" width="14" height="4" rx="2" fill="#fff" />
+      </g>
+    </Carre>
+  )
+}
+
 function Compta() {
   const id = useIds('compta')
   return (
@@ -474,6 +495,7 @@ function ChristmasParty() {
 
 export const VISUELS = {
   presse: Presse,
+  concerts: Concerts,
   'christmas-party': ChristmasParty,
   compta: Compta,
   genealogie: Genealogie,

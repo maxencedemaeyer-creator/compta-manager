@@ -1,4 +1,4 @@
-import { decalerJour } from '../dates.js'
+import { decalerJour } from './dates.js'
 import { A_DECOUVRIR, ATYPIQUE, CHERS, COUPS_DE_COEUR, PAS_CONCERTS, SHOW, STYLES_REFUSES, TITRES_REFUSES } from './profil.js'
 
 // =============================================================

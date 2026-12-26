@@ -1,5 +1,5 @@
 import { origineAutorisee } from './_lecture.js'
-import { ouvrirBase } from '../src/apps/presse/serveur/base.js'
+import { ouvrirBase } from '../src/apps/concerts/serveur/base.js'
 import { deposerTravail, donnerTravail, preparer } from '../src/apps/presse/serveur/edition.js'
 
 // =============================================================

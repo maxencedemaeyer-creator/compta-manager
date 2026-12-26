@@ -1,0 +1,6 @@
+/* Concerts */
+.concerts-titre { font-family: 'Bricolage Grotesque', Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+.concerts-defile { scrollbar-width: none; overscroll-behavior-x: contain; }
+.concerts-defile::-webkit-scrollbar { display: none; }
+/* Contour néon : bouton choisi, artiste favori */
+.concerts-actif { border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #ff2ee6, #7a3dff, #00e5ff) border-box; box-shadow: 0 4px 18px -4px #7a3dff; }

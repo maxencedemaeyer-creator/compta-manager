@@ -41,9 +41,28 @@
     },
     "api/presse.js": {
       "maxDuration": 60
+    },
+    "api/concerts.js": {
+      "maxDuration": 60
     }
   },
   "crons": [
+    {
+      "path": "/api/concerts",
+      "schedule": "45 2 * * *"
+    },
+    {
+      "path": "/api/concerts",
+      "schedule": "45 6 * * *"
+    },
+    {
+      "path": "/api/concerts",
+      "schedule": "45 14 * * *"
+    },
+    {
+      "path": "/api/concerts",
+      "schedule": "45 18 * * *"
+    },
     {
       "path": "/api/presse",
       "schedule": "30 2 * * *"

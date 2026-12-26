@@ -6,7 +6,7 @@
 //  Firestore (presseAgenda/gouts) : { ajouts: { categorie: [] }, retraits: [] }.
 // =============================================================
 
-import { DEJA_VUS, FAVORIS, REFUSES } from './concerts/profil.js'
+import { creerGouts, MUSIQUE, PREFIXE_VUS, propre, REFUS, VUS } from '../concerts/gouts.js'
 
 // Athlètes de trail : une recherche Google Actualités par groupe
 export const ATHLETES = [
@@ -30,7 +30,7 @@ export const GRANDS_RENDEZ_VOUS = SUIVIS.map(([, consigne]) => consigne)
 // Écran « Mes goûts ». rubrique = où ranger ce que le lecteur ajoute ; ferme = liste non modifiable dans l'écran.
 // Les sujets des autres rubriques sont décrits en détail dans RUBRIQUES (reglages.js).
 export const CATEGORIES = [
-  { id: 'musique', nom: 'Artistes et styles de musique', rubrique: 'cinema', exemple: 'Ex. : Angèle', elements: ['Pop', 'Rock', 'Concerts atypiques', ...FAVORIS] },
+  MUSIQUE,
   { id: 'sport', nom: 'Sport', rubrique: 'sport', exemple: 'Ex. : un club, un sportif', elements: [...FAVORIS_SPORT, 'Cyclisme World Tour', 'Grands cyclo-cross', ...SUIVIS.map(([nom]) => nom)] },
   { id: 'trail', nom: 'Trail et course à pied', rubrique: 'trail', exemple: 'Ex. : un coureur, une course', elements: [...ATHLETES, 'UTMB', 'Golden Trail', 'Sierre-Zinal', 'Grands marathons'] },
   { id: 'culture', nom: 'Cinéma, séries, jeux', rubrique: 'cinema', exemple: 'Ex. : un réalisateur, une série', elements: ['Marvel et grandes sagas', 'Films de guerre et histoires vraies', 'Quentin Dupieux', 'Séries marquantes', 'Jeux gigantesques (GTA 6)'] },
@@ -38,44 +38,13 @@ export const CATEGORIES = [
   { id: 'belgique', nom: 'Belgique et vie pratique', rubrique: 'belgique', exemple: 'Ex. : une commune, un sujet', elements: ['Beersel et environs', 'Trains, routes et grèves', 'Santé', 'Grosses annonces des fédérations sportives'] },
   { id: 'insolite', nom: 'Insolite', rubrique: 'insolite', ferme: true, elements: ['Une anecdote d’histoire par jour'] },
   { id: 'politique', nom: 'Rangé dans « Politique masquée »', rubrique: 'belgique', exemple: 'Ex. : un sujet politique', elements: ['École en Fédération Wallonie-Bruxelles', 'Indépendants complémentaires', 'Fiscalité belge'] },
-  { id: 'artistesRefuses', nom: 'Artistes que je ne veux pas voir', exemple: 'Ex. : un artiste', elements: REFUSES },
-  // Un simple souvenir, montré dans l'onglet Concerts : sans effet sur le tri
-  { id: 'vus', nom: 'Déjà vus en concert', exemple: 'Ex. : un artiste', elements: DEJA_VUS },
+  // Modifiables dans l'appli Concerts (même document Firestore)
+  { ...REFUS, ailleurs: true },
+  { ...VUS, ailleurs: true },
   { id: 'jamais', nom: 'Je n’en veux pas', exemple: 'Ex. : un sujet, une personne', elements: ['Rumeurs', 'Titres putaclic', 'Influenceurs', 'Cuisine', 'Sport amateur'] },
 ]
 
-const MAX_AJOUTS = 60
-const propre = (x) => (typeof x === 'string' ? x.replace(/["\\|{}<>\n\r]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : '')
-const liste = (x) => [...new Set((Array.isArray(x) ? x : []).map(propre).filter(Boolean))].slice(0, MAX_AJOUTS)
-
-// Retirer un artiste des « Déjà vus » ne le retire pas des favoris : son retrait est noté à part
-const PREFIXE_VUS = 'vus:'
-const cleRetrait = (categorie, nom) => (categorie === 'vus' ? PREFIXE_VUS + nom : nom)
-
-export function lireGouts(perso) {
-  return { ajouts: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.ferme ? [] : liste(perso?.ajouts?.[c.id])])), retraits: liste(perso?.retraits) }
-}
-
-// Ce que l'écran affiche : la liste de départ, moins les retraits, plus les ajouts
-export function goutsActuels(perso) {
-  const { ajouts, retraits } = lireGouts(perso)
-  return CATEGORIES.map((c) => ({ ...c, elements: [...new Set([...c.elements.filter((e) => !retraits.includes(cleRetrait(c.id, propre(e)))), ...ajouts[c.id]])] }))
-}
-
-export function ajouterGout(perso, categorie, texte) {
-  const g = lireGouts(perso)
-  const nom = propre(texte)
-  if (!nom) return g
-  const deBase = CATEGORIES.find((c) => c.id === categorie).elements.some((e) => propre(e) === nom)
-  return { ajouts: deBase ? g.ajouts : { ...g.ajouts, [categorie]: liste([...g.ajouts[categorie], nom]) }, retraits: g.retraits.filter((r) => r !== cleRetrait(categorie, nom)) }
-}
-
-export function retirerGout(perso, categorie, texte) {
-  const g = lireGouts(perso)
-  const nom = propre(texte)
-  const deBase = CATEGORIES.find((c) => c.id === categorie).elements.some((e) => propre(e) === nom)
-  return { ajouts: { ...g.ajouts, [categorie]: g.ajouts[categorie].filter((e) => e !== nom) }, retraits: deBase ? liste([...g.retraits, cleRetrait(categorie, nom)]) : g.retraits }
-}
+export const { lireGouts, goutsActuels, ajouterGout, retirerGout } = creerGouts(CATEGORIES)
 
 // Complément de consigne pour le tri du matin ('' si rien n'a été changé dans l'écran)
 export function consigneGouts(perso) {

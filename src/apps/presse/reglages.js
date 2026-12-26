@@ -7,7 +7,7 @@
 
 import { ATHLETES, CATEGORIES, FAVORIS_SPORT, lireGouts } from './gouts.js'
 
-export const FUSEAU = 'Europe/Brussels'
+export { FUSEAU } from '../concerts/dates.js'
 
 // Rubriques, dans l'ordre d'affichage. max = nombre d'infos retenues dans le condensé.
 export const RUBRIQUES = [
@@ -98,8 +98,7 @@ export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 //   presseEditions/<AAAA-MM-JJ> : le condensé de cette journée
 //   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
 //   presseAgenda/matchs : les matchs de l'Union pour le calendrier
-//   presseAgenda/concerts : les agendas des salles (serveur/concerts.js)
-//   presseAgenda/choix : « Ça m'intéresse » / « Pas pour moi »
+//   presseAgenda/concerts et choix : à l'appli Concerts (src/apps/concerts)
 //   presseAgenda/gouts : ajouts et retraits faits dans « Mes goûts »
 // À augmenter quand la forme du condensé change : celui de la veille est alors refait
 export const VERSION_EDITION = 8

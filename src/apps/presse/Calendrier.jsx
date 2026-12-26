@@ -4,7 +4,7 @@ import { decalerJour, jourDe, periode } from './dates.js'
 import { EVENEMENTS } from './agenda/evenements.js'
 import { bientot, lundiDe, semaine } from './agenda/semaine.js'
 import { useConcerts, useMatchs } from './acces.js'
-import { enEvenements, grouper } from './concerts/liste.js'
+import { enEvenements, grouper } from '../concerts/liste.js'
 import { FUSEAU } from './reglages.js'
 import { degrade, neon } from './Visuel.jsx'
 
