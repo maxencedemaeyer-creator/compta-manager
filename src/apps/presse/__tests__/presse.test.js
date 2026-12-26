@@ -12,6 +12,7 @@ import { lireAnecdotes } from '../serveur/anecdotes.js'
 import { ajouterGout, consigneGouts, goutsActuels, retirerGout } from '../gouts.js'
 import { lireAB, lireLiveNation, majConcerts } from '../serveur/concerts.js'
 import { FAVORIS, REFUSES } from '../concerts/profil.js'
+import { essaiTicketmaster } from '../serveur/essaiTicketmaster.js'
 import { avis, enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
 import { choisirUne } from '../selection.js'
 import { deposerTravail, donnerTravail, preparer } from '../serveur/edition.js'
@@ -333,4 +334,19 @@ describe('concerts', () => {
     expect(await majConcerts(base, new Date(demain.getTime() + 86400000), async () => { throw new Error('panne') })).toBe(0)
     expect(doc.listes['ln-ing']).toHaveLength(2)
   })
+})
+
+it('essai Ticketmaster : la clé ne sort jamais', async () => {
+  delete process.env.TICKETMASTER_API_KEY
+  expect(await essaiTicketmaster()).toEqual({ etat: 'cle-manquante' })
+  process.env.TICKETMASTER_API_KEY = 'SECRET'
+  const reponses = [
+    await essaiTicketmaster({}, async (url) => { throw new Error(url) }),
+    await essaiTicketmaster({}, async () => ({ ok: false, status: 401 })),
+    await essaiTicketmaster({}, async () => ({ ok: true, json: async () => ({ page: { totalElements: 1 }, _embedded: { events: [{ name: 'Angèle', dates: { status: { code: 'offsale' } }, priceRanges: [{ min: 40, max: 60 }] }] } }) })),
+  ]
+  delete process.env.TICKETMASTER_API_KEY
+  expect(reponses.map((r) => r.etat)).toEqual(['injoignable', 'refus', 'ok'])
+  expect(reponses[2]).toMatchObject({ avecPrix: 1, statuts: { offsale: 1 } })
+  expect(JSON.stringify(reponses)).not.toContain('SECRET')
 })

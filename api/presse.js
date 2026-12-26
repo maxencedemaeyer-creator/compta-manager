@@ -1,6 +1,7 @@
 import { origineAutorisee } from './_lecture.js'
 import { ouvrirBase } from '../src/apps/presse/serveur/base.js'
 import { deposerTravail, donnerTravail, preparer } from '../src/apps/presse/serveur/edition.js'
+import { essaiTicketmaster } from '../src/apps/presse/serveur/essaiTicketmaster.js'
 
 // =============================================================
 //  Fonction « Revue de presse » (Vercel, côté serveur)
@@ -26,6 +27,7 @@ export default async function handler(req, res) {
   const tache = req.method === 'GET'
   if (tache && !travail ? !passagePlanifie(req) : !origineAutorisee(req)) return res.status(403).json({ erreur: 'Accès refusé' })
   try {
+    if (travail && tache && req.query.essai === 'ticketmaster') return res.status(200).json(await essaiTicketmaster(req.query))
     const hote = req.headers['x-forwarded-host'] || req.headers.host
     const base = ouvrirBase(`https://${hote}/`)
     if (travail) return res.status(200).json(await (tache ? donnerTravail(base) : deposerTravail(base, req.body || {})))
