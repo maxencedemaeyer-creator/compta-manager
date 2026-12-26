@@ -6,7 +6,7 @@ import { couper } from './flux.js'
 //  Des articles du jour au condensé : une phrase par info.
 // =============================================================
 const IDS = RUBRIQUES.map((r) => r.id)
-const MAX_POLITIQUES = 5
+const MAX_POLITIQUES = 7
 const MAX_PAR_RUBRIQUE = 150 // articles envoyés à l'IA
 
 export const CONSIGNE = `Tu prépares la revue de presse quotidienne d'un lecteur belge qui ne lit aucun autre média et fait une overdose de réseaux sociaux et d'actu : il veut les infos brutes, simples et complètes, sans rien devoir ouvrir ni chercher.
@@ -30,7 +30,7 @@ Règles :
 - Écarte le putaclic, les polémiques, les moqueries et les articles à charge contre une personne (influenceurs compris) : ce ne sont pas des infos.
 - u-Trail et DHnet : n'y prends que les faits bruts (résultat, record, blessure, forfait, transfert, décès) ; jamais leurs opinions, buzz ou portraits à charge.
 - Méfie-toi des sites inconnus : en cas de contradiction, suis le média reconnu.
-- politique : true pour la politique et la géopolitique (partis, élections, gouvernements, ministres, diplomatie, guerres, défense, sanctions). Ces infos sont masquées par défaut : le maximum par rubrique se compte SANS elles, garde-en en plus 5 au total, les plus importantes.
+- politique : true pour la politique et la géopolitique (partis, élections, gouvernements, ministres, diplomatie, guerres, défense, sanctions, réformes de l'école, fiscalité et règles des indépendants). Ces infos sont masquées par défaut : le maximum par rubrique se compte SANS elles, garde-en en plus 7 au total, les plus importantes.
 - importance : 3 = à ne pas manquer, 2 = important, 1 = bon à savoir.
 - AUCUNE rumeur, même sur un favori : écarte tout ce qui est au conditionnel, « proche de », « pisté », « pourrait », « selon nos infos », non confirmé. Seulement des faits établis ou annoncés officiellement. rumeur : true si tu as un doute, l'info sera supprimée.
 - Classe chaque info dans la bonne rubrique (celles prévues ci-dessus ; insolite : seulement les anecdotes de Wikipédia), même si l'article était rangé ailleurs.

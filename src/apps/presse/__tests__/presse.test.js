@@ -197,11 +197,11 @@ describe('politique masquée', () => {
   })
   it('l’IA marque les infos et le reste ; le maximum se compte sans la politique', () => {
     const max = RUBRIQUES.find((r) => r.id === 'monde').max
-    const articles = Array.from({ length: max + 9 }, (_, i) => art(i + 1, 'monde'))
-    const infos = articles.slice(0, max + 7).map((_, i) => ({ rubrique: 'monde', phrase: `P${i}.`, politique: i < 7, articles: [i + 1] }))
-    const r = lireReponse({ infos, politiques: [max + 9] }, articles)
-    expect([r.infos.filter((i) => i.politique).length, r.infos.filter((i) => !i.politique).length]).toEqual([5, max])
-    expect(r.reste.find((a) => a.titre === `Titre ${max + 9}`)).toEqual({ titre: `Titre ${max + 9}`, media: `M${max + 9}`, lien: `https://x.be/${max + 9}`, rubrique: 'monde', politique: true })
+    const articles = Array.from({ length: max + 11 }, (_, i) => art(i + 1, 'monde'))
+    const infos = articles.slice(0, max + 9).map((_, i) => ({ rubrique: 'monde', phrase: `P${i}.`, politique: i < 9, articles: [i + 1] }))
+    const r = lireReponse({ infos, politiques: [max + 11] }, articles)
+    expect([r.infos.filter((i) => i.politique).length, r.infos.filter((i) => !i.politique).length]).toEqual([7, max])
+    expect(r.reste.find((a) => a.titre === `Titre ${max + 11}`)).toEqual({ titre: `Titre ${max + 11}`, media: `M${max + 11}`, lien: `https://x.be/${max + 11}`, rubrique: 'monde', politique: true })
   })
   it('un condensé d’une ancienne version est refait', async () => {
     const base = fausseBase({ 'presseEditions/2026-12-25': { mode: 'ia', version: VERSION_EDITION - 1, infos: [{}] }, 'presseCollecte/2026-12-25': { articles: [art(1)] } })
