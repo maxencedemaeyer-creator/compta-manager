@@ -4,6 +4,7 @@ import { onAuthStateChanged, signInAnonymously } from 'firebase/auth'
 import { auth, db } from '../../firebase/config.js'
 import { ADRESSE_API, COLLECTION_AGENDA, COLLECTION_EDITIONS } from './reglages.js'
 import { hier } from './dates.js'
+import { FIXES } from './concerts/fixes.js'
 
 // =============================================================
 //  REVUE DE PRESSE : SEUL fichier de l'appli qui parle à Firebase
@@ -91,7 +92,7 @@ export function useConcerts() {
   const choisir = (cle, valeur) => enregistrer((d) => ({ ...d, concerts: { ...d?.concerts, [cle]: valeur } }), { concerts: { [cle]: valeur } }, { merge: true })
   const etats = [concerts.etat, etat]
   const global = etats.includes('erreur') ? 'erreur' : etats.includes('chargement') ? 'chargement' : concerts.donnees ? 'prete' : 'vide'
-  return { listes: concerts.donnees?.listes, choix: donnees?.concerts || {}, choisir, etat: global, erreurChoix: erreur }
+  return { listes: { ...concerts.donnees?.listes, fixes: FIXES }, choix: donnees?.concerts || {}, choisir, etat: global, erreurChoix: erreur }
 }
 
 // { edition, etat: 'chargement' | 'preparation' | 'prete' | 'absente' | 'erreur', recharger }

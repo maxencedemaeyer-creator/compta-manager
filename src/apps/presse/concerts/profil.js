@@ -7,10 +7,15 @@
 // Vus et adorés : toujours en premier
 export const COUPS_DE_COEUR = ['Myd', 'Orelsan', 'Yungblud', 'The Hives', 'The Offspring', 'Salut c’est cool', 'Roland Cristal']
 
+// Déjà vus en concert : liste de départ de l'écran « Déjà vus »
+export const DEJA_VUS = [
+  ...COUPS_DE_COEUR, 'Mezerg', 'Kid Francescoli', 'Bob Dylan', 'Papa Roach', 'Fall Out Boy', 'French 79', 'Henri PFR', 'Tenacious D', 'OMD', 'The Darkness', 'Groundation', 'Mumford & Sons', 'Triggerfinger', 'Soulwax', 'Vitalic',
+]
+
 export const FAVORIS = [
   ...COUPS_DE_COEUR,
   // Déjà vus, ou envie de voir
-  'Mezerg', 'Kid Francescoli', 'The Prodigy', 'Bob Dylan', 'Papa Roach', 'Fall Out Boy', 'French 79', 'Henri PFR', 'Tenacious D', 'OMD', 'The Darkness', 'The Subs',
+  'Groundation', 'Mumford & Sons', 'Triggerfinger', 'Mezerg', 'Kid Francescoli', 'The Prodigy', 'Bob Dylan', 'Papa Roach', 'Fall Out Boy', 'French 79', 'Henri PFR', 'Tenacious D', 'OMD', 'The Darkness', 'The Subs',
   'The Rolling Stones', 'Angèle', 'Dua Lipa', 'Fontaines D.C.', 'Meute', 'Feu! Chatterton', 'Royal Blood', 'Green Day', 'Justice', 'The Blaze', 'Lomepal', 'Stromae',
   // Très présents dans les titres likés
   'Imagine Dragons', 'The Kooks', 'Tame Impala', 'Rosalía', 'P!nk', 'The All-American Rejects', 'Santa', 'Benson Boone', 'Ed Sheeran', 'Nada Surf', 'Olivia Rodrigo', 'Lily Allen',

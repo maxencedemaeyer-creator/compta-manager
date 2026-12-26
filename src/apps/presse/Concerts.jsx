@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, Heart, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Heart, Ticket, X } from 'lucide-react'
 import { useConcerts, useGouts } from './acces.js'
-import { goutsActuels } from './gouts.js'
+import { ajouterGout, goutsActuels, retirerGout } from './gouts.js'
+import { Categorie } from './Gouts.jsx'
 import { avis, grouper, SALLES, ventesAVenir } from './concerts/liste.js'
 import { jourDe } from './dates.js'
 import { FUSEAU } from './reglages.js'
@@ -72,9 +73,20 @@ const Filtre = ({ nom, valeur, changer, options }) => (
   </select>
 )
 
+function DejaVus({ gouts, enregistrer, erreur, fermer }) {
+  return (
+    <main className="mx-auto max-w-2xl px-4 pb-[max(4rem,env(safe-area-inset-bottom))]">
+      <button type="button" onClick={fermer} className="mt-3 flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-black"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Retour aux concerts</button>
+      {erreur && <p role="alert" className="mt-3 text-[15px] font-semibold text-red-700">Le changement n’a pas pu être enregistré. Réessaie.</p>}
+      <Categorie c={goutsActuels(gouts).find((c) => c.id === 'vus')} ajouter={(id, t) => enregistrer(ajouterGout(gouts, id, t))} retirer={(id, t) => enregistrer(retirerGout(gouts, id, t))} />
+    </main>
+  )
+}
+
 export default function Concerts() {
   const { listes, choix, choisir, etat, erreurChoix } = useConcerts()
-  const { gouts } = useGouts()
+  const { gouts, etat: etatGouts, enregistrer, erreur: erreurGouts } = useGouts()
+  const [vus, setVus] = useState(false)
   const [vue, setVue] = useState('tri')
   const [salle, setSalle] = useState('')
   const [style, setStyle] = useState('')
@@ -89,6 +101,8 @@ export default function Concerts() {
   const styles = useMemo(() => [...new Set(groupes.flatMap((g) => g.genres))].sort((a, b) => a.localeCompare(b)), [groupes])
 
   if (etat !== 'prete') return <p className="px-6 py-20 text-center text-lg text-neutral-700" role="status">{{ chargement: 'Ouverture des agendas…', vide: 'Les agendas des salles arrivent demain matin.', erreur: 'Les concerts n’ont pas pu être chargés. Vérifie ta connexion et rouvre l’onglet.' }[etat]}</p>
+
+  if (vus) return <DejaVus gouts={gouts} enregistrer={enregistrer} erreur={erreurGouts} fermer={() => setVus(false)} />
 
   const passe = (g) => (!salle || g.salle === salle) && (!style || g.genres.includes(style))
   const ventes = groupes.filter((g) => choix[g.cle] !== 'non' && passe(g) && ventesAVenir(g, maintenant).length).sort((a, b) => ventesAVenir(a, maintenant)[0].le - ventesAVenir(b, maintenant)[0].le)
@@ -117,6 +131,7 @@ export default function Concerts() {
         <Filtre nom="Toutes les salles" valeur={salle} changer={filtrer(setSalle)} options={Object.entries(SALLES)} />
         <Filtre nom="Tous les styles" valeur={style} changer={filtrer(setStyle)} options={styles.map((s) => [s, s])} />
       </div>
+      {etatGouts === 'prete' && <button type="button" onClick={() => setVus(true)} className="mt-2 flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-black underline decoration-neutral-300 underline-offset-4 hover:decoration-black"><Ticket className="h-4 w-4" aria-hidden="true" />Artistes déjà vus ({goutsActuels(gouts).find((c) => c.id === 'vus').elements.length})</button>}
       {erreurChoix && <p role="alert" className="mt-3 text-[15px] font-semibold text-red-700">Ton choix n’a pas pu être enregistré. Réessaie.</p>}
 
       <section className="mt-5">

@@ -7,7 +7,7 @@ import { ajouterGout, goutsActuels, retirerGout } from './gouts.js'
 //  MES GOÛTS : le filtre personnel, à voir et à corriger ici.
 //  Le tri du matin et l'onglet Concerts lisent cette liste.
 // =============================================================
-function Categorie({ c, ajouter, retirer }) {
+export function Categorie({ c, ajouter, retirer }) {
   const [texte, setTexte] = useState('')
   const envoyer = (e) => {
     e.preventDefault()
@@ -44,7 +44,7 @@ export default function Gouts() {
       <h1 className="presse-titre mt-4 text-xl font-semibold text-black">Mes goûts</h1>
       <p className="mt-1 text-[15px] leading-snug text-neutral-700">Ajoute ou retire un sujet : le condensé du lendemain matin en tient compte.</p>
       {erreur && <p role="alert" className="mt-3 text-[15px] font-semibold text-red-700">Le changement n’a pas pu être enregistré. Réessaie.</p>}
-      {goutsActuels(gouts).map((c) => <Categorie key={c.id} c={c} ajouter={(id, t) => enregistrer(ajouterGout(gouts, id, t))} retirer={(id, t) => enregistrer(retirerGout(gouts, id, t))} />)}
+      {goutsActuels(gouts).filter((c) => c.id !== 'vus').map((c) => <Categorie key={c.id} c={c} ajouter={(id, t) => enregistrer(ajouterGout(gouts, id, t))} retirer={(id, t) => enregistrer(retirerGout(gouts, id, t))} />)}
     </main>
   )
 }

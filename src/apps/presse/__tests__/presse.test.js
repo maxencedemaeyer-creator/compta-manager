@@ -272,11 +272,34 @@ describe('concerts', () => {
     expect(enEvenements(g, { 'ab-bunt': 'oui' }, () => ({ jour: '2027-01-09', heure: '10:00' }))).toHaveLength(3)
   })
 
+  it('stade Roi Baudouin : page vide acceptée, page cassée signalée', async () => {
+    let doc = null
+    const base = { lire: async () => doc, ecrire: async (_, __, d) => { doc = d } }
+    const lire = (stade) => async (url) => (url.includes('ing-arena') ? page(evenement) : url.includes('roi-baudouin') ? stade : '')
+    await majConcerts(base, maintenant, lire('<h1 class="x">Stade Roi Baudouin</h1>'))
+    expect(doc.listes['ln-stade']).toEqual([])
+    expect(doc.pannes).not.toContain('ln-stade')
+    doc = null
+    await majConcerts(base, maintenant, lire('<h1>Erreur</h1>'))
+    expect(doc.pannes).toContain('ln-stade')
+  })
+
+  it('retirer un artiste des « Déjà vus » le laisse dans les favoris', () => {
+    const elements = (g, id) => goutsActuels(g).find((c) => c.id === id).elements
+    const g = retirerGout(null, 'vus', 'The Hives')
+    expect(elements(g, 'vus')).not.toContain('The Hives')
+    expect(elements(g, 'musique')).toContain('The Hives')
+    expect(consigneGouts(ajouterGout(g, 'vus', 'Zaz'))).toBe('')
+    expect(elements(ajouterGout(g, 'vus', 'The Hives'), 'vus')).toContain('The Hives')
+    expect(elements(null, 'vus')).not.toContain('The Prodigy')
+  })
+
   it('goûts : favoris, refus, mentions, et le doute reste affiché', () => {
     const juger = (artiste, genres = [], titre = artiste) => avis({ artiste, titre, genres }, FAVORIS, REFUSES)
     expect(juger('The Hives + support')).toMatchObject({ rang: 0, favori: true, refuse: false, mentions: ['Show'] })
     expect(juger('The Rolling Stones').mentions).toEqual(['Show', '€€€'])
     expect(juger('POMME').rang).toBe(1)
+    expect(juger('Mumford and Sons').rang).toBe(1)
     expect(juger('Ultra Vomit')).toMatchObject({ rang: 2, favori: false, mentions: ['Show', 'Atypique'] })
     expect(juger('Helena Casella')).toMatchObject({ rang: 3, favori: false, refuse: false, mentions: [] })
     expect([juger('Vitalic'), juger('Mylène Farmer'), juger('X', ['Classique']), juger('Roméo & Juliette'), juger('Taranta Fest with Y')].map((a) => a.refuse)).toEqual([true, true, true, true, true])

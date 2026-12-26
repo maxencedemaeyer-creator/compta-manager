@@ -16,7 +16,10 @@ const PAGES_LN = [
   ['madeleine', 'la-madeleine-tickets-vdp761103'],
   ['ab', 'ancienne-belgique-tickets-vdp42998'],
   ['botanique', 'botanique-tickets-vdp201155'],
+  ['stade', 'koning-boudewijnstadion-stade-roi-baudouin-tickets-vdp43227'],
 ]
+// Le stade n'a souvent aucun concert annoncé : page bien reçue mais vide = pas une panne
+const stadeVide = (html) => /<h1[^>]*>Stade Roi Baudouin</.test(html) && !html.includes('allTicketStatus')
 const AB = 'https://www.abconcerts.be'
 const BOTANIQUE = 'https://botanique.be'
 const FRAICHEUR_MS = 10 * 3600000
@@ -123,7 +126,12 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
     if (avant?.version === VERSION && maintenant - avant.majLe < FRAICHEUR_MS) return total(avant.listes)
     const aujourdhui = jourDe(maintenant)
     const sources = {
-      ...Object.fromEntries(PAGES_LN.map(([salle, page]) => [`ln-${salle}`, async () => lireLiveNation(await lire(`${LN}/fr/${page}`), salle)])),
+      ...Object.fromEntries(PAGES_LN.map(([salle, page]) => [`ln-${salle}`, async () => {
+        const html = await lire(`${LN}/fr/${page}`)
+        const lus = lireLiveNation(html, salle)
+        if (!lus.length && salle === 'stade' && stadeVide(html)) return null
+        return lus
+      }])),
       ab: () => toutAB(lire),
       botanique: async () => lireBotanique(await lire(`${BOTANIQUE}/fr`)),
     }
@@ -133,7 +141,12 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
       const connus = (avant?.listes?.[nom] || []).filter((c) => c.jour >= aujourdhui)
       const depuis = new Map(connus.map((c) => [cle(c), c.depuis]))
       try {
-        const lus = (await chercher()).filter((c) => c.jour >= aujourdhui)
+        const recus = await chercher()
+        if (!recus) {
+          listes[nom] = []
+          return
+        }
+        const lus = recus.filter((c) => c.jour >= aujourdhui)
         if (!lus.length) throw new Error('aucun concert lu')
         // Premier remplissage : rien n'est « nouveau »
         const dates = lus.map((c) => ({ ...c, depuis: depuis.get(cle(c)) ?? (avant?.listes?.[nom] ? aujourdhui : '') }))
@@ -154,4 +167,4 @@ export async function majConcerts(base, maintenant = new Date(), lire = telechar
     return 0
   }
 }
-const VERSION = 1 // à augmenter quand la forme d'un concert change
+const VERSION = 2 // à augmenter quand la forme d'un concert change

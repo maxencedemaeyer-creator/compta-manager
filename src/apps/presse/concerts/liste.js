@@ -5,7 +5,7 @@ import { A_DECOUVRIR, ATYPIQUE, CHERS, COUPS_DE_COEUR, SHOW, STYLES_REFUSES, TIT
 //  Des listes brutes des salles à la liste affichée, sans écran :
 //  un artiste = une carte (toutes ses dates dans la même salle).
 // =============================================================
-export const SALLES = { ab: 'Ancienne Belgique', forest: 'Forest National', ing: 'ING Arena', madeleine: 'La Madeleine', botanique: 'Botanique' }
+export const SALLES = { ab: 'Ancienne Belgique', forest: 'Forest National', ing: 'ING Arena', madeleine: 'La Madeleine', botanique: 'Botanique', stade: 'Stade Roi Baudouin' }
 const JOURS_NOUVEAU = 14
 
 const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -44,7 +44,7 @@ export function grouper(listes, aujourdhui) {
 export const ventesAVenir = (g, maintenant) => g.ventes.filter((v) => v.le > maintenant)
 
 // Nom exact d'un des artistes de l'affiche (« X + Y » : X ou Y). Pas de ressemblance : Helena n'est pas Helena Casella.
-const sansThe = (t) => simple(t).replace(/^the /, '')
+const sansThe = (t) => simple(t).replace(/^the /, '').replace(/ and /g, ' ')
 const affiche = (g) => new Set([g.artiste, ...g.artiste.split(/\s\+\s|:\s|,\s|\s(?:ft|feat)\.?\s/i)].map(sansThe).filter(Boolean))
 const contient = (noms, liste) => liste.find((a) => noms.has(sansThe(a)))
 
