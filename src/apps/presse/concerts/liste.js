@@ -1,4 +1,5 @@
 import { decalerJour } from '../dates.js'
+import { A_DECOUVRIR, ATYPIQUE, CHERS, COUPS_DE_COEUR, SHOW, STYLES_REFUSES, TITRES_REFUSES } from './profil.js'
 
 // =============================================================
 //  Des listes brutes des salles à la liste affichée, sans écran :
@@ -42,8 +43,26 @@ export function grouper(listes, aujourdhui) {
 
 export const ventesAVenir = (g, maintenant) => g.ventes.filter((v) => v.le > maintenant)
 
-// Artistes ajoutés dans « Mes goûts »
-export const estFavori = (g, artistes) => artistes.some((a) => simple(a).length > 2 && memeArtiste(g.nom, simple(a)))
+// Nom exact d'un des artistes de l'affiche (« X + Y » : X ou Y). Pas de ressemblance : Helena n'est pas Helena Casella.
+const sansThe = (t) => simple(t).replace(/^the /, '')
+const affiche = (g) => new Set([g.artiste, ...g.artiste.split(/\s\+\s|:\s|,\s|\s(?:ft|feat)\.?\s/i)].map(sansThe).filter(Boolean))
+const contient = (noms, liste) => liste.find((a) => noms.has(sansThe(a)))
+
+export const estFavori = (g, artistes) => !!contient(affiche(g), artistes)
+
+// Ce que l'écran dit d'un concert. rang : 0 coup de cœur, 1 favori, 2 à découvrir, 3 le reste.
+export function avis(g, favoris, refuses) {
+  const noms = affiche(g)
+  const favori = estFavori(g, favoris)
+  const decouverte = contient(noms, Object.keys(A_DECOUVRIR))
+  return {
+    refuse: !!contient(noms, refuses) || TITRES_REFUSES.test(`${g.artiste} ${g.titre}`) || (g.genres.length > 0 && g.genres.every((s) => STYLES_REFUSES.includes(s))),
+    favori,
+    rang: favori ? (contient(noms, COUPS_DE_COEUR) ? 0 : 1) : decouverte ? 2 : 3,
+    pourquoi: decouverte ? A_DECOUVRIR[decouverte] : '',
+    mentions: [contient(noms, SHOW) && 'Show', contient(noms, ATYPIQUE) && 'Atypique', contient(noms, CHERS) && '€€€'].filter(Boolean),
+  }
+}
 
 // Concerts choisis → événements du calendrier (le concert, et l'ouverture de ses ventes)
 export function enEvenements(groupes, choix, jourEtHeure) {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mediaFiltre, RUBRIQUES, VERSION_EDITION } from '../reglages.js'
+import { mediaFiltre, RUBRIQUES, sourcesGouts, VERSION_EDITION } from '../reglages.js'
 import { decalerJour, hier, jourDe } from '../dates.js'
 import { fusionner, lireFlux } from '../serveur/flux.js'
 import { condenseTitres, lireReponse } from '../serveur/condense.js'
@@ -11,7 +11,8 @@ import { estPolitique } from '../politique.js'
 import { lireAnecdotes } from '../serveur/anecdotes.js'
 import { ajouterGout, consigneGouts, goutsActuels, retirerGout } from '../gouts.js'
 import { lireAB, lireLiveNation, majConcerts } from '../serveur/concerts.js'
-import { enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
+import { FAVORIS, REFUSES } from '../concerts/profil.js'
+import { avis, enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
 import { choisirUne } from '../selection.js'
 import { deposerTravail, donnerTravail, preparer } from '../serveur/edition.js'
 
@@ -269,6 +270,24 @@ describe('concerts', () => {
     expect(estFavori(g[0], ['Pop', 'Bunt'])).toBe(true)
     expect(enEvenements(g, {}, () => ({}))).toEqual([])
     expect(enEvenements(g, { 'ab-bunt': 'oui' }, () => ({ jour: '2027-01-09', heure: '10:00' }))).toHaveLength(3)
+  })
+
+  it('goûts : favoris, refus, mentions, et le doute reste affiché', () => {
+    const juger = (artiste, genres = [], titre = artiste) => avis({ artiste, titre, genres }, FAVORIS, REFUSES)
+    expect(juger('The Hives + support')).toMatchObject({ rang: 0, favori: true, refuse: false, mentions: ['Show'] })
+    expect(juger('The Rolling Stones').mentions).toEqual(['Show', '€€€'])
+    expect(juger('POMME').rang).toBe(1)
+    expect(juger('Ultra Vomit')).toMatchObject({ rang: 2, favori: false, mentions: ['Show', 'Atypique'] })
+    expect(juger('Helena Casella')).toMatchObject({ rang: 3, favori: false, refuse: false, mentions: [] })
+    expect([juger('Vitalic'), juger('Mylène Farmer'), juger('X', ['Classique']), juger('Roméo & Juliette'), juger('Taranta Fest with Y')].map((a) => a.refuse)).toEqual([true, true, true, true, true])
+    expect(juger('X', ['Classique', 'Pop']).refuse).toBe(false)
+  })
+
+  it('un artiste refusé dans « Mes goûts » passe dans la consigne, pas dans les recherches', () => {
+    const g = ajouterGout(null, 'artistesRefuses', 'Zaz')
+    expect(consigneGouts(g)).toMatch(/PLUS d'infos sur : Zaz/)
+    expect(sourcesGouts(g)).toEqual([])
+    expect(consigneGouts(retirerGout(null, 'artistesRefuses', 'Vitalic'))).toBe('')
   })
 
   it('une salle en panne garde ses concerts, un nouveau concert est daté', async () => {

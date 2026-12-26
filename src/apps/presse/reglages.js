@@ -77,7 +77,7 @@ export const SOURCES = [
 // Une recherche par groupe de 5 sujets ajoutés par le lecteur dans « Mes goûts »
 export function sourcesGouts(perso) {
   const { ajouts } = lireGouts(perso)
-  return CATEGORIES.filter((c) => c.id !== 'jamais').flatMap((c) =>
+  return CATEGORIES.filter((c) => c.rubrique).flatMap((c) =>
     Array.from({ length: Math.ceil(ajouts[c.id].length / 5) }, (_, i) => (
       { id: `gouts-${c.id}-${i + 1}`, nom: 'Google Actualités', rubrique: c.rubrique, google: true, max: 25, url: rechercheGoogle(noms(ajouts[c.id].slice(i * 5, i * 5 + 5))) }
     ))

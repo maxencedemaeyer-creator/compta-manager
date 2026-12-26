@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowUpRight, Heart, X } from 'lucide-react'
 import { useConcerts, useGouts } from './acces.js'
 import { goutsActuels } from './gouts.js'
-import { estFavori, grouper, SALLES, ventesAVenir } from './concerts/liste.js'
+import { avis, grouper, SALLES, ventesAVenir } from './concerts/liste.js'
 import { jourDe } from './dates.js'
 import { FUSEAU } from './reglages.js'
 import { degrade, neon } from './Visuel.jsx'
@@ -33,7 +33,8 @@ function Choix({ g, valeur, choisir }) {
   )
 }
 
-function Carte({ g, valeur, choisir, favori, ventes = [] }) {
+function Carte({ g, valeur, choisir, ventes = [] }) {
+  const { favori, pourquoi, mentions } = g.avis
   const complet = g.dates.every((d) => d.etat === 'complet')
   return (
     <li className={`rounded-2xl px-3.5 py-3 ${favori || ventes.length ? 'presse-actif' : 'border-2 border-neutral-200'}`} style={favori || ventes.length ? NEON : undefined}>
@@ -42,6 +43,12 @@ function Carte({ g, valeur, choisir, favori, ventes = [] }) {
         <span className="shrink-0 font-semibold text-black">{favori ? 'Pour toi' : g.nouveau ? 'Nouveau' : ''}</span>
       </div>
       <p className={`presse-titre mt-1 text-[17px] font-semibold leading-snug ${complet ? 'text-neutral-600' : 'text-black'}`}>{g.artiste}</p>
+      {mentions.length > 0 && (
+        <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Mentions">
+          {mentions.map((m) => <li key={m} className="rounded-full bg-black px-2.5 py-0.5 text-[13px] font-semibold text-white">{m === '€€€' ? <><span aria-hidden="true">€€€</span><span className="sr-only">Souvent plus de 80 €</span></> : m}</li>)}
+        </ul>
+      )}
+      {pourquoi && <p className="mt-1 text-[15px] leading-snug text-neutral-700">{pourquoi}</p>}
       {ventes.map((v) => <p key={v.nom + v.le} className="mt-1 text-[15px] font-semibold text-black">{v.nom} : {momentVente(v.le)}</p>)}
       <ul className="mt-0.5">
         {g.dates.map((d) => (
@@ -72,13 +79,16 @@ export default function Concerts() {
   const [style, setStyle] = useState('')
   const [combien, setCombien] = useState(PAR_PAGE)
   const maintenant = Date.now()
-  const groupes = useMemo(() => grouper(listes, jourDe(new Date())), [listes])
-  const artistes = useMemo(() => goutsActuels(gouts).find((c) => c.id === 'musique').elements, [gouts])
+  // Artistes refusés, classique, comédies musicales et festivals : jamais montrés, sauf si le concert a été choisi
+  const groupes = useMemo(() => {
+    const elements = (id) => goutsActuels(gouts).find((c) => c.id === id).elements
+    const [favoris, refuses] = [elements('musique'), [...elements('artistesRefuses'), ...elements('jamais')]]
+    return grouper(listes, jourDe(new Date())).map((g) => ({ ...g, avis: avis(g, favoris, refuses) })).filter((g) => !g.avis.refuse || choix[g.cle] === 'oui')
+  }, [listes, gouts, choix])
   const styles = useMemo(() => [...new Set(groupes.flatMap((g) => g.genres))].sort((a, b) => a.localeCompare(b)), [groupes])
 
   if (etat !== 'prete') return <p className="px-6 py-20 text-center text-lg text-neutral-700" role="status">{{ chargement: 'Ouverture des agendas…', vide: 'Les agendas des salles arrivent demain matin.', erreur: 'Les concerts n’ont pas pu être chargés. Vérifie ta connexion et rouvre l’onglet.' }[etat]}</p>
 
-  const favori = (g) => estFavori(g, artistes)
   const passe = (g) => (!salle || g.salle === salle) && (!style || g.genres.includes(style))
   const ventes = groupes.filter((g) => choix[g.cle] !== 'non' && passe(g) && ventesAVenir(g, maintenant).length).sort((a, b) => ventesAVenir(a, maintenant)[0].le - ventesAVenir(b, maintenant)[0].le)
   const listesVues = {
@@ -88,10 +98,10 @@ export default function Concerts() {
     non: groupes.filter((g) => choix[g.cle] === 'non'),
   }
   const onglets = [['tri', 'À trier'], ['nouveaux', 'Nouveaux'], ['oui', 'Mes concerts'], ['non', 'Écartés']].filter(([id]) => id === 'tri' || id === 'oui' || listesVues[id].length || id === vue)
-  // Les artistes de « Mes goûts » passent devant
-  const visibles = listesVues[vue].filter(passe).sort((a, b) => favori(b) - favori(a))
+  // Tes artistes, puis ceux qui leur ressemblent, puis le reste par date
+  const visibles = listesVues[vue].filter(passe).sort((a, b) => a.avis.rang - b.avis.rang)
   const mois = Object.entries(visibles.slice(0, combien).reduce((m, g) => {
-    const nom = favori(g) ? 'Tes artistes' : date(g.dates[0].jour, { month: 'long', year: 'numeric' })
+    const nom = g.avis.rang < 2 ? 'Tes artistes' : g.avis.rang === 2 ? 'À découvrir' : date(g.dates[0].jour, { month: 'long', year: 'numeric' })
     return { ...m, [nom]: [...(m[nom] || []), g] }
   }, {}))
   const filtrer = (poser) => (v) => {
@@ -111,7 +121,7 @@ export default function Concerts() {
       <section className="mt-5">
         <h2 className={titre}>Ouverture des ventes</h2>
         {ventes.length
-          ? <ul className="mt-2 space-y-2">{ventes.map((g) => <Carte key={g.cle} g={g} valeur={choix[g.cle]} choisir={choisir} favori={favori(g)} ventes={ventesAVenir(g, maintenant)} />)}</ul>
+          ? <ul className="mt-2 space-y-2">{ventes.map((g) => <Carte key={g.cle} g={g} valeur={choix[g.cle]} choisir={choisir} ventes={ventesAVenir(g, maintenant)} />)}</ul>
           : <p className="mt-1 text-[15px] text-neutral-700">Aucune vente annoncée pour l’instant.</p>}
       </section>
 
@@ -126,7 +136,7 @@ export default function Concerts() {
         {mois.map(([nom, liste]) => (
           <section key={nom} className="mt-4">
             <h3 className="text-[15px] font-semibold text-black first-letter:uppercase">{nom}</h3>
-            <ul className="mt-2 space-y-2">{liste.map((g) => <Carte key={g.cle} g={g} valeur={choix[g.cle]} choisir={choisir} favori={favori(g)} />)}</ul>
+            <ul className="mt-2 space-y-2">{liste.map((g) => <Carte key={g.cle} g={g} valeur={choix[g.cle]} choisir={choisir} />)}</ul>
           </section>
         ))}
         {visibles.length > combien && <button type="button" onClick={() => setCombien(combien + PAR_PAGE)} className="mt-4 min-h-11 w-full rounded-xl bg-neutral-100 px-4 text-[15px] font-semibold text-black hover:bg-neutral-200">Voir plus ({visibles.length - combien})</button>}
