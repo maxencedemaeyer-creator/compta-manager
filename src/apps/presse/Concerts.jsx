@@ -54,8 +54,9 @@ function Carte({ g, valeur, choisir, ventes = [] }) {
         {g.dates.map((d) => (
           <li key={d.jour}>
             <a href={d.lien} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 text-[15px] text-neutral-800 underline decoration-neutral-300 underline-offset-4 hover:decoration-black">
-              {jourCourt(d.jour)}{ETATS[d.etat] && <span className="font-semibold text-black no-underline">({ETATS[d.etat]})</span>}<ArrowUpRight className="h-3.5 w-3.5" aria-label="Voir les billets" />
+              {jourCourt(d.jour)}<ArrowUpRight className="h-3.5 w-3.5" aria-label="Voir les billets" />
             </a>
+            {ETATS[d.etat] && <span className={`ml-2 inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${d.etat === 'complet' ? 'bg-red-700 text-white' : 'bg-amber-200 text-black'}`}>{ETATS[d.etat]}</span>}
           </li>
         ))}
       </ul>
