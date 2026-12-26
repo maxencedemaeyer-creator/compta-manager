@@ -1,4 +1,4 @@
-import { ATHLETES, FAVORIS_SPORT, GRANDS_RENDEZ_VOUS, RUBRIQUES } from '../reglages.js'
+import { ATHLETES, FAVORIS_SPORT, GRANDS_RENDEZ_VOUS, mediaFiltre, RUBRIQUES } from '../reglages.js'
 import { estPolitique } from '../politique.js'
 import { couper } from './flux.js'
 
@@ -27,6 +27,8 @@ Règles :
 - Traduis en français les articles en anglais.
 - Favoris du lecteur : ${[...ATHLETES, ...FAVORIS_SPORT].join(', ')}. Garde toute info concrète à leur sujet, même mineure : résultat, participation à une course, programme, transfert, entraîneur, sponsor, blessure, film.
 - Aussi suivis, mais uniquement pour les très grands rendez-vous : ${GRANDS_RENDEZ_VOUS.join(' ; ')}.
+- Écarte le putaclic, les polémiques, les moqueries et les articles à charge contre une personne (influenceurs compris) : ce ne sont pas des infos.
+- u-Trail et DHnet : n'y prends que les faits bruts (résultat, record, blessure, forfait, transfert, décès) ; jamais leurs opinions, buzz ou portraits à charge.
 - Méfie-toi des sites inconnus : en cas de contradiction, suis le média reconnu.
 - politique : true pour la politique et la géopolitique (partis, élections, gouvernements, ministres, diplomatie, guerres, défense, sanctions). Ces infos sont masquées par défaut : le maximum par rubrique se compte SANS elles, garde-en en plus 5 au total, les plus importantes.
 - Remplis d'abord belgique et monde avec le reste : société, faits divers marquants, économie du quotidien, météo, transports, santé, culture.
@@ -79,12 +81,13 @@ export function lireReponse(reponse, articles) {
   }
   infos.sort((a, b) => b.importance - a.importance)
   const politiques = new Set((Array.isArray(reponse?.politiques) ? reponse.politiques : []).map(Number))
-  const reste = articles.map((a, i) => ({ ...enReste(a), numero: i + 1 })).filter((a) => !pris.has(a.numero))
+  const reste = articles.map((a, i) => ({ ...enReste(a), numero: i + 1 })).filter((a) => !pris.has(a.numero) && !mediaFiltre(a.media))
   return { infos, reste: reste.map(({ numero, ...a }) => ({ ...a, politique: a.politique || politiques.has(numero) })) }
 }
 
 // Sans IA (pas de clé, panne, quota) : les titres les plus récents de chaque rubrique
-export function condenseTitres(articles) {
+export function condenseTitres(tous) {
+  const articles = tous.filter((a) => !mediaFiltre(a.media))
   const infos = []
   const pris = new Set()
   for (const r of RUBRIQUES) {

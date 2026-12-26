@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { RUBRIQUES, VERSION_EDITION } from '../reglages.js'
+import { mediaFiltre, RUBRIQUES, VERSION_EDITION } from '../reglages.js'
 import { decalerJour, hier, jourDe } from '../dates.js'
 import { fusionner, lireFlux } from '../serveur/flux.js'
 import { condenseTitres, lireReponse } from '../serveur/condense.js'
@@ -206,4 +206,14 @@ describe('politique masquée', () => {
     const base = fausseBase({ 'presseEditions/2026-12-25': { mode: 'ia', version: VERSION_EDITION - 1, infos: [{}] }, 'presseCollecte/2026-12-25': { articles: [art(1)] } })
     expect((await donnerTravail(base, { maintenant, lire: async () => ({ articles: [], pannes: [] }), matchs: async () => 0 })).etat).toBe('a-faire')
   })
+})
+
+it('médias filtrés : un fait retenu garde sa source, le reste ne s’affiche pas', () => {
+  expect(['u-Trail', 'DHnet', 'DH Les Sports+', "L'Équipe", 'RTBF', 'iRunFar'].map(mediaFiltre)).toEqual([true, true, true, false, false, false])
+  const ut = (n) => ({ ...art(n), media: 'u-Trail' })
+  const r = lireReponse({ infos: [{ rubrique: 'trail', phrase: 'Jornet forfait.', importance: 2, articles: [1] }] }, [ut(1), ut(2), art(3)])
+  expect(r.infos[0].sources[0].media).toBe('u-Trail')
+  expect(r.reste.map((a) => a.titre)).toEqual(['Titre 3'])
+  const t = condenseTitres([ut(1), art(2)])
+  expect([...t.infos.map((i) => i.phrase), ...t.reste]).toEqual(['Titre 2'])
 })

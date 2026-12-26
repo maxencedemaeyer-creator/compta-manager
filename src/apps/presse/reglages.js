@@ -76,6 +76,10 @@ export const SOURCES = [
 // Faux sites d'info vus dans Google Actualités (morceau du nom du média)
 export const MEDIAS_EXCLUS = ['horticulture-abadie']
 
+// Médias souvent putaclic ou à charge : l'IA n'y prend que les faits bruts, leurs autres titres ne s'affichent jamais
+const MEDIAS_FILTRES = ['u-trail', 'utrail', 'dhnet', 'dh les sports']
+export const mediaFiltre = (media) => MEDIAS_FILTRES.some((m) => String(media).toLowerCase().includes(m))
+
 // Pages qui ne sont pas des articles (début du titre)
 export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 
