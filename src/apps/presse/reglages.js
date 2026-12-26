@@ -5,6 +5,8 @@
 //  pas d'import React ni Firebase ici.
 // =============================================================
 
+import { ATHLETES, CATEGORIES, FAVORIS_SPORT, lireGouts } from './gouts.js'
+
 export const FUSEAU = 'Europe/Brussels'
 
 // Rubriques, dans l'ordre d'affichage. max = nombre d'infos retenues dans le condensé.
@@ -18,23 +20,7 @@ export const RUBRIQUES = [
   { id: 'insolite', nom: 'Insolite', max: 1, consigne: 'l’anecdote d’histoire du jour : choisis la plus étonnante parmi celles de Wikipédia (rubrique insolite), 25 mots maximum pour elle seule ; importance 1' },
 ]
 
-// Athlètes suivis : une recherche Google Actualités par groupe, et priorité dans le tri de l'IA.
-export const ATHLETES = [
-  'Kilian Jornet', 'Jim Walmsley', 'Mathieu Blanchard', 'Ben Dhiman', 'Courtney Dauwalter', 'Katie Schide',
-  "François D'Haene", 'Vincent Bouillard', 'Ludovic Pommeret', 'Rémi Bonnet', 'Ruth Croft', 'Tom Evans',
-]
-
-// Favoris hors trail : une recherche pour tous, même priorité dans le tri de l'IA.
-export const FAVORIS_SPORT = ['Union Saint-Gilloise', 'Wout van Aert', 'Remco Evenepoel', 'Mathieu van der Poel', 'Diables rouges']
-
-// Sports suivis seulement pour les très grands rendez-vous (consigne donnée à l'IA)
-export const GRANDS_RENDEZ_VOUS = [
-  'fléchettes : seulement les plus grands tournois de la PDC (Mondial, World Masters, Premier League, World Matchplay, World Grand Prix, Grand Slam)',
-  'boxe : seulement les énormes combats entre stars, influenceurs compris (style Jake Paul - Cédric Doumbè), leur annonce officielle avec la date et leur résultat',
-  'tennis : les quatre Grands Chelems, et les infos importantes sur Carlos Alcaraz, Jannik Sinner et les Belges Zizou Bergs, Raphaël Collignon et Alexander Blockx',
-  'NBA et NFL : seulement les playoffs, les finales et le Super Bowl, pas la saison régulière',
-  'padel : seulement les vainqueurs et finalistes (noms des paires) des plus gros tournois du circuit mondial Premier Padel, rien d’autre',
-]
+// Athlètes, clubs et sports suivis : voir gouts.js
 
 // Recherche Google Actualités (dernières 48 h ; le tri par jour est fait ensuite)
 export function rechercheGoogle(requete, langue = 'fr') {
@@ -61,6 +47,7 @@ export const SOURCES = [
     ))
   ),
   { id: 'google-favoris', nom: 'Google Actualités', rubrique: 'sport', google: true, url: rechercheGoogle(noms(FAVORIS_SPORT)) },
+  { id: 'google-f1', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('"Formule 1" (transfert OR signe OR quitte OR podium OR "pole position" OR grille OR forfait OR vainqueur)') },
   { id: 'google-darts', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('fléchettes PDC OR "Luke Littler" OR "Premier League Darts"') },
   { id: 'google-boxe', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('boxe ("Jake Paul" OR Doumbè OR KSI OR "Tyson Fury" OR Usyk OR Mayweather OR Canelo OR "Anthony Joshua")') },
   { id: 'google-tennis', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('tennis (Alcaraz OR Sinner OR Blockx OR "Zizou Bergs" OR Collignon OR "Grand Chelem")') },
@@ -87,6 +74,16 @@ export const SOURCES = [
   { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('UTMB OR "Golden Trail" OR "Sierre-Zinal" OR "Western States" OR "record du monde du marathon" OR "marathon de Paris" OR "marathon de Londres" OR "marathon de New York"') },
 ]
 
+// Une recherche par groupe de 5 sujets ajoutés par le lecteur dans « Mes goûts »
+export function sourcesGouts(perso) {
+  const { ajouts } = lireGouts(perso)
+  return CATEGORIES.filter((c) => c.id !== 'jamais').flatMap((c) =>
+    Array.from({ length: Math.ceil(ajouts[c.id].length / 5) }, (_, i) => (
+      { id: `gouts-${c.id}-${i + 1}`, nom: 'Google Actualités', rubrique: c.rubrique, google: true, max: 25, url: rechercheGoogle(noms(ajouts[c.id].slice(i * 5, i * 5 + 5))) }
+    ))
+  )
+}
+
 // Faux sites d'info vus dans Google Actualités (morceau du nom du média)
 export const MEDIAS_EXCLUS = ['horticulture-abadie']
 
@@ -101,8 +98,11 @@ export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 //   presseEditions/<AAAA-MM-JJ> : le condensé de cette journée
 //   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
 //   presseAgenda/matchs : les matchs de l'Union pour le calendrier
+//   presseAgenda/concerts : les agendas des salles (serveur/concerts.js)
+//   presseAgenda/choix : « Ça m'intéresse » / « Pas pour moi »
+//   presseAgenda/gouts : ajouts et retraits faits dans « Mes goûts »
 // À augmenter quand la forme du condensé change : celui de la veille est alors refait
-export const VERSION_EDITION = 7
+export const VERSION_EDITION = 8
 
 export const COLLECTION_EDITIONS = 'presseEditions'
 export const COLLECTION_COLLECTE = 'presseCollecte'

@@ -9,6 +9,9 @@ import { EVENEMENTS } from '../agenda/evenements.js'
 import { bientot, lundiDe, semaine } from '../agenda/semaine.js'
 import { estPolitique } from '../politique.js'
 import { lireAnecdotes } from '../serveur/anecdotes.js'
+import { ajouterGout, consigneGouts, goutsActuels, retirerGout } from '../gouts.js'
+import { lireAB, lireLiveNation, majConcerts } from '../serveur/concerts.js'
+import { enEvenements, estFavori, grouper, ventesAVenir } from '../concerts/liste.js'
 import { choisirUne } from '../selection.js'
 import { deposerTravail, donnerTravail, preparer } from '../serveur/edition.js'
 
@@ -93,7 +96,7 @@ describe('préparation', () => {
     expect(base.docs['presseEditions/2026-12-25']).toMatchObject({ nbArticles: 2, mode: 'ia' })
     expect(base.docs['presseCollecte/2026-12-26'].articles).toHaveLength(1)
     expect((await preparer(base, { maintenant, lire, avecIa: true, demander })).etat).toBe('deja-prete')
-    expect((await preparer(base, { tache: true, matchs: async () => 0, maintenant, lire, avecIa: true, demander })).etat).toBe('ramassage')
+    expect((await preparer(base, { tache: true, matchs: async () => 0, concerts: async () => 0, maintenant, lire, avecIa: true, demander })).etat).toBe('ramassage')
     expect(demander).toHaveBeenCalledTimes(1)
   })
   it('IA en panne : titres bruts, puis nouvel essai après 10 minutes', async () => {
@@ -114,7 +117,7 @@ it('à la une : importance, alternance, photo', () => {
 })
 
 describe('condensé par la tâche Claude', () => {
-  const options = { maintenant, lire: async () => ({ articles: [art(1), art(2)], pannes: [] }), matchs: async () => 0 }
+  const options = { maintenant, lire: async () => ({ articles: [art(1), art(2)], pannes: [] }), matchs: async () => 0, concerts: async () => 0 }
   it('donne le travail, l’enregistre une fois, refuse une liste qui a changé', async () => {
     const base = fausseBase({ 'presseEditions/2026-12-25': { mode: 'titres', infos: [{}] } })
     const t = await donnerTravail(base, options)
@@ -205,7 +208,7 @@ describe('politique masquée', () => {
   })
   it('un condensé d’une ancienne version est refait', async () => {
     const base = fausseBase({ 'presseEditions/2026-12-25': { mode: 'ia', version: VERSION_EDITION - 1, infos: [{}] }, 'presseCollecte/2026-12-25': { articles: [art(1)] } })
-    expect((await donnerTravail(base, { maintenant, lire: async () => ({ articles: [], pannes: [] }), matchs: async () => 0 })).etat).toBe('a-faire')
+    expect((await donnerTravail(base, { maintenant, lire: async () => ({ articles: [], pannes: [] }), matchs: async () => 0, concerts: async () => 0 })).etat).toBe('a-faire')
   })
 })
 
@@ -223,4 +226,64 @@ it('médias filtrés : un fait retenu garde sa source, le reste ne s’affiche p
   expect(r.reste.map((a) => a.titre)).toEqual(['Titre 3'])
   const t = condenseTitres([ut(1), art(2)])
   expect([...t.infos.map((i) => i.phrase), ...t.reste]).toEqual(['Titre 2'])
+})
+
+describe('mes goûts', () => {
+  it('ajouts et retraits passent dans la consigne du matin', () => {
+    expect(consigneGouts(null)).toBe('')
+    let g = ajouterGout(null, 'musique', ' Angèle\n"x" ')
+    g = retirerGout(g, 'sport', 'NBA et NFL : playoffs et finales')
+    expect(goutsActuels(g).find((c) => c.id === 'musique').elements).toContain('Angèle x')
+    expect(goutsActuels(g).find((c) => c.id === 'sport').elements).not.toContain('NBA et NFL : playoffs et finales')
+    expect(consigneGouts(g)).toMatch(/rubrique cinema\) : Angèle x[\s\S]*PLUS d'infos sur : NBA et NFL/)
+    // Remettre un sujet de départ l'enlève simplement des retraits
+    expect(ajouterGout(g, 'sport', 'NBA et NFL : playoffs et finales').retraits).toEqual([])
+  })
+})
+
+describe('concerts', () => {
+  const evenement = { id: '1', allTicketStatus: 1, eventDate: '2027-03-20T00:00:00Z', name: 'ANGÈLE – TOUR {x}', genres: [{ name: 'Pop' }], lineup: [{ name: 'Angèle', isPrimary: true }], localizations: [{ cultureName: 'fr-BE', url: '/fr/event/a' }],
+    tickets: [{ typeId: 2, type: 'Vente régulière', ticketTypeCategory: 0, isVisible: true, validFromUtc: '2027-01-09T09:00:00Z' }, { typeId: 13, type: 'Live Nation Presale', ticketTypeCategory: 0, isVisible: true, validFromUtc: '2027-01-08T09:00:00Z' }, { typeId: 302, type: 'VIP', ticketTypeCategory: 5, isVisible: true, validFromUtc: '2027-01-07T09:00:00Z' }] }
+  const page = (...e) => `<script>self.__next_f.push([1,${JSON.stringify(`a:[${e.map((x) => JSON.stringify(x)).join(',')}]`)}])</script>`
+  const carte = (nom, date, billet) => `<a href="/fr/agenda/x/a1" class="content-card -general"><div class="content-card__media__label ">${date} <em></em> AB Club</div><strong class="content-card__title">${nom}</strong><span class="content-card__info_event-category"> Concert </span><span class="content-card__info__ticketlink ">${billet}</span></a>`
+
+  it('Live Nation : artiste, style, vente et prévente, sans les packs VIP ni l’humour', () => {
+    const r = lireLiveNation(page(evenement, { ...evenement, id: '2', genres: [{ name: 'Comedy' }] }), 'ing')
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ artiste: 'Angèle', jour: '2027-03-20', genres: ['Pop'], lien: 'https://www.livenation.be/fr/event/a' })
+    expect(r[0].ventes.map((v) => v.nom)).toEqual(['Vente générale', 'Prévente'])
+  })
+
+  it('Ancienne Belgique : date, complet, annulé', () => {
+    expect(lireAB(carte('Étienne Daho', "mar 12 janv '27", 'Complet'))).toMatchObject([{ jour: '2027-01-12', etat: 'complet' }])
+    expect(lireAB(carte('X', "dim 1 août '27", 'Annulé'))).toMatchObject([{ jour: '2027-08-01', etat: 'annule' }])
+  })
+
+  it('une carte par artiste, doublons réunis, annulés retirés', () => {
+    const c = (artiste, jour, plus) => ({ artiste, titre: artiste, jour, salle: 'ab', genres: [], ventes: [], etat: '', lien: 'l', depuis: '', ...plus })
+    const vente = { nom: 'Vente générale', le: Date.parse('2027-01-09T09:00:00Z') }
+    const g = grouper({ ab: [c('BUNT. + support', '2027-03-08', { etat: 'complet' }), c('Annulé', '2027-04-01', { etat: 'annule' }), c('Vieux', '2026-01-01')], 'ln-ab': [c('BUNT.', '2027-03-08', { ventes: [vente] }), c('BUNT.', '2027-03-09'), c('Annulé', '2027-04-01')] }, '2026-12-26')
+    expect(g).toHaveLength(1)
+    expect(g[0]).toMatchObject({ cle: 'ab-bunt', dates: [{ jour: '2027-03-08', etat: 'complet' }, { jour: '2027-03-09' }] })
+    expect(ventesAVenir(g[0], maintenant.getTime())).toHaveLength(1)
+    expect(estFavori(g[0], ['Pop', 'Bunt'])).toBe(true)
+    expect(enEvenements(g, {}, () => ({}))).toEqual([])
+    expect(enEvenements(g, { 'ab-bunt': 'oui' }, () => ({ jour: '2027-01-09', heure: '10:00' }))).toHaveLength(3)
+  })
+
+  it('une salle en panne garde ses concerts, un nouveau concert est daté', async () => {
+    let doc = null
+    const base = { lire: async () => doc, ecrire: async (_, __, d) => { doc = d } }
+    const lire = (html) => async (url) => {
+      if (!url.includes('ing-arena')) throw new Error('panne')
+      return html
+    }
+    expect(await majConcerts(base, maintenant, lire(page(evenement)))).toBe(1)
+    expect(doc.listes['ln-ing'][0].depuis).toBe('')
+    const demain = new Date(maintenant.getTime() + 86400000)
+    await majConcerts(base, demain, lire(page(evenement, { ...evenement, id: '3', eventDate: '2027-05-01T00:00:00Z' })))
+    expect(doc.listes['ln-ing'].map((x) => x.depuis)).toEqual(['', '2026-12-27'])
+    expect(await majConcerts(base, new Date(demain.getTime() + 86400000), async () => { throw new Error('panne') })).toBe(0)
+    expect(doc.listes['ln-ing']).toHaveLength(2)
+  })
 })

@@ -2,7 +2,7 @@
 //  CALENDRIER : événements à ne pas manquer (dates vérifiées le 26/12/2026).
 //  C'est ICI qu'on ajoute un événement :
 //  [type, début, fin ou heure ou '', titre, détail, options]
-//    type    : velo, cyclocross, foot, trail, darts, boxe, tennis, nba, nfl, padel, cinema, autre
+//    type    : velo, cyclocross, foot, trail, darts, boxe, tennis, nba, nfl, padel, f1, cinema, autre
 //    options : avec = favoris annoncés au départ ; favori = mis en avant ;
 //              grand = annoncé à l'avance dans « Bientôt »
 //  Les matchs de l'Union n'y sont pas : le serveur les met à jour (serveur/matchs.js).
@@ -155,9 +155,34 @@ const LISTE = [
   ['cinema', '2027-12-15', '', 'Avengers : Secret Wars', 'Sortie au cinéma', { grand }],
   ['cinema', '2027-12-17', '', 'Le Seigneur des anneaux : The Hunt for Gollum', 'Date américaine, date belge à confirmer', { grand }],
 
+  // Formule 1 : le jour de la course (24 Grands Prix)
+  ['f1', '2027-03-14', '', 'Grand Prix de Bahreïn', 'Sakhir', { grand }],
+  ['f1', '2027-03-21', '', 'Grand Prix d’Arabie saoudite', 'Djeddah'],
+  ['f1', '2027-04-04', '', 'Grand Prix d’Australie', 'Melbourne, tôt le matin'],
+  ['f1', '2027-04-11', '', 'Grand Prix du Japon', 'Suzuka, tôt le matin'],
+  ['f1', '2027-04-18', '', 'Grand Prix de Chine', 'Shanghai, le matin'],
+  ['f1', '2027-05-02', '', 'Grand Prix de Miami', 'Miami'],
+  ['f1', '2027-05-23', '', 'Grand Prix du Canada', 'Montréal'],
+  ['f1', '2027-06-06', '', 'Grand Prix de Monaco', 'Monaco', { grand }],
+  ['f1', '2027-06-20', '', 'Grand Prix du Portugal', 'Portimão'],
+  ['f1', '2027-07-04', '', 'Grand Prix de Grande-Bretagne', 'Silverstone'],
+  ['f1', '2027-07-11', '', 'Grand Prix d’Autriche', 'Spielberg'],
+  ['f1', '2027-07-25', '', 'Grand Prix de Belgique', 'Spa-Francorchamps', { grand }],
+  ['f1', '2027-08-01', '', 'Grand Prix de Hongrie', 'Budapest'],
+  ['f1', '2027-09-05', '', 'Grand Prix d’Italie', 'Monza'],
+  ['f1', '2027-09-12', '', 'Grand Prix d’Espagne', 'Madrid'],
+  ['f1', '2027-09-26', '', 'Grand Prix d’Azerbaïdjan', 'Bakou'],
+  ['f1', '2027-10-03', '', 'Grand Prix de Turquie', 'Istanbul'],
+  ['f1', '2027-10-10', '', 'Grand Prix de Singapour', 'Singapour'],
+  ['f1', '2027-10-24', '', 'Grand Prix des États-Unis', 'Austin'],
+  ['f1', '2027-10-31', '', 'Grand Prix du Mexique', 'Mexico'],
+  ['f1', '2027-11-07', '', 'Grand Prix de São Paulo', 'Interlagos'],
+  ['f1', '2027-11-21', '', 'Grand Prix de Las Vegas', 'Dans la nuit de samedi à dimanche'],
+  ['f1', '2027-12-05', '', 'Grand Prix du Qatar', 'Losail'],
+  ['f1', '2027-12-12', '', 'Grand Prix d’Abou Dabi', 'Dernière course de la saison'],
+
   // Autres incontournables
   ['autre', '2027-02-01', '2027-02-14', 'Mondiaux de ski alpin', 'Crans-Montana, Suisse', { grand }],
-  ['autre', '2027-07-23', '2027-07-25', 'Grand Prix de Belgique', 'Formule 1, Spa-Francorchamps', { grand }],
   ['autre', '2027-08-27', '2027-09-12', 'Coupe du monde de basket', 'Qatar'],
   ['autre', '2027-09-10', '2027-09-19', 'Mondiaux d’athlétisme', 'Pékin', { grand }],
   ['autre', '2027-10-01', '2027-11-13', 'Coupe du monde de rugby', 'Australie', { grand }],

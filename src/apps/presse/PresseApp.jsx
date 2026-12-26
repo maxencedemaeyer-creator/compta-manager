@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, ChevronDown, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronDown, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import '@fontsource/bricolage-grotesque/latin-600.css'
 import '@fontsource/bricolage-grotesque/latin-800.css'
 import './presse.css'
@@ -10,6 +10,8 @@ import { estPolitique } from './politique.js'
 import { useEdition } from './acces.js'
 import { choisirUne } from './selection.js'
 import Calendrier from './Calendrier.jsx'
+import Concerts from './Concerts.jsx'
+import Gouts from './Gouts.jsx'
 import Visuel, { degrade, neon } from './Visuel.jsx'
 
 // =============================================================
@@ -175,24 +177,27 @@ function Edition({ edition }) {
   )
 }
 
-const VUES = [{ id: null, nom: 'Actus' }, { id: 'calendrier', nom: 'Calendrier' }]
+const VUES = [{ id: null, nom: 'Actus' }, { id: 'calendrier', nom: 'Calendrier' }, { id: 'concerts', nom: 'Concerts' }]
+const ECRANS = { calendrier: Calendrier, concerts: Concerts, gouts: Gouts }
 
 export default function PresseApp({ retour = '/' }) {
   const [params, setParams] = useSearchParams()
-  const vue = params.get('vue') === 'calendrier' ? 'calendrier' : null
+  const vue = Object.hasOwn(ECRANS, params.get('vue')) ? params.get('vue') : null
+  const Ecran = ECRANS[vue] || Actus
   return (
     <div className="min-h-[100dvh] bg-white text-black">
       <header className="pt-[max(0.25rem,env(safe-area-inset-top))]">
-        <div className="mx-auto flex max-w-2xl items-center gap-2 px-3">
+        <div className="mx-auto flex max-w-2xl items-center gap-1 px-2">
           <Link to={retour} aria-label="Retour à l’accueil" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-neutral-100"><ArrowLeft className="h-5 w-5" /></Link>
-          <nav className="flex gap-1.5" aria-label="Vues">
+          <nav className="presse-defile flex min-w-0 flex-1 gap-1 overflow-x-auto py-1.5" aria-label="Vues">
             {VUES.map((v) => (
-              <button key={v.nom} type="button" aria-pressed={v.id === vue} onClick={() => setParams(v.id ? { vue: v.id } : {}, { replace: true })} style={v.id === vue ? styleActif('monde') : undefined} className={`presse-titre h-10 rounded-full px-4 text-[15px] font-semibold ${v.id === vue ? 'presse-actif text-black' : 'border-2 border-transparent text-neutral-700 hover:bg-neutral-100'}`}>{v.nom}</button>
+              <button key={v.nom} type="button" aria-pressed={v.id === vue} onClick={() => setParams(v.id ? { vue: v.id } : {}, { replace: true })} style={v.id === vue ? styleActif('monde') : undefined} className={`presse-titre h-10 shrink-0 rounded-full px-3 text-[15px] font-semibold ${v.id === vue ? 'presse-actif text-black' : 'border-2 border-transparent text-neutral-700 hover:bg-neutral-100'}`}>{v.nom}</button>
             ))}
           </nav>
+          <button type="button" aria-label="Mes goûts" aria-pressed={vue === 'gouts'} onClick={() => setParams({ vue: 'gouts' }, { replace: true })} style={vue === 'gouts' ? styleActif('monde') : undefined} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${vue === 'gouts' ? 'presse-actif' : 'border-2 border-transparent hover:bg-neutral-100'}`}><SlidersHorizontal className="h-5 w-5" /></button>
         </div>
       </header>
-      {vue ? <Calendrier /> : <Actus />}
+      <Ecran />
     </div>
   )
 }

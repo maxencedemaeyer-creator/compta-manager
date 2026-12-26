@@ -15,6 +15,12 @@ Politique et géopolitique sont masquées par défaut (bouton « Politique masqu
 ## Calendrier
 `?vue=calendrier` : événements de la semaine, puis les prochains grands rendez-vous. Dates fixes dans `agenda/evenements.js` (**à compléter chaque année en décembre**) ; matchs de l'Union lus sur Wikipédia par `serveur/matchs.js` et gardés dans `presseAgenda/matchs`.
 
+## Concerts
+`serveur/concerts.js` lit une fois par jour Live Nation Belgique (Forest National, ING Arena, La Madeleine, AB, Botanique : c'est lui qui donne l'heure d'ouverture des ventes), l'agenda de l'Ancienne Belgique et l'accueil du Botanique. `concerts/liste.js` réunit les doublons ; `Concerts.jsx` affiche. Les choix « Ça m'intéresse / Pas pour moi » sont dans `presseAgenda/choix` ; un concert choisi (et l'ouverture de sa vente) apparaît dans le calendrier.
+
+## Mes goûts
+`gouts.js` = la liste de départ des goûts ; `Gouts.jsx` = l'écran pour ajouter ou retirer (gardé dans `presseAgenda/gouts`). Le tri du matin et les recherches Google en tiennent compte. À vider ou adapter pour un autre lecteur.
+
 ## Ajouter un média, un athlète, une rubrique
 Tout est dans `reglages.js` (une nouvelle rubrique : ajouter aussi sa couleur dans `Visuel.jsx`).
 

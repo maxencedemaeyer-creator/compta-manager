@@ -23,6 +23,8 @@ export const NEONS = {
   nba: ['#ffb300', '#ff6a00', '#ff2e2e'],
   nfl: ['#00c2ff', '#0050ff', '#ff1744'],
   padel: ['#00ffd0', '#00b8ff', '#0066ff'],
+  f1: ['#ff1e00', '#ff0066', '#ff9d00'],
+  concert: ['#ff2ee6', '#7a3dff', '#00e5ff'],
   autre: ['#ffb300', '#ff4d2e', '#ff2e93'],
 }
 export const neon = (rubrique) => NEONS[rubrique] || NEONS.monde

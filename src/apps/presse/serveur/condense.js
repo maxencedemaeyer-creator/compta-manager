@@ -1,4 +1,5 @@
-import { ATHLETES, FAVORIS_SPORT, GRANDS_RENDEZ_VOUS, mediaFiltre, RUBRIQUES } from '../reglages.js'
+import { ATHLETES, FAVORIS_SPORT, GRANDS_RENDEZ_VOUS } from '../gouts.js'
+import { mediaFiltre, RUBRIQUES } from '../reglages.js'
 import { estPolitique } from '../politique.js'
 import { couper } from './flux.js'
 

@@ -3,16 +3,19 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { decalerJour, jourDe, periode } from './dates.js'
 import { EVENEMENTS } from './agenda/evenements.js'
 import { bientot, lundiDe, semaine } from './agenda/semaine.js'
-import { useMatchs } from './acces.js'
+import { useConcerts, useMatchs } from './acces.js'
+import { enEvenements, grouper } from './concerts/liste.js'
+import { FUSEAU } from './reglages.js'
 import { degrade, neon } from './Visuel.jsx'
 
 // =============================================================
 //  CALENDRIER : les événements de la semaine (lundi → dimanche).
 //  Contour néon = un favori joue ou court.
 // =============================================================
-const TYPES = { velo: 'Vélo', cyclocross: 'Cyclo-cross', foot: 'Foot', trail: 'Trail', darts: 'Fléchettes', boxe: 'Boxe', tennis: 'Tennis', nba: 'NBA', nfl: 'NFL', padel: 'Padel', cinema: 'Cinéma', autre: 'Sport' }
+const TYPES = { velo: 'Vélo', cyclocross: 'Cyclo-cross', foot: 'Foot', trail: 'Trail', darts: 'Fléchettes', boxe: 'Boxe', tennis: 'Tennis', nba: 'NBA', nfl: 'NFL', padel: 'Padel', f1: 'Formule 1', concert: 'Concert', cinema: 'Cinéma', autre: 'Sport' }
 
 const enLettres = (jour, options) => new Intl.DateTimeFormat('fr-BE', { timeZone: 'UTC', ...options }).format(new Date(`${jour}T12:00:00Z`))
+const jourEtHeure = (ms) => ({ jour: jourDe(new Date(ms)), heure: new Intl.DateTimeFormat('fr-BE', { timeZone: FUSEAU, hour: '2-digit', minute: '2-digit' }).format(ms) })
 const jourSemaine = (j) => enLettres(j, { weekday: 'long', day: 'numeric', month: 'long' })
 const jourMois = (j) => enLettres(j, { day: 'numeric', month: 'long' })
 
@@ -43,7 +46,8 @@ export default function Calendrier() {
   const [lundi, setLundi] = useState(() => lundiDe(aujourdhui))
   const [voirPasses, setVoirPasses] = useState(false)
   const matchs = useMatchs()
-  const evenements = useMemo(() => [...EVENEMENTS, ...matchs], [matchs])
+  const { listes, choix } = useConcerts()
+  const evenements = useMemo(() => [...EVENEMENTS, ...matchs, ...enEvenements(grouper(listes, aujourdhui), choix, jourEtHeure)], [matchs, listes, choix, aujourdhui])
   const { enCours, jours, passes } = semaine(evenements, lundi, aujourdhui)
   const suite = bientot(evenements, lundi)
   const actuelle = lundi === lundiDe(aujourdhui)
