@@ -26,7 +26,7 @@ Règles :
 - Aussi suivis, mais uniquement pour les très grands rendez-vous : ${GRANDS_RENDEZ_VOUS.join(' ; ')}.
 - Méfie-toi des sites inconnus : en cas de contradiction, suis le média reconnu.
 - politique : true pour la politique et la géopolitique (partis, élections, gouvernements, ministres, diplomatie, guerres, défense, sanctions). Ces infos sont masquées par défaut : le maximum par rubrique se compte SANS elles, garde-en en plus 5 au total, les plus importantes.
-- Remplis d'abord belgique et monde avec le reste : société, faits divers marquants, économie du quotidien, météo, transports, santé, sciences, culture.
+- Remplis d'abord belgique et monde avec le reste : société, faits divers marquants, économie du quotidien, météo, transports, santé, culture.
 - importance : 3 = à ne pas manquer, 2 = important, 1 = bon à savoir.
 - rumeur : true si l'article est au conditionnel ou non confirmé.
 - Classe chaque info dans la bonne rubrique, même si l'article était rangé ailleurs.

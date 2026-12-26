@@ -10,7 +10,7 @@ import { degrade, neon } from './Visuel.jsx'
 //  CALENDRIER : les événements de la semaine (lundi → dimanche).
 //  Contour néon = un favori joue ou court.
 // =============================================================
-const TYPES = { velo: 'Vélo', cyclocross: 'Cyclo-cross', foot: 'Foot', trail: 'Trail', darts: 'Fléchettes', boxe: 'Boxe', tennis: 'Tennis', nba: 'NBA', nfl: 'NFL', padel: 'Padel', autre: 'Sport' }
+const TYPES = { velo: 'Vélo', cyclocross: 'Cyclo-cross', foot: 'Foot', trail: 'Trail', darts: 'Fléchettes', boxe: 'Boxe', tennis: 'Tennis', nba: 'NBA', nfl: 'NFL', padel: 'Padel', cinema: 'Cinéma', autre: 'Sport' }
 
 const enLettres = (jour, options) => new Intl.DateTimeFormat('fr-BE', { timeZone: 'UTC', ...options }).format(new Date(`${jour}T12:00:00Z`))
 const jourSemaine = (j) => enLettres(j, { weekday: 'long', day: 'numeric', month: 'long' })

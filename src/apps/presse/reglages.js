@@ -11,6 +11,8 @@ export const FUSEAU = 'Europe/Brussels'
 export const RUBRIQUES = [
   { id: 'belgique', nom: 'Belgique', max: 8, consigne: 'actualité belge : politique, société, économie, faits marquants' },
   { id: 'monde', nom: 'Monde', max: 6, consigne: 'actualité internationale' },
+  { id: 'sciences', nom: 'Sciences & tech', court: 'Sciences', max: 10, consigne: 'découvertes et études marquantes (espace, santé, nature, archéologie, physique) et grandes nouveautés tech (intelligence artificielle, smartphones, applis, réseaux sociaux, pannes et piratages importants) ; dis ce qui a été découvert ou annoncé ; écarte bons plans, promos, comparatifs, tests, tutoriels, conseils santé et rappels de vieilles découvertes' },
+  { id: 'cinema', nom: 'Cinéma', max: 6, consigne: 'les grosses productions mondiales (Marvel, DC, Star Wars, Disney, Pixar, grandes sagas) : sorties, bandes-annonces, dates, castings, records au box-office, Oscars ; écarte petits films, programmes télé, critiques, théories de fans ; ne dévoile jamais la fin ni un rebondissement' },
   { id: 'trail', nom: 'Trail & course à pied', court: 'Trail', max: 10, consigne: 'trail, ultra, course sur route, marathon, piste : résultats, records, annonces, blessures, sponsors' },
   { id: 'sport', nom: 'Sport', max: 14, consigne: 'les autres sports : résultats importants, transferts, retraites, annonces' },
 ]
@@ -63,6 +65,11 @@ export const SOURCES = [
   { id: 'google-tennis', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('tennis (Alcaraz OR Sinner OR Blockx OR "Zizou Bergs" OR Collignon OR "Grand Chelem")') },
   { id: 'google-us', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('"playoffs NBA" OR "finale NBA" OR "finales NBA" OR "playoffs NFL" OR "Super Bowl"') },
   { id: 'google-padel', nom: 'Google Actualités', rubrique: 'sport', google: true, max: 25, url: rechercheGoogle('"Premier Padel" (finale OR vainqueurs OR titre OR remportent)') },
+  { id: 'google-sciences', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 30, url: rechercheGoogle('site:futura-sciences.com OR site:sciencesetavenir.fr OR site:trustmyscience.com OR site:pourlascience.fr') },
+  { id: 'google-decouvertes', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 30, url: rechercheGoogle('(découverte OR découvrent OR étude) (scientifiques OR chercheurs OR astronomes OR archéologues OR NASA)') },
+  { id: 'google-tech', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 30, url: rechercheGoogle('site:numerama.com OR site:frandroid.com OR site:01net.com OR site:next.ink') },
+  { id: 'google-ia', nom: 'Google Actualités', rubrique: 'sciences', google: true, max: 20, url: rechercheGoogle('(OpenAI OR ChatGPT OR Anthropic OR Gemini OR Mistral OR Apple OR SpaceX) (annonce OR lance OR dévoile)') },
+  { id: 'google-cinema', nom: 'Google Actualités', rubrique: 'cinema', google: true, max: 30, url: rechercheGoogle('film (Marvel OR Avengers OR "Star Wars" OR "DC Studios" OR Disney OR Pixar OR "box-office" OR blockbuster) (sortie OR "bande-annonce" OR casting OR record OR annonce)') },
   { id: 'google-trail', nom: 'Google Actualités', rubrique: 'trail', google: true, url: rechercheGoogle('"ultra-trail" OR "trail running" OR UTMB OR marathon') },
 ]
 
@@ -77,7 +84,7 @@ export const TITRES_EXCLUS = /^(archives (des|de|du)\b|page \d+)/i
 //   presseCollecte/<AAAA-MM-JJ> : les articles parus ce jour-là, ramassés plusieurs fois par jour
 //   presseAgenda/matchs : les matchs de l'Union pour le calendrier
 // À augmenter quand la forme du condensé change : celui de la veille est alors refait
-export const VERSION_EDITION = 2
+export const VERSION_EDITION = 3
 
 export const COLLECTION_EDITIONS = 'presseEditions'
 export const COLLECTION_COLLECTE = 'presseCollecte'

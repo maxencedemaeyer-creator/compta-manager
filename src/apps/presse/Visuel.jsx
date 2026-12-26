@@ -8,6 +8,8 @@ import { useState } from 'react'
 export const NEONS = {
   belgique: ['#ffe600', '#ff8a00', '#ff3d6e'],
   monde: ['#00e5ff', '#3d5bff', '#a020ff'],
+  sciences: ['#00ffc2', '#7a3dff', '#ff2ee6'],
+  cinema: ['#ffd500', '#ff1f5a', '#8a00ff'],
   trail: ['#c8ff00', '#00e676', '#00c2d1'],
   sport: ['#ff2e93', '#ff4d2e', '#ffb300'],
   // Calendrier
@@ -28,6 +30,10 @@ export const degrade = (rubrique) => `linear-gradient(120deg, ${neon(rubrique).j
 const DESSINS = {
   // Sommets et soleil
   trail: <><path d="M8 78 38 32l14 20 12-17 28 43z" /><path d="m30 44 8 7 7-8" /><circle cx="76" cy="24" r="8" /></>,
+  // Clap
+  cinema: <><path d="M16 42h68v40H16z" /><path d="m16 40-3-13 66-15 3 13z" /><path d="m30 23 9 12M48 19l9 12M66 15l9 12" /><path d="m44 53 16 9-16 9z" /></>,
+  // Atome
+  sciences: <><circle cx="50" cy="50" r="6" />{[0, 60, 120].map((r) => <ellipse key={r} cx="50" cy="50" rx="38" ry="14" transform={`rotate(${r} 50 50)`} />)}</>,
   // Éclair
   sport: <><path d="M56 12 26 54h20l-6 34 34-46H52z" /><path d="M12 34h14M8 50h10M12 66h16" /></>,
   // Globe

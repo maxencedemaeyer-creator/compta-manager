@@ -2,7 +2,7 @@
 //  CALENDRIER : événements à ne pas manquer (dates vérifiées le 26/12/2026).
 //  C'est ICI qu'on ajoute un événement :
 //  [type, début, fin ou heure ou '', titre, détail, options]
-//    type    : velo, cyclocross, foot, trail, darts, boxe, tennis, nba, nfl, padel, autre
+//    type    : velo, cyclocross, foot, trail, darts, boxe, tennis, nba, nfl, padel, cinema, autre
 //    options : avec = favoris annoncés au départ ; favori = mis en avant ;
 //              grand = annoncé à l'avance dans « Bientôt »
 //  Les matchs de l'Union n'y sont pas : le serveur les met à jour (serveur/matchs.js).
@@ -139,6 +139,21 @@ const LISTE = [
   ['padel', '2027-09-06', '2027-09-12', 'Major de Paris', 'Premier Padel, Roland-Garros', { grand }],
   ['padel', '2027-11-22', '2027-11-28', 'Major du Mexique', 'Premier Padel', { grand }],
   ['padel', '2027-12-06', '2027-12-12', 'Finales de Premier Padel', 'Barcelone', { grand }],
+
+  // Cinéma : très grosses productions (dates belges ou françaises quand elles sont connues)
+  ['cinema', '2027-02-03', '', 'L’Âge de glace 6', 'Sortie au cinéma', { grand }],
+  ['cinema', '2027-03-19', '', 'Sonic 4', 'Date américaine, date belge à confirmer', { grand }],
+  ['cinema', '2027-03-26', '', 'Godzilla x Kong : Supernova', 'Date américaine, date belge à confirmer', { grand }],
+  ['cinema', '2027-04-28', '', 'The Legend of Zelda', 'Sortie au cinéma', { grand }],
+  ['cinema', '2027-05-21', '', 'Dragons 2', 'Date américaine, date belge à confirmer', { grand }],
+  ['cinema', '2027-05-26', '', 'Star Wars : Starfighter', 'Sortie au cinéma', { grand }],
+  ['cinema', '2027-06-23', '', 'Spider-Man : Beyond the Spider-Verse', 'Sortie au cinéma', { grand }],
+  ['cinema', '2027-06-30', '', 'Shrek 5', 'Sortie au cinéma', { grand }],
+  ['cinema', '2027-07-09', '', 'Man of Tomorrow (Superman)', 'Date américaine, date belge à confirmer', { grand }],
+  ['cinema', '2027-07-23', '', 'Minecraft 2', 'Date américaine, date belge à confirmer', { grand }],
+  ['cinema', '2027-11-24', '', 'La Reine des neiges 3', 'Date américaine, date belge à confirmer', { grand }],
+  ['cinema', '2027-12-15', '', 'Avengers : Secret Wars', 'Sortie au cinéma', { grand }],
+  ['cinema', '2027-12-17', '', 'Le Seigneur des anneaux : The Hunt for Gollum', 'Date américaine, date belge à confirmer', { grand }],
 
   // Autres incontournables
   ['autre', '2027-02-01', '2027-02-14', 'Mondiaux de ski alpin', 'Crans-Montana, Suisse', { grand }],
