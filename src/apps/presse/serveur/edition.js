@@ -75,11 +75,11 @@ async function travail(base, maintenant) {
 }
 
 export async function donnerTravail(base, { maintenant = new Date(), lire = lireSources, matchs = majMatchs } = {}) {
-  await Promise.all([ramasser(base, maintenant, lire), matchs(base, maintenant)])
+  const [, nbMatchs] = await Promise.all([ramasser(base, maintenant, lire), matchs(base, maintenant)])
   const { veille, edition, articles, texte, empreinte } = await travail(base, maintenant)
-  if (edition?.mode === 'ia') return { jour: veille, etat: 'deja-fait' }
-  if (!articles.length) return { jour: veille, etat: 'aucun-article' }
-  return { jour: veille, etat: 'a-faire', empreinte, consigne: CONSIGNE, articles: texte }
+  if (edition?.mode === 'ia') return { jour: veille, etat: 'deja-fait', nbMatchs }
+  if (!articles.length) return { jour: veille, etat: 'aucun-article', nbMatchs }
+  return { jour: veille, etat: 'a-faire', nbMatchs, empreinte, consigne: CONSIGNE, articles: texte }
 }
 
 export async function deposerTravail(base, { empreinte, infos } = {}, { maintenant = new Date() } = {}) {
