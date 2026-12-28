@@ -33,9 +33,14 @@ const FILTRES = [
 function lireTri() {
   try {
     const t = JSON.parse(localStorage.getItem(CLE_LOCALE_TRI)) || {}
-    return { tri: TRIS.some((x) => x.id === t.tri) ? t.tri : 'sortie', filtre: FILTRES.some((x) => x.id === t.filtre) ? t.filtre : 'tous' }
+    return {
+      tri: TRIS.some((x) => x.id === t.tri) ? t.tri : 'sortie',
+      filtre: FILTRES.some((x) => x.id === t.filtre) ? t.filtre : 'tous',
+      series: t.series !== false,
+      horsMcu: t.horsMcu !== false,
+    }
   } catch {
-    return { tri: 'sortie', filtre: 'tous' }
+    return { tri: 'sortie', filtre: 'tous', series: true, horsMcu: true }
   }
 }
 
@@ -44,26 +49,29 @@ function Marvel({ base, retour }) {
   const naviguer = useNavigate()
   const { vus, marquer, erreur } = useVus()
   const urls = useAffiches(FILMS)
-  const [{ tri, filtre }, setChoix] = useState(lireTri)
+  const [{ tri, filtre, series, horsMcu }, setChoix] = useState(lireTri)
   const choisir = (c) => setChoix((avant) => {
     const suivant = { ...avant, ...c }
     try { localStorage.setItem(CLE_LOCALE_TRI, JSON.stringify(suivant)) } catch { /* rien */ }
     return suivant
   })
 
+  // Ce qu'on montre : films du MCU + séries et films hors MCU si leurs boutons sont cochés
+  const catalogue = useMemo(() => FILMS.filter((f) => (f.type === 'serie' ? series : f.type === 'hors-mcu' ? horsMcu : true)), [series, horsMcu])
+
   const aujourdhui = dateIso()
-  const sortis = FILMS.filter((f) => f.sortie <= aujourdhui)
+  const sortis = catalogue.filter((f) => f.sortie <= aujourdhui)
   const nbVus = sortis.filter((f) => vus[f.id]).length
   const minutesVues = sortis.filter((f) => vus[f.id]).reduce((t, f) => t + (f.duree || 0), 0)
   const pourcent = sortis.length ? Math.round((nbVus / sortis.length) * 100) : 0
 
-  const visibles = useMemo(() => FILMS.filter((f) => {
+  const visibles = useMemo(() => catalogue.filter((f) => {
     if (filtre === 'vus') return !!vus[f.id]
     if (filtre === 'avoir') return !vus[f.id]
     return true
-  }), [filtre, vus])
+  }), [catalogue, filtre, vus])
   const groupes = grouper(visibles, tri)
-  const ordre = ordonner(FILMS, tri)
+  const ordre = ordonner(catalogue, tri)
   const prochain = ordre.find((f) => estSorti(f) && !vus[f.id])
   const film = filmId ? FILMS.find((f) => f.id === filmId) : null
 
@@ -103,7 +111,7 @@ function Marvel({ base, retour }) {
               <div className="marvel-titre text-5xl leading-none">
                 {nbVus}<span className="text-2xl text-white/40"> / {sortis.length}</span>
               </div>
-              <div className="mt-1 text-xs text-white/55">films et séries vus{minutesVues > 0 && <> · {Math.floor(minutesVues / 60)} h {String(minutesVues % 60).padStart(2, '0')} devant l’écran</>}</div>
+              <div className="mt-1 text-xs text-white/55">vus{minutesVues > 0 && <> · {Math.floor(minutesVues / 60)} h {String(minutesVues % 60).padStart(2, '0')} devant l’écran</>}</div>
             </div>
             <div className="marvel-titre text-4xl text-emerald-400">{pourcent}%</div>
           </div>
@@ -139,6 +147,10 @@ function Marvel({ base, retour }) {
               </button>
             ))}
             <span className="ml-auto text-xs text-white/40">{visibles.length} titre{visibles.length > 1 ? 's' : ''}</span>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <Interrupteur actif={series} onClick={() => choisir({ series: !series })} couleur="bg-sky-500">Séries</Interrupteur>
+            <Interrupteur actif={horsMcu} onClick={() => choisir({ horsMcu: !horsMcu })} couleur="bg-amber-500">Films hors MCU</Interrupteur>
           </div>
         </div>
       </div>
@@ -219,6 +231,24 @@ function Marvel({ base, retour }) {
 
       {film && <Fiche film={film} urls={urls} vu={vus[film.id]} ordre={ordre} base={base} onMarquer={marquer} />}
     </div>
+  )
+}
+
+// Bouton à cocher : afficher ou non un type de titres
+function Interrupteur({ actif, onClick, couleur, children }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={actif}
+      onClick={onClick}
+      className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold ring-1 transition ${actif ? 'bg-white/10 text-white ring-white/25' : 'text-white/45 ring-white/10'}`}
+    >
+      <span className={`grid h-4 w-4 place-items-center rounded ${actif ? couleur : 'ring-1 ring-white/30'}`}>
+        {actif && <Check size={12} strokeWidth={4} className="text-white" />}
+      </span>
+      {children}
+    </button>
   )
 }
 

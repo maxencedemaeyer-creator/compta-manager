@@ -8,24 +8,28 @@ describe('Marvel : données des films', () => {
     expect(ids.size).toBe(FILMS.length)
     for (const f of FILMS) {
       expect(f.sortie).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-      expect(PHASES[f.phase]).toBeTruthy()
+      expect(f.type === 'hors-mcu' ? f.phase == null && f.studio && f.lien : PHASES[f.phase]).toBeTruthy()
       expect(SAGAS.some((s) => s.id === f.saga)).toBe(true)
       expect(f.wiki && f.wikiFr && f.resume && f.realisation && f.epoque).toBeTruthy()
     }
   })
 
   it('chronologie : rangs de 1 à N, sans doublon', () => {
-    const rangs = FILMS.map((f) => f.chrono).sort((a, b) => a - b)
-    expect(rangs).toEqual(FILMS.map((_, i) => i + 1))
-    expect(ORDRE_CHRONO.length).toBe(FILMS.length)
+    const mcu = FILMS.filter((f) => f.type !== 'hors-mcu')
+    const rangs = mcu.map((f) => f.chrono).sort((a, b) => a - b)
+    expect(rangs).toEqual(mcu.map((_, i) => i + 1))
+    expect(ORDRE_CHRONO.length).toBe(mcu.length)
+    expect(FILMS.filter((f) => f.type === 'hors-mcu').every((f) => f.chrono === 0)).toBe(true)
     expect(ordonner(FILMS, 'chrono')[0].id).toBe('captain-america-first-avenger')
   })
 
   it('tri par sortie : par phase, dans l’ordre des dates', () => {
-    const liste = ordonner(FILMS, 'sortie')
+    const liste = ordonner(FILMS.filter((f) => f.type !== 'hors-mcu'), 'sortie')
     expect(liste[0].id).toBe('iron-man')
     for (let i = 1; i < liste.length; i++) expect(liste[i].sortie >= liste[i - 1].sortie).toBe(true)
-    expect(grouper(FILMS, 'sortie')).toHaveLength(6)
+    expect(grouper(FILMS, 'sortie')).toHaveLength(7)
+    expect(grouper(FILMS, 'sortie').at(-1).films[0].id).toBe('hors-blade')
+    expect(FILMS.filter((f) => f.id.startsWith('hors-'))).toHaveLength(35)
   })
 
   it('séries : 6, avec pastille et saison', () => {

@@ -8,7 +8,8 @@
 //   - sortie    : date de sortie en France / Belgique (AAAA-MM-JJ)
 //   - phase     : phase du MCU (1 à 6)
 //   - saga      : voir SAGAS ci-dessous
-//   - type      : 'serie' pour une série (pastille « Série »), absent pour un film
+//   - type      : 'serie' (pastille « Série »), 'hors-mcu' (pastille « Hors MCU », sans phase
+//                 ni place dans ORDRE_CHRONO ; studio + lien avec le MCU), absent pour un film du MCU
 //   - epoque    : quand se passe l'histoire
 //   - wiki      : titre de l'article Wikipédia anglais (pour l'affiche)
 //   - wikiFr    : titre de l'article Wikipédia français (lien « En savoir plus »)
@@ -49,6 +50,9 @@ export const SAGAS = [
   { id: 'shang-chi', nom: 'Shang-Chi', couleur: '#dc2626' },
   { id: 'eternels', nom: 'Les Éternels', couleur: '#d4a017' },
   { id: 'deadpool', nom: 'Deadpool', couleur: '#b91c1c' },
+  { id: 'x-men', nom: 'X-Men', couleur: '#facc15' },
+  { id: 'sony-spider', nom: 'Univers Spider-Man de Sony', couleur: '#475569' },
+  { id: 'blade', nom: 'Blade', couleur: '#57534e' },
   { id: 'thunderbolts', nom: 'Thunderbolts*', couleur: '#94a3b8' },
   { id: 'fantastiques', nom: 'Les Quatre Fantastiques', couleur: '#60a5fa' },
 ]
@@ -389,6 +393,289 @@ export const FILMS = [
     resume: 'Matt Murdock, avocat aveugle et justicier masqué de Hell’s Kitchen, voit son vieil ennemi Wilson Fisk, le Caïd, devenir maire de New York. Saison 2 en mars 2026 ; une saison 3 est annoncée pour 2027.',
     persos: [['Matt Murdock / Daredevil', 'Charlie Cox'], ['Wilson Fisk / Le Caïd', 'Vincent D’Onofrio'], ['Frank Castle / Le Punisher', 'Jon Bernthal'], ['Karen Page', 'Deborah Ann Woll'], ['Foggy Nelson', 'Elden Henson'], ['Vanessa Fisk', 'Ayelet Zurer'], ['Benjamin Poindexter / Bullseye', 'Wilson Bethel']],
   },
+
+  // ---------------- Hors MCU (Fox, Sony, Universal…) ----------------
+  // lien : ce qui relie le film au MCU (souvent via le multivers)
+  {
+    id: 'hors-blade', type: 'hors-mcu', titre: 'Blade', vo: 'Blade', sortie: '1998-11-18', saga: 'blade', studio: 'New Line Cinema',
+    epoque: '1998', realisation: 'Stephen Norrington', duree: 120,
+    wiki: 'Blade (film)', wikiFr: 'Blade (film, 1998)',
+    resume: 'Mi-homme mi-vampire, Blade chasse les vampires qui vivent cachés parmi les humains, dont l’ambitieux Deacon Frost.',
+    lien: 'Wesley Snipes reprend le rôle de Blade dans Deadpool et Wolverine.',
+    persos: [['Blade', 'Wesley Snipes'], ['Deacon Frost', 'Stephen Dorff'], ['Abraham Whistler', 'Kris Kristofferson'], ['Karen Jenson', 'N’Bushe Wright']],
+  },
+  {
+    id: 'hors-blade-2', type: 'hors-mcu', titre: 'Blade 2', vo: 'Blade II', sortie: '2002-06-19', saga: 'blade', studio: 'New Line Cinema',
+    epoque: '2002', realisation: 'Guillermo del Toro', duree: 117,
+    wiki: 'Blade II', wikiFr: 'Blade 2',
+    resume: 'Blade doit s’allier aux vampires qu’il pourchasse pour affronter les Faucheurs, une nouvelle race de monstres qui se nourrit aussi des vampires.',
+    lien: 'Le Blade de Wesley Snipes revient dans Deadpool et Wolverine.',
+    persos: [['Blade', 'Wesley Snipes'], ['Abraham Whistler', 'Kris Kristofferson'], ['Nyssa', 'Leonor Varela'], ['Reinhardt', 'Ron Perlman'], ['Nomak', 'Luke Goss']],
+  },
+  {
+    id: 'hors-blade-trinity', type: 'hors-mcu', titre: 'Blade: Trinity', vo: 'Blade: Trinity', sortie: '2004-12-08', saga: 'blade', studio: 'New Line Cinema',
+    epoque: '2004', realisation: 'David S. Goyer', duree: 113,
+    wiki: 'Blade: Trinity', wikiFr: 'Blade: Trinity',
+    resume: 'Accusé de meurtre, Blade fait équipe avec les Nightstalkers pour affronter Dracula, réveillé par les vampires.',
+    lien: 'Le Blade de Wesley Snipes revient dans Deadpool et Wolverine.',
+    persos: [['Blade', 'Wesley Snipes'], ['Abigail Whistler', 'Jessica Biel'], ['Hannibal King', 'Ryan Reynolds'], ['Drake (Dracula)', 'Dominic Purcell']],
+  },
+  {
+    id: 'hors-x-men', type: 'hors-mcu', titre: 'X-Men', vo: 'X-Men', sortie: '2000-08-16', saga: 'x-men', studio: '20th Century Fox',
+    epoque: 'Univers des X-Men de la Fox', realisation: 'Bryan Singer', duree: 104,
+    wiki: 'X-Men (film)', wikiFr: 'X-Men (film)',
+    resume: 'Malicia et Wolverine rejoignent l’école du professeur Xavier, où les X-Men protègent un monde qui a peur des mutants, face à Magnéto et sa Confrérie.',
+    lien: 'Plusieurs X-Men de cette saga (Patrick Stewart, Ian McKellen, James Marsden…) sont annoncés dans Avengers: Doomsday.',
+    persos: [['Logan / Wolverine', 'Hugh Jackman'], ['Charles Xavier / Professeur X', 'Patrick Stewart'], ['Erik Lehnsherr / Magnéto', 'Ian McKellen'], ['Jean Grey', 'Famke Janssen'], ['Scott Summers / Cyclope', 'James Marsden'], ['Malicia', 'Anna Paquin'], ['Tornade', 'Halle Berry']],
+  },
+  {
+    id: 'hors-x-men-2', type: 'hors-mcu', titre: 'X-Men 2', vo: 'X2', sortie: '2003-04-30', saga: 'x-men', studio: '20th Century Fox',
+    epoque: 'Univers des X-Men de la Fox', realisation: 'Bryan Singer', duree: 133,
+    wiki: 'X2 (film)', wikiFr: 'X-Men 2',
+    resume: 'Le colonel Stryker attaque l’école de Xavier. X-Men et Magnéto doivent s’allier, pendant que Wolverine découvre des pans de son passé.',
+    lien: 'Les X-Men de cette saga sont annoncés dans Avengers: Doomsday.',
+    persos: [['Logan / Wolverine', 'Hugh Jackman'], ['Charles Xavier', 'Patrick Stewart'], ['Magnéto', 'Ian McKellen'], ['Jean Grey', 'Famke Janssen'], ['Diablo', 'Alan Cumming'], ['William Stryker', 'Brian Cox'], ['Mystique', 'Rebecca Romijn']],
+  },
+  {
+    id: 'hors-hulk', type: 'hors-mcu', titre: 'Hulk', vo: 'Hulk', sortie: '2003-07-02', saga: 'hulk', studio: 'Universal Pictures',
+    epoque: '2003', realisation: 'Ang Lee', duree: 138,
+    wiki: 'Hulk (film)', wikiFr: 'Hulk (film)',
+    resume: 'Exposé à des radiations dans son laboratoire, le scientifique Bruce Banner se transforme en géant vert dès qu’il est en colère. Un film d’auteur qui fouille aussi sa relation avec son père.',
+    lien: 'Aucun lien direct : c’est la première version de Hulk au cinéma, remplacée par L’Incroyable Hulk (2008), qui ouvre le MCU.',
+    persos: [['Bruce Banner / Hulk', 'Eric Bana'], ['Betty Ross', 'Jennifer Connelly'], ['Général Ross', 'Sam Elliott'], ['David Banner', 'Nick Nolte'], ['Glenn Talbot', 'Josh Lucas']],
+  },
+  {
+    id: 'hors-spider-man', type: 'hors-mcu', titre: 'Spider-Man', vo: 'Spider-Man', sortie: '2002-06-12', saga: 'spider-man', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers de Sam Raimi', realisation: 'Sam Raimi', duree: 121,
+    wiki: 'Spider-Man (2002 film)', wikiFr: 'Spider-Man (film)',
+    resume: 'Mordu par une araignée génétiquement modifiée, le lycéen Peter Parker obtient des super-pouvoirs… et apprend qu’un grand pouvoir implique de grandes responsabilités face au Bouffon vert.',
+    lien: 'Le Bouffon vert de Willem Dafoe et le Peter Parker de Tobey Maguire reviennent dans Spider-Man: No Way Home.',
+    persos: [['Peter Parker / Spider-Man', 'Tobey Maguire'], ['Norman Osborn / Le Bouffon vert', 'Willem Dafoe'], ['Mary Jane Watson', 'Kirsten Dunst'], ['Harry Osborn', 'James Franco'], ['J. Jonah Jameson', 'J. K. Simmons']],
+  },
+  {
+    id: 'hors-spider-man-2', type: 'hors-mcu', titre: 'Spider-Man 2', vo: 'Spider-Man 2', sortie: '2004-07-14', saga: 'spider-man', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers de Sam Raimi', realisation: 'Sam Raimi', duree: 127,
+    wiki: 'Spider-Man 2', wikiFr: 'Spider-Man 2',
+    resume: 'Peter Parker n’arrive plus à concilier études, amour et vie de héros. Pendant ce temps, une expérience ratée transforme le docteur Otto Octavius en Docteur Octopus.',
+    lien: 'Docteur Octopus (Alfred Molina) revient dans Spider-Man: No Way Home.',
+    persos: [['Peter Parker / Spider-Man', 'Tobey Maguire'], ['Otto Octavius / Docteur Octopus', 'Alfred Molina'], ['Mary Jane Watson', 'Kirsten Dunst'], ['Harry Osborn', 'James Franco'], ['May Parker', 'Rosemary Harris']],
+  },
+  {
+    id: 'hors-elektra', type: 'hors-mcu', titre: 'Elektra', vo: 'Elektra', sortie: '2005-03-09', saga: 'daredevil', studio: '20th Century Fox',
+    epoque: '2005', realisation: 'Rob Bowman', duree: 97,
+    wiki: 'Elektra (2005 film)', wikiFr: 'Elektra (film, 2005)',
+    resume: 'Revenue d’entre les morts, l’assassin Elektra Natchios doit protéger une adolescente et son père de la Main, une organisation de ninjas.',
+    lien: 'Jennifer Garner reprend le rôle d’Elektra dans Deadpool et Wolverine.',
+    persos: [['Elektra Natchios', 'Jennifer Garner'], ['Mark Miller', 'Goran Višnjić'], ['Abby Miller', 'Kirsten Prout'], ['Stick', 'Terence Stamp']],
+  },
+  {
+    id: 'hors-daredevil', type: 'hors-mcu', titre: 'Daredevil', vo: 'Daredevil', sortie: '2003-03-19', saga: 'daredevil', studio: '20th Century Fox',
+    epoque: '2003', realisation: 'Mark Steven Johnson', duree: 99,
+    wiki: 'Daredevil (film)', wikiFr: 'Daredevil (film)',
+    resume: 'Aveugle depuis l’enfance mais doté de sens surdéveloppés, l’avocat Matt Murdock devient la nuit Daredevil, justicier de Hell’s Kitchen, face au Caïd et à Bullseye.',
+    lien: 'Elektra (Jennifer Garner) revient dans Deadpool et Wolverine. Daredevil, lui, a été repris par le MCU avec Charlie Cox.',
+    persos: [['Matt Murdock / Daredevil', 'Ben Affleck'], ['Elektra Natchios', 'Jennifer Garner'], ['Wilson Fisk / Le Caïd', 'Michael Clarke Duncan'], ['Bullseye', 'Colin Farrell']],
+  },
+  {
+    id: 'hors-quatre-fantastiques-2005', type: 'hors-mcu', titre: 'Les Quatre Fantastiques', vo: 'Fantastic Four', sortie: '2005-07-20', saga: 'fantastiques', studio: '20th Century Fox',
+    epoque: '2005', realisation: 'Tim Story', duree: 105,
+    wiki: 'Fantastic Four (2005 film)', wikiFr: 'Les Quatre Fantastiques (film, 2005)',
+    resume: 'Quatre astronautes touchés par un nuage cosmique gagnent chacun un pouvoir. Ils deviennent les Quatre Fantastiques face à Victor von Fatalis, touché lui aussi.',
+    lien: 'Chris Evans y joue Johnny Storm, la Torche humaine, rôle qu’il reprend dans Deadpool et Wolverine.',
+    persos: [['Reed Richards', 'Ioan Gruffudd'], ['Sue Storm', 'Jessica Alba'], ['Johnny Storm / La Torche humaine', 'Chris Evans'], ['Ben Grimm / La Chose', 'Michael Chiklis'], ['Victor von Fatalis', 'Julian McMahon']],
+  },
+  {
+    id: 'hors-x-men-affrontement-final', type: 'hors-mcu', titre: 'X-Men : L’Affrontement final', vo: 'X-Men: The Last Stand', sortie: '2006-05-24', saga: 'x-men', studio: '20th Century Fox',
+    epoque: 'Univers des X-Men de la Fox', realisation: 'Brett Ratner', duree: 104,
+    wiki: 'X-Men: The Last Stand', wikiFr: 'X-Men : L\'Affrontement final',
+    resume: 'Un « remède » capable de supprimer les pouvoirs mutants divise les mutants, et Jean Grey revient, transformée en Phénix.',
+    lien: 'Le Fauve de Kelsey Grammer apparaît dans la scène après le générique de The Marvels.',
+    persos: [['Logan / Wolverine', 'Hugh Jackman'], ['Jean Grey / Phénix', 'Famke Janssen'], ['Magnéto', 'Ian McKellen'], ['Charles Xavier', 'Patrick Stewart'], ['Hank McCoy / Le Fauve', 'Kelsey Grammer'], ['Tornade', 'Halle Berry']],
+  },
+  {
+    id: 'hors-spider-man-3', type: 'hors-mcu', titre: 'Spider-Man 3', vo: 'Spider-Man 3', sortie: '2007-05-01', saga: 'spider-man', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers de Sam Raimi', realisation: 'Sam Raimi', duree: 139,
+    wiki: 'Spider-Man 3', wikiFr: 'Spider-Man 3',
+    resume: 'Un symbiote extraterrestre noir s’accroche à Peter Parker et réveille son côté sombre, pendant qu’il affronte l’Homme-sable et son ami Harry.',
+    lien: 'Le Peter Parker de Tobey Maguire et l’Homme-sable reviennent dans Spider-Man: No Way Home.',
+    persos: [['Peter Parker / Spider-Man', 'Tobey Maguire'], ['Mary Jane Watson', 'Kirsten Dunst'], ['Harry Osborn', 'James Franco'], ['Flint Marko / L’Homme-sable', 'Thomas Haden Church'], ['Eddie Brock / Venom', 'Topher Grace']],
+  },
+  {
+    id: 'hors-quatre-fantastiques-surfer', type: 'hors-mcu', titre: 'Les Quatre Fantastiques et le Surfer d’argent', vo: 'Fantastic Four: Rise of the Silver Surfer', sortie: '2007-08-08', saga: 'fantastiques', studio: '20th Century Fox',
+    epoque: '2007', realisation: 'Tim Story', duree: 92,
+    wiki: 'Fantastic Four: Rise of the Silver Surfer', wikiFr: 'Les Quatre Fantastiques et le Surfer d\'argent',
+    resume: 'Alors que Reed et Sue préparent leur mariage, le Surfer d’argent arrive sur Terre, annonçant l’arrivée de Galactus, dévoreur de planètes.',
+    lien: 'La Torche humaine de Chris Evans revient dans Deadpool et Wolverine.',
+    persos: [['Reed Richards', 'Ioan Gruffudd'], ['Sue Storm', 'Jessica Alba'], ['Johnny Storm', 'Chris Evans'], ['Ben Grimm', 'Michael Chiklis'], ['Le Surfer d’argent', 'Doug Jones (voix : Laurence Fishburne)']],
+  },
+  {
+    id: 'hors-x-men-origins-wolverine', type: 'hors-mcu', titre: 'X-Men Origins: Wolverine', vo: 'X-Men Origins: Wolverine', sortie: '2009-04-29', saga: 'x-men', studio: '20th Century Fox',
+    epoque: '1845 – 1979', realisation: 'Gavin Hood', duree: 107,
+    wiki: 'X-Men Origins: Wolverine', wikiFr: 'X-Men Origins: Wolverine',
+    resume: 'Les origines de Logan : son enfance au XIXᵉ siècle, ses guerres aux côtés de son frère Victor, et le programme Weapon X qui recouvre son squelette d’adamantium.',
+    lien: 'La toute première apparition de Ryan Reynolds en Deadpool, dont Deadpool et Wolverine se moque volontiers.',
+    persos: [['Logan / Wolverine', 'Hugh Jackman'], ['Victor Creed / Dents-de-sabre', 'Liev Schreiber'], ['William Stryker', 'Danny Huston'], ['Wade Wilson', 'Ryan Reynolds'], ['Gambit', 'Taylor Kitsch']],
+  },
+  {
+    id: 'hors-x-men-commencement', type: 'hors-mcu', titre: 'X-Men : Le Commencement', vo: 'X-Men: First Class', sortie: '2011-06-01', saga: 'x-men', studio: '20th Century Fox',
+    epoque: '1962', realisation: 'Matthew Vaughn', duree: 131,
+    wiki: 'X-Men: First Class', wikiFr: 'X-Men : Le Commencement',
+    resume: 'Dans les années 60, en pleine crise des missiles de Cuba, le jeune Charles Xavier et Erik Lehnsherr réunissent les premiers X-Men… avant que leurs chemins se séparent.',
+    lien: 'Pas de lien direct ; c’est le début de la « jeune » génération des X-Men de la Fox.',
+    persos: [['Charles Xavier', 'James McAvoy'], ['Erik Lehnsherr / Magnéto', 'Michael Fassbender'], ['Raven / Mystique', 'Jennifer Lawrence'], ['Hank McCoy / Le Fauve', 'Nicholas Hoult'], ['Sebastian Shaw', 'Kevin Bacon']],
+  },
+  {
+    id: 'hors-amazing-spider-man', type: 'hors-mcu', titre: 'The Amazing Spider-Man', vo: 'The Amazing Spider-Man', sortie: '2012-07-04', saga: 'spider-man', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers de Marc Webb', realisation: 'Marc Webb', duree: 136,
+    wiki: 'The Amazing Spider-Man (2012 film)', wikiFr: 'The Amazing Spider-Man (film)',
+    resume: 'Peter Parker enquête sur la disparition de ses parents et devient Spider-Man, tandis que le docteur Curt Connors se transforme en Lézard.',
+    lien: 'Le Lézard (Rhys Ifans) et le Peter Parker d’Andrew Garfield reviennent dans Spider-Man: No Way Home.',
+    persos: [['Peter Parker / Spider-Man', 'Andrew Garfield'], ['Gwen Stacy', 'Emma Stone'], ['Curt Connors / Le Lézard', 'Rhys Ifans'], ['Capitaine Stacy', 'Denis Leary'], ['May Parker', 'Sally Field']],
+  },
+  {
+    id: 'hors-wolverine-combat-immortel', type: 'hors-mcu', titre: 'Wolverine : Le Combat de l’immortel', vo: 'The Wolverine', sortie: '2013-07-24', saga: 'x-men', studio: '20th Century Fox',
+    epoque: 'Univers des X-Men de la Fox', realisation: 'James Mangold', duree: 126,
+    wiki: 'The Wolverine (film)', wikiFr: 'Wolverine : Le Combat de l\'immortel',
+    resume: 'Rongé par la mort de Jean Grey, Logan part au Japon, où un vieil homme qu’il a sauvé pendant la guerre lui propose de le débarrasser de son immortalité.',
+    lien: 'Pas de lien direct avec le MCU.',
+    persos: [['Logan / Wolverine', 'Hugh Jackman'], ['Mariko Yashida', 'Tao Okamoto'], ['Yukio', 'Rila Fukushima'], ['Vipère', 'Svetlana Khodchenkova']],
+  },
+  {
+    id: 'hors-amazing-spider-man-2', type: 'hors-mcu', titre: 'The Amazing Spider-Man : Le Destin d’un héros', vo: 'The Amazing Spider-Man 2', sortie: '2014-04-30', saga: 'spider-man', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers de Marc Webb', realisation: 'Marc Webb', duree: 141,
+    wiki: 'The Amazing Spider-Man 2', wikiFr: 'The Amazing Spider-Man : Le Destin d\'un héros',
+    resume: 'Peter Parker jongle entre Gwen Stacy et sa vie de héros, quand un employé d’Oscorp devient Electro et que son ami Harry Osborn change dangereusement.',
+    lien: 'Electro (Jamie Foxx) et le Peter Parker d’Andrew Garfield reviennent dans Spider-Man: No Way Home.',
+    persos: [['Peter Parker / Spider-Man', 'Andrew Garfield'], ['Gwen Stacy', 'Emma Stone'], ['Max Dillon / Electro', 'Jamie Foxx'], ['Harry Osborn', 'Dane DeHaan'], ['May Parker', 'Sally Field']],
+  },
+  {
+    id: 'hors-x-men-days-of-future-past', type: 'hors-mcu', titre: 'X-Men: Days of Future Past', vo: 'X-Men: Days of Future Past', sortie: '2014-05-21', saga: 'x-men', studio: '20th Century Fox',
+    epoque: '1973 / futur', realisation: 'Bryan Singer', duree: 131,
+    wiki: 'X-Men: Days of Future Past', wikiFr: 'X-Men: Days of Future Past',
+    resume: 'Dans un futur où les robots Sentinelles exterminent les mutants, Wolverine renvoie son esprit en 1973 pour changer l’histoire. Les deux générations d’X-Men se rejoignent.',
+    lien: 'Les X-Men de cette saga sont annoncés dans Avengers: Doomsday.',
+    persos: [['Logan / Wolverine', 'Hugh Jackman'], ['Charles Xavier (jeune / âgé)', 'James McAvoy / Patrick Stewart'], ['Magnéto (jeune / âgé)', 'Michael Fassbender / Ian McKellen'], ['Mystique', 'Jennifer Lawrence'], ['Bolivar Trask', 'Peter Dinklage'], ['Vif-Argent', 'Evan Peters']],
+  },
+  {
+    id: 'hors-quatre-fantastiques-2015', type: 'hors-mcu', titre: 'Les 4 Fantastiques', vo: 'Fantastic Four', sortie: '2015-08-05', saga: 'fantastiques', studio: '20th Century Fox',
+    epoque: '2015', realisation: 'Josh Trank', duree: 100,
+    wiki: 'Fantastic Four (2015 film)', wikiFr: 'Les 4 Fantastiques (film, 2015)',
+    resume: 'Quatre jeunes scientifiques se téléportent dans une autre dimension et en reviennent transformés. Une version plus sombre, très mal reçue à sa sortie.',
+    lien: 'Pas de lien direct avec le MCU.',
+    persos: [['Reed Richards', 'Miles Teller'], ['Sue Storm', 'Kate Mara'], ['Johnny Storm', 'Michael B. Jordan'], ['Ben Grimm', 'Jamie Bell'], ['Victor von Fatalis', 'Toby Kebbell']],
+  },
+  {
+    id: 'hors-deadpool', type: 'hors-mcu', titre: 'Deadpool', vo: 'Deadpool', sortie: '2016-02-10', saga: 'deadpool', studio: '20th Century Fox',
+    epoque: 'Univers des X-Men de la Fox', realisation: 'Tim Miller', duree: 108,
+    wiki: 'Deadpool (film)', wikiFr: 'Deadpool (film)',
+    resume: 'Atteint d’un cancer, l’ancien mercenaire Wade Wilson suit un traitement expérimental qui le rend quasi immortel… et défiguré. Devenu Deadpool, il traque l’homme qui lui a fait ça. Interdit aux moins de 12 ans, humour très cru.',
+    lien: 'Deadpool et Wolverine en est la suite directe : ce Deadpool arrive dans le MCU.',
+    persos: [['Wade Wilson / Deadpool', 'Ryan Reynolds'], ['Vanessa', 'Morena Baccarin'], ['Ajax', 'Ed Skrein'], ['Colossus (voix)', 'Stefan Kapičić'], ['Negasonic Teenage Warhead', 'Brianna Hildebrand'], ['Weasel', 'T. J. Miller']],
+  },
+  {
+    id: 'hors-x-men-apocalypse', type: 'hors-mcu', titre: 'X-Men: Apocalypse', vo: 'X-Men: Apocalypse', sortie: '2016-05-18', saga: 'x-men', studio: '20th Century Fox',
+    epoque: '1983', realisation: 'Bryan Singer', duree: 144,
+    wiki: 'X-Men: Apocalypse', wikiFr: 'X-Men: Apocalypse',
+    resume: 'En 1983, Apocalypse, premier et plus puissant des mutants, se réveille après des millénaires et veut détruire le monde. Les jeunes X-Men l’affrontent.',
+    lien: 'Pas de lien direct avec le MCU.',
+    persos: [['Charles Xavier', 'James McAvoy'], ['Magnéto', 'Michael Fassbender'], ['Mystique', 'Jennifer Lawrence'], ['Apocalypse', 'Oscar Isaac'], ['Jean Grey', 'Sophie Turner'], ['Cyclope', 'Tye Sheridan']],
+  },
+  {
+    id: 'hors-logan', type: 'hors-mcu', titre: 'Logan', vo: 'Logan', sortie: '2017-03-01', saga: 'x-men', studio: '20th Century Fox',
+    epoque: '2029', realisation: 'James Mangold', duree: 137,
+    wiki: 'Logan (film)', wikiFr: 'Logan (film)',
+    resume: 'En 2029, les mutants ont presque disparu. Logan, vieilli et usé, cache un Charles Xavier malade, jusqu’à l’arrivée de Laura, une jeune mutante traquée qui lui ressemble beaucoup. Film sombre et violent.',
+    lien: 'Deadpool et Wolverine s’ouvre sur la tombe du Logan de ce film.',
+    persos: [['Logan / Wolverine', 'Hugh Jackman'], ['Charles Xavier', 'Patrick Stewart'], ['Laura / X-23', 'Dafne Keen'], ['Donald Pierce', 'Boyd Holbrook'], ['Caliban', 'Stephen Merchant']],
+  },
+  {
+    id: 'hors-deadpool-2', type: 'hors-mcu', titre: 'Deadpool 2', vo: 'Deadpool 2', sortie: '2018-05-16', saga: 'deadpool', studio: '20th Century Fox',
+    epoque: 'Univers des X-Men de la Fox', realisation: 'David Leitch', duree: 119,
+    wiki: 'Deadpool 2', wikiFr: 'Deadpool 2',
+    resume: 'Deadpool monte une équipe, X-Force, pour protéger un jeune mutant de Cable, un soldat venu du futur. Toujours aussi déjanté (déconseillé aux enfants).',
+    lien: 'Deadpool et Wolverine reprend ce Deadpool, sa bande et le TVA.',
+    persos: [['Wade Wilson / Deadpool', 'Ryan Reynolds'], ['Cable', 'Josh Brolin'], ['Domino', 'Zazie Beetz'], ['Russell / Firefist', 'Julian Dennison'], ['Vanessa', 'Morena Baccarin']],
+  },
+  {
+    id: 'hors-venom', type: 'hors-mcu', titre: 'Venom', vo: 'Venom', sortie: '2018-10-10', saga: 'sony-spider', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers Spider-Man de Sony', realisation: 'Ruben Fleischer', duree: 112,
+    wiki: 'Venom (2018 film)', wikiFr: 'Venom (film, 2018)',
+    resume: 'Le journaliste Eddie Brock est contaminé par un symbiote extraterrestre. Ensemble, ils deviennent Venom, un « protecteur » aussi drôle que violent.',
+    lien: 'Pas encore de lien : il viendra avec la suite.',
+    persos: [['Eddie Brock / Venom', 'Tom Hardy'], ['Anne Weying', 'Michelle Williams'], ['Carlton Drake / Riot', 'Riz Ahmed']],
+  },
+  {
+    id: 'hors-spider-man-new-generation', type: 'hors-mcu', titre: 'Spider-Man: New Generation', vo: 'Spider-Man: Into the Spider-Verse', sortie: '2018-12-12', saga: 'spider-man', studio: 'Sony Pictures Animation',
+    epoque: 'Spider-Verse (animation)', realisation: 'Bob Persichetti, Peter Ramsey, Rodney Rothman', duree: 117,
+    wiki: 'Spider-Man: Into the Spider-Verse', wikiFr: 'Spider-Man: New Generation',
+    resume: 'Miles Morales, ado de Brooklyn, devient Spider-Man au moment où le Caïd ouvre des portes vers d’autres univers… d’où débarquent d’autres Spider-Men. Un film d’animation (Oscar).',
+    lien: 'Pas de lien direct avec le MCU, mais un multivers des araignées.',
+    persos: [['Miles Morales / Spider-Man', 'Shameik Moore'], ['Peter B. Parker', 'Jake Johnson'], ['Gwen Stacy / Spider-Gwen', 'Hailee Steinfeld'], ['Wilson Fisk / Le Caïd', 'Liev Schreiber']],
+  },
+  {
+    id: 'hors-x-men-dark-phoenix', type: 'hors-mcu', titre: 'X-Men: Dark Phoenix', vo: 'Dark Phoenix', sortie: '2019-06-05', saga: 'x-men', studio: '20th Century Fox',
+    epoque: '1992', realisation: 'Simon Kinberg', duree: 113,
+    wiki: 'Dark Phoenix (film)', wikiFr: 'X-Men: Dark Phoenix',
+    resume: 'Lors d’une mission dans l’espace, Jean Grey absorbe une force cosmique qui la rend surpuissante et incontrôlable.',
+    lien: 'Pas de lien direct avec le MCU.',
+    persos: [['Jean Grey / Phénix', 'Sophie Turner'], ['Charles Xavier', 'James McAvoy'], ['Magnéto', 'Michael Fassbender'], ['Mystique', 'Jennifer Lawrence'], ['Vuk', 'Jessica Chastain']],
+  },
+  {
+    id: 'hors-nouveaux-mutants', type: 'hors-mcu', titre: 'Les Nouveaux Mutants', vo: 'The New Mutants', sortie: '2020-08-26', saga: 'x-men', studio: '20th Century Studios',
+    epoque: 'Univers des X-Men de la Fox', realisation: 'Josh Boone', duree: 94,
+    wiki: 'The New Mutants (film)', wikiFr: 'Les Nouveaux Mutants (film)',
+    resume: 'Cinq jeunes mutants sont retenus dans un hôpital isolé, où leurs pires peurs prennent vie. Un film de super-héros façon horreur.',
+    lien: 'Pas de lien direct avec le MCU.',
+    persos: [['Danielle Moonstar', 'Blu Hunt'], ['Illyana Raspoutine', 'Anya Taylor-Joy'], ['Rahne Sinclair', 'Maisie Williams'], ['Sam Guthrie', 'Charlie Heaton'], ['Dr Cecilia Reyes', 'Alice Braga']],
+  },
+  {
+    id: 'hors-venom-carnage', type: 'hors-mcu', titre: 'Venom: Let There Be Carnage', vo: 'Venom: Let There Be Carnage', sortie: '2021-10-20', saga: 'sony-spider', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers Spider-Man de Sony', realisation: 'Andy Serkis', duree: 97,
+    wiki: 'Venom: Let There Be Carnage', wikiFr: 'Venom: Let There Be Carnage',
+    resume: 'Eddie et Venom se disputent comme un vieux couple, quand le tueur Cletus Kasady devient Carnage, un symbiote encore plus monstrueux.',
+    lien: 'Dans la scène après le générique, Eddie et Venom sont projetés dans le MCU, juste avant No Way Home.',
+    persos: [['Eddie Brock / Venom', 'Tom Hardy'], ['Cletus Kasady / Carnage', 'Woody Harrelson'], ['Frances Barrison / Shriek', 'Naomie Harris'], ['Anne Weying', 'Michelle Williams']],
+  },
+  {
+    id: 'hors-morbius', type: 'hors-mcu', titre: 'Morbius', vo: 'Morbius', sortie: '2022-03-30', saga: 'sony-spider', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers Spider-Man de Sony', realisation: 'Daniel Espinosa', duree: 104,
+    wiki: 'Morbius (film)', wikiFr: 'Morbius (film)',
+    resume: 'Pour guérir d’une maladie du sang, le docteur Michael Morbius s’injecte de l’ADN de chauve-souris… et devient une sorte de vampire.',
+    lien: 'Le Vautour de Michael Keaton (Spider-Man: Homecoming) atterrit dans cet univers après No Way Home.',
+    persos: [['Michael Morbius', 'Jared Leto'], ['Milo', 'Matt Smith'], ['Martine Bancroft', 'Adria Arjona'], ['Adrian Toomes / Le Vautour', 'Michael Keaton']],
+  },
+  {
+    id: 'hors-across-the-spider-verse', type: 'hors-mcu', titre: 'Spider-Man: Across the Spider-Verse', vo: 'Spider-Man: Across the Spider-Verse', sortie: '2023-05-31', saga: 'spider-man', studio: 'Sony Pictures Animation',
+    epoque: 'Spider-Verse (animation)', realisation: 'Joaquim Dos Santos, Kemp Powers, Justin K. Thompson', duree: 141,
+    wiki: 'Spider-Man: Across the Spider-Verse', wikiFr: 'Spider-Man: Across the Spider-Verse',
+    resume: 'Miles Morales retrouve Gwen et découvre la Spider-Society, une armée de Spider-Men de tout le multivers, dirigée par Miguel O’Hara. Suite en 2027.',
+    lien: 'Clins d’œil au MCU : on y voit le Rôdeur de Spider-Man: Homecoming et on évoque les événements de No Way Home.',
+    persos: [['Miles Morales / Spider-Man', 'Shameik Moore'], ['Gwen Stacy / Spider-Woman', 'Hailee Steinfeld'], ['Miguel O’Hara / Spider-Man 2099', 'Oscar Isaac'], ['Peter B. Parker', 'Jake Johnson'], ['La Tache', 'Jason Schwartzman']],
+  },
+  {
+    id: 'hors-madame-web', type: 'hors-mcu', titre: 'Madame Web', vo: 'Madame Web', sortie: '2024-02-14', saga: 'sony-spider', studio: 'Columbia Pictures (Sony)',
+    epoque: '2003', realisation: 'S. J. Clarkson', duree: 116,
+    wiki: 'Madame Web (film)', wikiFr: 'Madame Web (film)',
+    resume: 'Ambulancière à New York, Cassandra Webb commence à voir l’avenir. Elle protège trois jeunes femmes traquées par un homme aux pouvoirs d’araignée.',
+    lien: 'Pas de lien direct avec le MCU.',
+    persos: [['Cassandra Webb', 'Dakota Johnson'], ['Julia Cornwall', 'Sydney Sweeney'], ['Mattie Franklin', 'Celeste O’Connor'], ['Anya Corazón', 'Isabela Merced'], ['Ben Parker', 'Adam Scott']],
+  },
+  {
+    id: 'hors-venom-last-dance', type: 'hors-mcu', titre: 'Venom: The Last Dance', vo: 'Venom: The Last Dance', sortie: '2024-10-30', saga: 'sony-spider', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers Spider-Man de Sony', realisation: 'Kelly Marcel', duree: 109,
+    wiki: 'Venom: The Last Dance', wikiFr: 'Venom: The Last Dance',
+    resume: 'Renvoyés dans leur univers après No Way Home, Eddie et Venom sont en cavale, traqués à la fois par l’armée et par les créatures de Knull, le créateur des symbiotes.',
+    lien: 'Commence juste après le passage de Venom dans le MCU (Venom 2 et No Way Home).',
+    persos: [['Eddie Brock / Venom', 'Tom Hardy'], ['Rex Strickland', 'Chiwetel Ejiofor'], ['Dr Teddy Paine', 'Juno Temple'], ['Knull', 'Andy Serkis']],
+  },
+  {
+    id: 'hors-kraven', type: 'hors-mcu', titre: 'Kraven the Hunter', vo: 'Kraven the Hunter', sortie: '2024-12-18', saga: 'sony-spider', studio: 'Columbia Pictures (Sony)',
+    epoque: 'Univers Spider-Man de Sony', realisation: 'J. C. Chandor', duree: 127,
+    wiki: 'Kraven the Hunter (film)', wikiFr: 'Kraven le chasseur',
+    resume: 'Fils d’un mafieux russe, Sergei Kravinoff gagne des pouvoirs après une attaque de lion et devient le plus grand chasseur du monde.',
+    lien: 'Pas de lien direct avec le MCU (dernier film de l’univers Spider-Man de Sony).',
+    persos: [['Sergei Kravinoff / Kraven', 'Aaron Taylor-Johnson'], ['Nikolai Kravinoff', 'Russell Crowe'], ['Calypso', 'Ariana DeBose'], ['Dmitri / Le Caméléon', 'Fred Hechinger'], ['Aleksei Sytsevich / Le Rhino', 'Alessandro Nivola']],
+  },
 ]
 
 // Ordre de l'histoire (tableaux « Chronologie filmique » et « Chronologie télévisuelle » de Wikipédia,
@@ -405,9 +692,10 @@ export const ORDRE_CHRONO = [
   'ant-man-quantumania', 'gardiens-de-la-galaxie-3', 'the-marvels', 'captain-america-brave-new-world', 'thunderbolts',
   'serie-daredevil-born-again', 'spider-man-brand-new-day', 'avengers-doomsday', 'avengers-secret-wars',
 ]
-for (const f of FILMS) f.chrono = ORDRE_CHRONO.indexOf(f.id) + 1
+for (const f of FILMS) f.chrono = ORDRE_CHRONO.indexOf(f.id) + 1 // 0 = hors MCU
 
 export const estSerie = (f) => f.type === 'serie'
+export const estHorsMcu = (f) => f.type === 'hors-mcu'
 
 // ---------- Tris ----------
 export const TRIS = [
@@ -425,12 +713,15 @@ export function grouper(films, tri) {
       .map((s) => ({ cle: s.id, titre: s.nom, couleur: s.couleur, films: films.filter((f) => f.saga === s.id).sort(parSortie) }))
       .filter((g) => g.films.length)
   }
+  const hors = { cle: 'hors-mcu', titre: 'Hors MCU', sousTitre: 'Films Marvel de Fox, Sony et Universal, liés au multivers', films: films.filter((f) => f.type === 'hors-mcu').sort(parSortie) }
   if (tri === 'chrono') {
-    const liste = [...films].sort((a, b) => a.chrono - b.chrono)
-    return [{ cle: 'chrono', titre: 'Dans l’ordre de l’histoire', sousTitre: 'Chronologie de Wikipédia', films: liste }]
+    const liste = films.filter((f) => f.chrono).sort((a, b) => a.chrono - b.chrono)
+    return [{ cle: 'chrono', titre: 'Dans l’ordre de l’histoire', sousTitre: 'Chronologie de Wikipédia', films: liste }, hors]
+      .filter((g) => g.films.length)
   }
   return Object.entries(PHASES)
     .map(([n, p]) => ({ cle: `phase-${n}`, titre: p.nom, sousTitre: `${p.annees} · ${p.saga}`, films: films.filter((f) => f.phase === Number(n)).sort(parSortie) }))
+    .concat([hors])
     .filter((g) => g.films.length)
 }
 

@@ -15,6 +15,7 @@ export default function Fiche({ film, urls, vu, ordre, base, onMarquer }) {
   const precedent = i > 0 ? ordre[i - 1] : null
   const suivant = i >= 0 && i < ordre.length - 1 ? ordre[i + 1] : null
   const serie = film.type === 'serie'
+  const hors = film.type === 'hors-mcu'
   const numSortie = FILMS.filter((f) => !f.type).sort((a, b) => a.sortie.localeCompare(b.sortie)).findIndex((f) => f.id === film.id) + 1
   const fermer = () => naviguer(base)
   const defile = useRef(null)
@@ -90,7 +91,11 @@ export default function Fiche({ film, urls, vu, ordre, base, onMarquer }) {
             </div>
             <div className="min-w-0 flex-1 pt-1">
               <div className="flex flex-wrap gap-1.5">
-                <span className="rounded-md bg-[#e23636] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">{phase.nom}</span>
+                {hors ? (
+                  <span className="rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-zinc-950">Hors MCU</span>
+                ) : (
+                  <span className="rounded-md bg-[#e23636] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">{phase.nom}</span>
+                )}
                 {serie && <span className="rounded-md bg-sky-500 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Série</span>}
                 <span className="rounded-md px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: `${saga.couleur}55`, boxShadow: `inset 0 0 0 1px ${saga.couleur}` }}>{saga.nom}</span>
               </div>
@@ -142,10 +147,16 @@ export default function Fiche({ film, urls, vu, ordre, base, onMarquer }) {
 
           {/* repères */}
           <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-            <Repere titre="Sortie" valeur={serie ? 'Série Disney+' : `${numSortie}ᵉ film`} />
-            <Repere titre="Chronologie" valeur={`${film.chrono}ᵉ`} />
+            <Repere titre={hors ? 'Studio' : 'Sortie'} valeur={hors ? film.studio : serie ? 'Série Disney+' : `${numSortie}ᵉ film`} petit={hors && film.studio.length > 14} />
+            <Repere titre="Chronologie" valeur={hors ? 'Hors MCU' : `${film.chrono}ᵉ`} />
             <Repere titre="Se passe en" valeur={film.epoque} petit={film.epoque.length > 12} />
           </div>
+
+          {film.lien && (
+            <div className="mt-5 rounded-2xl bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-100 ring-1 ring-amber-500/30">
+              <span className="font-semibold text-amber-300">Lien avec le MCU : </span>{film.lien}
+            </div>
+          )}
 
           <Section titre="L’histoire">
             <p className="text-[15px] leading-relaxed text-white/85">{film.resume}</p>

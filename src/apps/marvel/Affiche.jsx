@@ -25,7 +25,7 @@ export default function Affiche({ film, url, className = '', grand = false }) {
       style={{ background: `radial-gradient(circle at 50% 30%, ${couleur}cc, #18181b 75%)` }}
     >
       <span className={`marvel-titre leading-none text-white/95 ${grand ? 'text-4xl' : 'text-xl'}`}>{film.titre}</span>
-      <span className="mt-2 rounded bg-[#e23636] px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-white">MARVEL STUDIOS</span>
+      <span className="mt-2 rounded bg-[#e23636] px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-white">{film.type === 'hors-mcu' ? 'MARVEL' : 'MARVEL STUDIOS'}</span>
     </div>
   )
 }
