@@ -19,7 +19,8 @@ Filtres Tous / À voir / Vus, « Prochain à voir » selon le tri choisi, progre
 
 ## Fichiers
 - `films.js` : **les données** (40 films + 6 séries + 35 films hors MCU, d'après Wikipédia ; `ORDRE_CHRONO` = ordre de l'histoire) + les fonctions de tri. Ajouter un film = ajouter un objet.
-- `affiches.js` : affiches chargées depuis l'API publique de Wikipédia anglais (une seule requête, gardées sur l'appareil).
+- `affiches-adresses.js` : adresse de l'affiche de chaque titre (images de Wikipédia anglais ; logo pour les séries).
+- `affiches.js` : utilise ces adresses ; pour un titre ajouté sans adresse, demande l'affiche à l'API de Wikipédia.
 - `acces.js` : **seul** fichier qui parle à Firebase. `reglages.js` : noms du document et des clés locales.
 - `MarvelApp.jsx` (grille), `Fiche.jsx` (fiche), `CarteFilm.jsx`, `Affiche.jsx`, `marvel.css`.
 

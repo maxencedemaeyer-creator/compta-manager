@@ -6,6 +6,25 @@ export default function Affiche({ film, url, className = '', grand = false }) {
   const [rate, setRate] = useState(false)
   const couleur = sagaDe(film)?.couleur || '#e23636'
 
+  // Séries (et films à venir) : Wikipédia n'a que le logo → logo entier sur fond aux couleurs de la saga
+  if (url && !rate && /logo/i.test(url)) {
+    return (
+      <div
+        className={`flex h-full w-full items-center justify-center ${grand ? 'p-4' : 'p-2.5'} ${className}`}
+        style={{ background: `radial-gradient(circle at 50% 40%, ${couleur}aa, #18181b 80%)` }}
+      >
+        <img
+          src={url}
+          alt={`Logo : ${film.titre}`}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setRate(true)}
+          className="max-h-[55%] w-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
+        />
+      </div>
+    )
+  }
   if (url && !rate) {
     return (
       <img

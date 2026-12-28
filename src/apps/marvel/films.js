@@ -375,14 +375,14 @@ export const FILMS = [
   {
     id: 'serie-hawkeye', type: 'serie', titre: 'Hawkeye', vo: 'Hawkeye', sortie: '2021-11-24', phase: 4, saga: 'hawkeye',
     epoque: '2024', realisation: 'Jonathan Igla (création), Rhys Thomas, Bert & Bertie', saisons: 1, episodes: 6,
-    wiki: 'Hawkeye (2021 TV series)', wikiFr: 'Hawkeye (série télévisée)',
+    wiki: 'Hawkeye (miniseries)', wikiFr: 'Hawkeye (série télévisée)',
     resume: 'À Noël, à New York, Clint Barton veut juste rentrer fêter Noël en famille. Mais Kate Bishop, jeune archère qui l’admire, réveille malgré elle son passé de Ronin… et attire des ennemis redoutables.',
     persos: [['Clint Barton / Hawkeye', 'Jeremy Renner'], ['Kate Bishop', 'Hailee Steinfeld'], ['Yelena Belova', 'Florence Pugh'], ['Maya Lopez', 'Alaqua Cox'], ['Wilson Fisk / Le Caïd', 'Vincent D’Onofrio'], ['Eleanor Bishop', 'Vera Farmiga']],
   },
   {
     id: 'serie-miss-marvel', type: 'serie', titre: 'Miss Marvel', vo: 'Ms. Marvel', sortie: '2022-06-08', phase: 4, saga: 'captain-marvel',
     epoque: '2025', realisation: 'Bisha K. Ali (création), Adil El Arbi et Bilall Fallah', saisons: 1, episodes: 6,
-    wiki: 'Ms. Marvel (TV series)', wikiFr: 'Miss Marvel (série télévisée)',
+    wiki: 'Ms. Marvel (miniseries)', wikiFr: 'Miss Marvel (série télévisée)',
     resume: 'Kamala Khan, lycéenne de Jersey City, est la plus grande fan de Captain Marvel. Un bracelet de famille lui donne des pouvoirs… liés à des secrets sur ses origines. Elle rejoint ensuite son idole dans The Marvels.',
     persos: [['Kamala Khan / Miss Marvel', 'Iman Vellani'], ['Bruno Carrelli', 'Matt Lintz'], ['Nakia Bahadir', 'Yasmeen Fletcher'], ['Muneeba Khan', 'Zenobia Shroff'], ['Kamran', 'Rish Shah'], ['Najma', 'Nimra Bucha']],
   },
@@ -399,7 +399,7 @@ export const FILMS = [
   {
     id: 'hors-blade', type: 'hors-mcu', titre: 'Blade', vo: 'Blade', sortie: '1998-11-18', saga: 'blade', studio: 'New Line Cinema',
     epoque: '1998', realisation: 'Stephen Norrington', duree: 120,
-    wiki: 'Blade (film)', wikiFr: 'Blade (film, 1998)',
+    wiki: 'Blade (1998 film)', wikiFr: 'Blade (film, 1998)',
     resume: 'Mi-homme mi-vampire, Blade chasse les vampires qui vivent cachés parmi les humains, dont l’ambitieux Deacon Frost.',
     lien: 'Wesley Snipes reprend le rôle de Blade dans Deadpool et Wolverine.',
     persos: [['Blade', 'Wesley Snipes'], ['Deacon Frost', 'Stephen Dorff'], ['Abraham Whistler', 'Kris Kristofferson'], ['Karen Jenson', 'N’Bushe Wright']],
@@ -527,7 +527,7 @@ export const FILMS = [
   {
     id: 'hors-amazing-spider-man', type: 'hors-mcu', titre: 'The Amazing Spider-Man', vo: 'The Amazing Spider-Man', sortie: '2012-07-04', saga: 'spider-man', studio: 'Columbia Pictures (Sony)',
     epoque: 'Univers de Marc Webb', realisation: 'Marc Webb', duree: 136,
-    wiki: 'The Amazing Spider-Man (2012 film)', wikiFr: 'The Amazing Spider-Man (film)',
+    wiki: 'The Amazing Spider-Man (film)', wikiFr: 'The Amazing Spider-Man (film)',
     resume: 'Peter Parker enquête sur la disparition de ses parents et devient Spider-Man, tandis que le docteur Curt Connors se transforme en Lézard.',
     lien: 'Le Lézard (Rhys Ifans) et le Peter Parker d’Andrew Garfield reviennent dans Spider-Man: No Way Home.',
     persos: [['Peter Parker / Spider-Man', 'Andrew Garfield'], ['Gwen Stacy', 'Emma Stone'], ['Curt Connors / Le Lézard', 'Rhys Ifans'], ['Capitaine Stacy', 'Denis Leary'], ['May Parker', 'Sally Field']],

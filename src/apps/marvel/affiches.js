@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { CLE_LOCALE_AFFICHES, LARGEUR_AFFICHE } from './reglages.js'
+import { AFFICHES } from './affiches-adresses.js'
 
 // =============================================================
 //  MARVEL : les affiches des films.
-//  Chargées depuis l'API publique de Wikipédia (en anglais : c'est là que les affiches
-//  sont hébergées), en une seule requête, puis gardées sur l'appareil.
-//  Rien à installer, pas de clé : il suffit que `wiki` soit le bon titre d'article (films.js).
+//  Les adresses sont écrites dans affiches-adresses.js (images de Wikipédia anglais).
+//  Seulement pour un titre qui n'y est pas encore : l'appli demande l'affiche à l'API
+//  publique de Wikipédia (titre d'article `wiki` de films.js) et la garde sur l'appareil.
 // =============================================================
 
 const API = 'https://en.wikipedia.org/w/api.php'
@@ -57,11 +58,13 @@ export async function chargerAffiches(films) {
   return resultat
 }
 
-// { idFilm: urlAffiche } (vide au tout premier chargement, le temps de la requête)
-export function useAffiches(films) {
-  const [urls, setUrls] = useState(() => lireCache().urls)
+// { idFilm: urlAffiche }
+export function useAffiches(tous) {
+  const [urls, setUrls] = useState(() => ({ ...lireCache().urls, ...AFFICHES }))
 
   useEffect(() => {
+    const films = tous.filter((f) => !AFFICHES[f.id])
+    if (!films.length) return
     const cache = lireCache()
     const manque = films.some((f) => !cache.urls[f.id])
     // tout est là : on rafraîchit tous les mois ; une affiche manque (film à venir) : une fois par jour
@@ -71,7 +74,7 @@ export function useAffiches(films) {
       .then((nouvelles) => {
         if (annule) return
         const tout = { ...cache.urls, ...nouvelles }
-        setUrls(tout)
+        setUrls({ ...tout, ...AFFICHES })
         try {
           localStorage.setItem(CLE_LOCALE_AFFICHES, JSON.stringify({ date: Date.now(), urls: tout }))
         } catch {

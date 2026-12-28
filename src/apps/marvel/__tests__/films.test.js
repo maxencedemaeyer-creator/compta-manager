@@ -61,3 +61,10 @@ describe('Marvel : données des films', () => {
     expect(parTitre[final('Thor_(film)')]).toBe('https://x/thor.jpg')
   })
 })
+
+describe('Marvel : affiches', () => {
+  it('une adresse d’affiche pour chaque titre', async () => {
+    const { AFFICHES } = await import('../affiches-adresses.js')
+    for (const f of FILMS) expect(AFFICHES[f.id], f.id).toMatch(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/(en|commons)\//)
+  })
+})
