@@ -14,7 +14,8 @@ export default function Fiche({ film, urls, vu, ordre, base, onMarquer }) {
   const i = ordre.findIndex((f) => f.id === film.id)
   const precedent = i > 0 ? ordre[i - 1] : null
   const suivant = i >= 0 && i < ordre.length - 1 ? ordre[i + 1] : null
-  const numSortie = [...FILMS].sort((a, b) => a.sortie.localeCompare(b.sortie)).findIndex((f) => f.id === film.id) + 1
+  const serie = film.type === 'serie'
+  const numSortie = FILMS.filter((f) => !f.type).sort((a, b) => a.sortie.localeCompare(b.sortie)).findIndex((f) => f.id === film.id) + 1
   const fermer = () => naviguer(base)
   const defile = useRef(null)
   const toucher = useRef(null)
@@ -90,12 +91,14 @@ export default function Fiche({ film, urls, vu, ordre, base, onMarquer }) {
             <div className="min-w-0 flex-1 pt-1">
               <div className="flex flex-wrap gap-1.5">
                 <span className="rounded-md bg-[#e23636] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">{phase.nom}</span>
+                {serie && <span className="rounded-md bg-sky-500 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Série</span>}
                 <span className="rounded-md px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: `${saga.couleur}55`, boxShadow: `inset 0 0 0 1px ${saga.couleur}` }}>{saga.nom}</span>
               </div>
               <h2 className="marvel-titre mt-2 text-4xl leading-[0.95] text-white sm:text-5xl">{film.titre}</h2>
               {film.vo !== film.titre && <div className="mt-1 text-xs italic text-white/50">{film.vo}</div>}
               <div className="mt-3 space-y-1 text-[13px] text-white/75">
                 <div className="flex items-center gap-1.5"><CalendarDays size={14} className="text-white/40" />{dateLongue(film.sortie)}{!sorti && <span className="ml-1 rounded bg-white/10 px-1.5 text-[11px]">à venir</span>}</div>
+                {serie && <div className="flex items-center gap-1.5"><Clock size={14} className="text-white/40" />{film.saisons} saison{film.saisons > 1 ? 's' : ''} · {film.episodes} épisodes</div>}
                 {film.duree && <div className="flex items-center gap-1.5"><Clock size={14} className="text-white/40" />{dureeTexte(film.duree)}</div>}
                 <div className="flex items-center gap-1.5"><Clapperboard size={14} className="text-white/40" />{film.realisation}</div>
               </div>
@@ -128,7 +131,7 @@ export default function Fiche({ film, urls, vu, ordre, base, onMarquer }) {
               </div>
             ) : (
               <button onClick={() => onMarquer(film.id, dateIso())} className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-900/40 transition active:scale-[0.98]">
-                <Check size={20} strokeWidth={3} />J’ai vu ce film
+                <Check size={20} strokeWidth={3} />{serie ? 'J’ai vu cette série' : 'J’ai vu ce film'}
               </button>
             )
           ) : (
@@ -139,7 +142,7 @@ export default function Fiche({ film, urls, vu, ordre, base, onMarquer }) {
 
           {/* repères */}
           <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-            <Repere titre="Sortie" valeur={`${numSortie}ᵉ film`} />
+            <Repere titre="Sortie" valeur={serie ? 'Série Disney+' : `${numSortie}ᵉ film`} />
             <Repere titre="Chronologie" valeur={`${film.chrono}ᵉ`} />
             <Repere titre="Se passe en" valeur={film.epoque} petit={film.epoque.length > 12} />
           </div>

@@ -17,6 +17,9 @@ export default function CarteFilm({ film, url, vu, sorti, rang, lien, onBasculer
 
       {/* bas : titre + date de sortie */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-2 pb-1.5 pt-8">
+        {film.type === 'serie' && (
+          <span className="mb-1 inline-block rounded bg-sky-500 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white shadow">Série</span>
+        )}
         <div className="line-clamp-2 text-[11px] font-semibold leading-tight text-white sm:text-xs">{film.titre}</div>
         <div className="mt-0.5 text-[10px] text-white/65">{dateCourte(film.sortie)}</div>
       </div>

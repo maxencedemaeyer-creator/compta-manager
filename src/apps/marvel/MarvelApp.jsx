@@ -103,7 +103,7 @@ function Marvel({ base, retour }) {
               <div className="marvel-titre text-5xl leading-none">
                 {nbVus}<span className="text-2xl text-white/40"> / {sortis.length}</span>
               </div>
-              <div className="mt-1 text-xs text-white/55">films vus{minutesVues > 0 && <> · {Math.floor(minutesVues / 60)} h {String(minutesVues % 60).padStart(2, '0')} devant l’écran</>}</div>
+              <div className="mt-1 text-xs text-white/55">films et séries vus{minutesVues > 0 && <> · {Math.floor(minutesVues / 60)} h {String(minutesVues % 60).padStart(2, '0')} devant l’écran</>}</div>
             </div>
             <div className="marvel-titre text-4xl text-emerald-400">{pourcent}%</div>
           </div>
@@ -138,7 +138,7 @@ function Marvel({ base, retour }) {
                 {f.nom}
               </button>
             ))}
-            <span className="ml-auto text-xs text-white/40">{visibles.length} film{visibles.length > 1 ? 's' : ''}</span>
+            <span className="ml-auto text-xs text-white/40">{visibles.length} titre{visibles.length > 1 ? 's' : ''}</span>
           </div>
         </div>
       </div>
@@ -168,12 +168,12 @@ function Marvel({ base, retour }) {
         {!prochain && nbVus === sortis.length && sortis.length > 0 && (
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-emerald-500/15 p-4 ring-1 ring-emerald-500/40">
             <Play className="text-emerald-300" />
-            <div className="text-sm text-emerald-100">Tous les films sortis sont vus. Rendez-vous au prochain !</div>
+            <div className="text-sm text-emerald-100">Tout ce qui est sorti est vu. Rendez-vous au prochain !</div>
           </div>
         )}
 
         {groupes.length === 0 && (
-          <p className="mt-16 text-center text-sm text-white/50">{filtre === 'vus' ? 'Aucun film coché pour l’instant.' : 'Tout est vu !'}</p>
+          <p className="mt-16 text-center text-sm text-white/50">{filtre === 'vus' ? 'Rien de coché pour l’instant.' : 'Tout est vu !'}</p>
         )}
 
         {groupes.map((g) => {

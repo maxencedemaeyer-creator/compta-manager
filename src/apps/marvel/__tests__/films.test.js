@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FILMS, PHASES, SAGAS, grouper, ordonner, dateCourte, estSorti } from '../films.js'
+import { FILMS, ORDRE_CHRONO, PHASES, SAGAS, grouper, ordonner, dateCourte, estSorti } from '../films.js'
 import { lireReponse } from '../affiches.js'
 
 describe('Marvel : données des films', () => {
@@ -17,6 +17,7 @@ describe('Marvel : données des films', () => {
   it('chronologie : rangs de 1 à N, sans doublon', () => {
     const rangs = FILMS.map((f) => f.chrono).sort((a, b) => a - b)
     expect(rangs).toEqual(FILMS.map((_, i) => i + 1))
+    expect(ORDRE_CHRONO.length).toBe(FILMS.length)
     expect(ordonner(FILMS, 'chrono')[0].id).toBe('captain-america-first-avenger')
   })
 
@@ -25,6 +26,12 @@ describe('Marvel : données des films', () => {
     expect(liste[0].id).toBe('iron-man')
     for (let i = 1; i < liste.length; i++) expect(liste[i].sortie >= liste[i - 1].sortie).toBe(true)
     expect(grouper(FILMS, 'sortie')).toHaveLength(6)
+  })
+
+  it('séries : 6, avec pastille et saison', () => {
+    const series = FILMS.filter((f) => f.type === 'serie')
+    expect(series).toHaveLength(6)
+    for (const f of series) expect(f.saisons && f.episodes).toBeTruthy()
   })
 
   it('tri par film : chaque film dans un seul groupe', () => {
