@@ -32,11 +32,13 @@ function couleurPour(pathname, profilId, unlocked) {
 }
 
 export default function CouleurBarre() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { profilId, unlocked } = usePin()
 
   useEffect(() => {
-    const couleur = couleurPour(pathname, profilId, unlocked)
+    // Patrons : la page d'ajout du menu Partager s'affiche sans code
+    const sansCode = pathname.startsWith('/julie/patrons') && search.includes('lien=')
+    const couleur = couleurPour(pathname, profilId, unlocked || sansCode)
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement('meta')
@@ -46,7 +48,7 @@ export default function CouleurBarre() {
     meta.content = couleur
     // Même couleur quand on « tire » la page au-delà de ses bords
     document.documentElement.style.backgroundColor = couleur
-  }, [pathname, profilId, unlocked])
+  }, [pathname, search, profilId, unlocked])
 
   return null
 }

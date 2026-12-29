@@ -101,6 +101,42 @@ export async function mettrePhoto(id, fichier) {
   }
 }
 
+// Titre et image d'un lien, demandés au serveur ; null = serveur occupé, à réessayer plus tard
+async function lireApercu(url) {
+  const rep = await fetch('/api/apercu-lien', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  })
+  if (!rep.ok && rep.status !== 400) return null
+  const infos = rep.ok ? await rep.json() : {}
+  return { titreSite: infos.titre || '', image: infos.image ? await miniature(infos.image).catch(() => '') : '' }
+}
+
+// ---------- Ajout sans code PIN (menu Partager, voir AjoutRapide.jsx) ----------
+// Ne lit que les modèles qui ont exactement ces liens : rien d'autre de la réserve n'est chargé.
+const connexion = () =>
+  new Promise((oui) => {
+    const fin = onAuthStateChanged(auth, (user) => {
+      if (!user) return
+      oui()
+      setTimeout(() => fin())
+    })
+  })
+
+export async function ajouterSansCode(urls) {
+  await limite(connexion())
+  const snap = await limite(getDocs(query(col(LIENS), where('url', 'in', urls))))
+  return ajouterLiens(urls, snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+}
+
+// Complète le modèle tout juste ajouté. Page fermée avant la fin : l'appli reprendra à l'ouverture.
+export async function completerApercu(id, url) {
+  const infos = await lireApercu(url)
+  if (infos) await modifierPatron(id, { apercu: 'fait', titreSite: infos.titreSite, ...(infos.image ? { image: infos.image } : {}) })
+  return infos
+}
+
 // Va chercher l'image et le titre des modèles qui n'en ont pas encore, deux à la fois.
 // Si l'appli est fermée en route, ça reprend à la prochaine ouverture.
 // Renvoie l'ensemble des id en cours de recherche.
@@ -125,19 +161,13 @@ export function useApercus(patrons) {
       actifs.current += 1
       marquer(p.id, true)
       try {
-        const rep = await fetch('/api/apercu-lien', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: p.url }),
-        })
         // Serveur occupé ou en panne : le modèle reste « en attente », nouvel essai à la prochaine ouverture
-        if (!rep.ok && rep.status !== 400) return
-        const infos = rep.ok ? await rep.json() : {}
-        const image = infos.image ? await miniature(infos.image).catch(() => '') : ''
+        const infos = await lireApercu(p.url)
+        if (!infos) return
         const maintenant = actuels.current.find((x) => x.id === p.id)
         if (!maintenant) return // supprimé entre-temps
-        const champs = { apercu: 'fait', titreSite: infos.titre || '' }
-        if (image && !maintenant.photoPerso) champs.image = image
+        const champs = { apercu: 'fait', titreSite: infos.titreSite }
+        if (infos.image && !maintenant.photoPerso) champs.image = infos.image
         await modifierPatron(p.id, champs)
       } catch (err) {
         console.error('Aperçu du lien :', err)

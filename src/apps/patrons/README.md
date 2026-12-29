@@ -7,7 +7,7 @@ la photo et le titre, et le range dans une galerie. Même allure que l'appli Cou
 - Photo remplaçable (certains sites, ex. Instagram ou Etsy, peuvent refuser l'aperçu automatique), nom, notes, suppression.
 
 - **Menu Partager de l'iPhone** : un raccourci Apple ouvre `<base>?lien=<lien encodé>` ; l'appli l'ajoute toute seule
-  (après le code PIN si besoin). Raccourci : recevoir les URL et le texte → « Encoder l'URL » → « Ouvrir les URL ».
+  (`AjoutRapide.jsx` : sans code PIN, ne montre rien de la réserve ; 30 liens max). Raccourci : recevoir les URL et le texte → « Encoder l'URL » → « Ouvrir les URL ».
 
 ## Fichiers
 - `PatronsApp.jsx` (galerie), `Ajout.jsx`, `Fiche.jsx`, `Categories.jsx`, `Visuel.jsx`, `Habillage.jsx` (styles et couleurs).

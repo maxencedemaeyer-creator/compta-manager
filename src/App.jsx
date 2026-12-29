@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { usePin } from './context/PinContext.jsx'
 import PinLock from './components/PinLock.jsx'
 import Chargement from './components/Chargement.jsx'
@@ -29,6 +29,7 @@ const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
 const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'))
 const EnqueteEvalApp = lazy(() => import('./apps/enquete-eval/EnqueteEvalApp.jsx'))
 const PatronsApp = lazy(() => import('./apps/patrons/PatronsApp.jsx'))
+const PatronsAjoutRapide = lazy(() => import('./apps/patrons/AjoutRapide.jsx'))
 const MarvelApp = lazy(() => import('./apps/marvel/MarvelApp.jsx'))
 const ConcertsApp = lazy(() => import('./apps/concerts/ConcertsApp.jsx'))
 const PresseApp = lazy(() => import('./apps/presse/PresseApp.jsx'))
@@ -50,6 +51,7 @@ import CoutureGalerieView from './views/couture/CoutureGalerieView.jsx'
 import CoutureArticleView from './views/couture/CoutureArticleView.jsx'
 import CoutureAtelierView from './views/couture/CoutureAtelierView.jsx'
 import CodeAcces from './components/couture/CodeAcces.jsx'
+import { lienPartage } from './apps/patrons/liens.js'
 import { estSiteGalerie } from './hooks/useCouture.js'
 import { ANCIENNES_ADRESSES, EXPERIENCE as EXPERIENCES_LABO } from './config/laboAteliers.js'
 import { estVisible, useLaboConfig } from './components/labo/prof/useLaboConfig.js'
@@ -161,6 +163,35 @@ function Protege({ children, verrou }) {
     return <Chargement message="Connexion à la base de données…" />
   }
   return children
+}
+
+// Patrons de Julie : code PIN comme partout, sauf pour AJOUTER un lien depuis le menu Partager
+// de l'iPhone (/julie/patrons?lien=…) : une page à part, qui ne montre rien de la réserve.
+function PatronsJulie() {
+  const { unlocked } = usePin()
+  const { search, hash } = useLocation()
+  const navigate = useNavigate()
+  const [partage, setPartage] = useState(() => (unlocked ? '' : lienPartage(search, hash)))
+  if (partage) {
+    return (
+      <Suspense fallback={<Chargement />}>
+        <PatronsAjoutRapide
+          partage={partage}
+          onOuvrir={() => {
+            navigate('/julie/patrons', { replace: true })
+            setPartage('')
+          }}
+        />
+      </Suspense>
+    )
+  }
+  return (
+    <Protege>
+      <Suspense fallback={<Chargement />}>
+        <PatronsApp base="/julie/patrons" retour="/julie" />
+      </Suspense>
+    </Protege>
+  )
 }
 
 // App Compta : le code est redemandé à chaque entrée, même si l'espace de Maxence
@@ -361,7 +392,7 @@ export default function App() {
         <Route path="/julie/couture/:onglet" element={<Protege><CoutureAtelierView /></Protege>} />
 
         {/* Patrons et modèles : la réserve de liens de Julie */}
-        <Route path="/julie/patrons/*" element={<Protege><Suspense fallback={<Chargement />}><PatronsApp base="/julie/patrons" retour="/julie" /></Suspense></Protege>} />
+        <Route path="/julie/patrons/*" element={<PatronsJulie />} />
 
         {/* Galerie couture publique, à partager (pas de PIN, juste le code « julie ») */}
         <Route path="/couture" element={<CodeAcces><CoutureGalerieView /></CodeAcces>} />
