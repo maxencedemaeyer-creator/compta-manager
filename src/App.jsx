@@ -28,6 +28,7 @@ const MaisonView = lazy(() => import('./views/maison/MaisonView.jsx'))
 const CuisineView = lazy(() => import('./views/cuisine/CuisineView.jsx'))
 const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'))
 const EnqueteEvalApp = lazy(() => import('./apps/enquete-eval/EnqueteEvalApp.jsx'))
+const PatronsApp = lazy(() => import('./apps/patrons/PatronsApp.jsx'))
 const MarvelApp = lazy(() => import('./apps/marvel/MarvelApp.jsx'))
 const ConcertsApp = lazy(() => import('./apps/concerts/ConcertsApp.jsx'))
 const PresseApp = lazy(() => import('./apps/presse/PresseApp.jsx'))
@@ -358,6 +359,9 @@ export default function App() {
         {/* Application Couture : l'atelier (créations + centrale des commandes) */}
         <Route path="/julie/couture" element={<Protege><CoutureAtelierView /></Protege>} />
         <Route path="/julie/couture/:onglet" element={<Protege><CoutureAtelierView /></Protege>} />
+
+        {/* Patrons et modèles : la réserve de liens de Julie */}
+        <Route path="/julie/patrons/*" element={<Protege><Suspense fallback={<Chargement />}><PatronsApp base="/julie/patrons" retour="/julie" /></Suspense></Protege>} />
 
         {/* Galerie couture publique, à partager (pas de PIN, juste le code « julie ») */}
         <Route path="/couture" element={<CodeAcces><CoutureGalerieView /></CodeAcces>} />

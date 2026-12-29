@@ -178,6 +178,15 @@ export const APPS = [
     profils: ['julie'],
   },
   {
+    id: 'patrons',
+    to: '/julie/patrons',
+    nom: 'Patrons et modèles',
+    description: 'Ma réserve de liens et d’idées',
+    icon: Scissors,
+    couleur: 'from-sky-300 via-blue-400 to-blue-600',
+    profils: ['julie'],
+  },
+  {
     id: 'todo',
     to: '/maxence/todo',
     nom: 'À faire',

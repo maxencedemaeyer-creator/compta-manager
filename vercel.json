@@ -42,6 +42,9 @@
     "api/presse.js": {
       "maxDuration": 60
     },
+    "api/apercu-lien.js": {
+      "maxDuration": 30
+    },
     "api/concerts.js": {
       "maxDuration": 60
     }

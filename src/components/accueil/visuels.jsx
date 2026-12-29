@@ -410,6 +410,30 @@ function Couture() {
   )
 }
 
+// Patrons : Vichy bleu, pièce de patron en papier (pointillés), aiguille et fil
+function Patrons() {
+  const id = useIds('patrons')
+  return (
+    <Carre>
+      <Fond id={id('f')} de="#dbeafe" a="#60a5fa" />
+      <g fill="#2563eb" opacity="0.16">
+        {[0, 16, 32, 48].map((v) => (
+          <g key={v}>
+            <rect x={v} width="8" height="64" />
+            <rect y={v} width="64" height="8" />
+          </g>
+        ))}
+      </g>
+      <path d="M17 10 L25 10 Q31 19 37 10 L45 10 L49 24 L43 28 L46 54 L16 54 L19 28 L13 24 Z" fill="#fffdf5" stroke="#1d4ed8" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M20 14 L24 14 Q31 23 38 14 L42 14 L45 22.5 L39.5 26 L42.5 50.5 L19.5 50.5 L22.5 26 L17 22.5 Z" fill="none" stroke="#3b82f6" strokeWidth="1.2" strokeDasharray="2.6 2" />
+      <path d="M31 28 V45 M28.5 31 L31 28 L33.5 31 M28.5 42 L31 45 L33.5 42" fill="none" stroke="#1d4ed8" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M57 13 C47 22 60 32 50 38 C44 42 47 50 38 47" fill="none" stroke="#be185d" strokeWidth="1.5" />
+      <line x1="58" y1="9" x2="50" y2="57" stroke="#475569" strokeWidth="2.4" strokeLinecap="round" />
+      <ellipse cx="57.2" cy="14" rx="0.8" ry="2" fill="#dbeafe" transform="rotate(9 57.2 14)" />
+    </Carre>
+  )
+}
+
 function Todo() {
   const id = useIds('todo')
   return (
@@ -513,6 +537,7 @@ export const VISUELS = {
   'enquete-eval': EnqueteEval,
   lecture: Lecture,
   couture: Couture,
+  patrons: Patrons,
   todo: Todo,
   maison: Maison,
   requetes: Requetes,

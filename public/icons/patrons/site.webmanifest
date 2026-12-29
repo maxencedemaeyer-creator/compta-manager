@@ -1,0 +1,33 @@
+{
+  "id": "/julie/patrons",
+  "name": "Patrons et modèles",
+  "short_name": "Patrons et modèles",
+  "description": "Ma réserve de liens et d’idées",
+  "lang": "fr",
+  "orientation": "any",
+  "start_url": "/julie/patrons",
+  "scope": "/julie/patrons",
+  "display": "standalone",
+  "background_color": "#f8fbff",
+  "theme_color": "#f8fbff",
+  "icons": [
+    {
+      "src": "/icons/patrons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/patrons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/patrons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

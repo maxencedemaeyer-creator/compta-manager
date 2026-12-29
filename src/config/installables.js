@@ -31,6 +31,7 @@ export const INSTALLABLES = [
   { id: 'todo', app: 'todo', chemin: '/maxence/todo', nom: 'À faire', theme: '#f4f1ea' },
   // Espace de Julie (écran de chargement rose)
   { id: 'couture-atelier', app: 'couture', chemin: '/julie/couture', nom: 'Couture', theme: '#fffafc', julie: true },
+  { id: 'patrons', app: 'patrons', chemin: '/julie/patrons', nom: 'Patrons et modèles', theme: '#f8fbff', julie: true },
   { id: 'todo-julie', app: 'todo', chemin: '/julie/todo', nom: 'À faire', theme: '#fcf5f7', julie: true },
   { id: 'requetes-julie', app: 'requetes', chemin: '/julie/requetes', nom: 'Requêtes', theme: '#fcf5f7', julie: true },
 ]

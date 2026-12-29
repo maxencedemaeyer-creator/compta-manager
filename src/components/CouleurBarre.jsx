@@ -14,6 +14,7 @@ const FOND_PIN = { maxence: '#047857', julie: '#f6aad2' }
 function couleurPour(pathname, profilId, unlocked) {
   // Application Couture (galerie publique et atelier de Julie) : fond Vichy pastel
   if (estSiteGalerie() || pathname.startsWith('/couture') || (unlocked && pathname.startsWith('/julie/couture'))) return '#fffafc'
+  if (unlocked && pathname.startsWith('/julie/patrons')) return '#f8fbff'
   if (pathname.startsWith('/labo')) return '#070b16'
   if (pathname.startsWith('/lecture')) return '#fbf7f0'
   if (pathname.startsWith('/cours-francais/savoir-ecrire')) return unlocked ? '#f8fafc' : FOND_PIN.maxence
