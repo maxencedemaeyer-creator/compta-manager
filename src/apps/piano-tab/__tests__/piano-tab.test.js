@@ -51,6 +51,19 @@ describe('capo et transposition', () => {
   it('capo et transposition s’annulent', () => expect(noms({ texte: 'Do/Mi F#m', capo: 3, transposition: -3 })).toEqual(['Do/Mi', 'Fa♯m']))
 })
 
+describe('version facile', () => {
+  it('trois notes, sans basse, avec le moins de touches noires', () => {
+    const f = PT.feuille({ texte: 'F#m C#m D Bm E C# Dmaj7 D/F#', facile: true })
+    expect(f.decalage).toBe(3)
+    expect(f.accords.map((a) => a.nom)).toEqual(['Lam', 'Mim', 'Fa', 'Rém', 'Sol', 'Mi'])
+  })
+  it('laisse une chanson déjà facile à sa hauteur', () => expect(PT.feuille({ texte: 'Do Sol7 Lam7 Fa', facile: true })).toMatchObject({ decalage: 0, accords: [{ nom: 'Do' }, { nom: 'Sol' }, { nom: 'Lam' }, { nom: 'Fa' }] }))
+  it('se cumule avec le capo et la transposition', () => {
+    expect(noms({ texte: 'Do Sol Lam Fa', capo: 2, facile: true })).toEqual(['Do', 'Sol', 'Lam', 'Fa'])
+    expect(noms({ texte: 'Do Sol', facile: true, transposition: 2 })).toEqual(['Ré', 'La'])
+  })
+})
+
 describe('mains', () => {
   it('retrouve la feuille d’exemple validée', () => {
     const a = PT.feuille({ texte: 'Do Sol Lam Fa' }).accords
