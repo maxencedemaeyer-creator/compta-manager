@@ -42,6 +42,16 @@ describe('lecture du texte', () => {
   })
 })
 
+describe('page Ultimate Guitar copiée en entier', () => {
+  const page = (capo, titre) => `Tabs\nSearch\n${titre}\n11 views\nTranspose\nCapo: ${capo}\n\n[Verse 1]\n   F#m\nUne phrase\nN.C.   E\nUne autre\nX\n\nLast update: Nov 4, 2026\nRating\nPiano\nF#m\nC#m\nStrumming pattern\nA\nB`
+  it('garde la chanson et trouve le titre', () => {
+    const attendu = '[Verse 1]\n   F#m\nUne phrase\nN.C.   E\nUne autre'
+    expect(PT.trierPage(page('No capo', 'Ma Chanson Chords \nby [Groupe](https://x.y)'))).toEqual({ titre: 'Ma Chanson - Groupe', texte: attendu })
+    expect(PT.trierPage(page('2nd fret', 'Ma Chanson Chords by Groupe'))).toEqual({ titre: 'Ma Chanson - Groupe', texte: 'Capo: 2nd fret\n\n' + attendu })
+  })
+  it('ne touche pas à un texte normal', () => expect(PT.trierPage('Couplet\nDo Sol\nUne phrase')).toBeNull())
+})
+
 describe('capo et transposition', () => {
   it('capo 2 : Do devient Ré', () => expect(noms({ texte: 'Do Sol Lam Fa', capo: 2 })).toEqual(['Ré', 'La', 'Sim', 'Sol']))
   it('écrit bémols ou dièses selon la tonalité', () => {

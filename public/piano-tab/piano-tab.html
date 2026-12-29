@@ -112,7 +112,7 @@ dialog h2{margin:0 0 12px;font-size:20px}dialog .rang{display:flex;flex-wrap:wra
   <div id="gauche">
     <label class="titre" for="titre">Titre de la chanson</label>
     <input id="titre" autocomplete="off">
-    <label class="titre" for="texte">Colle ici les accords, avec ou sans paroles</label>
+    <label class="titre" for="texte">Colle ici les accords, ou toute la page Ultimate Guitar</label>
     <textarea id="texte" spellcheck="false" placeholder="Couplet&#10;Do            Sol&#10;Le soir descend sur la maison"></textarea>
     <div id="avis" class="avis" role="status"></div>
     <div id="verif" hidden>
@@ -386,6 +386,19 @@ const PT = (() => {
     if (cr) return { type: 'section', titre: cr[1].trim() }
     return { type: 'paroles', texte: t }
   }
+  // Page entière copiée depuis Ultimate Guitar : ne garde que la chanson, et trouve son titre
+  function trierPage(brut) {
+    const t = nettoyer(brut), L = t.split('\n')
+    if (!/^\s*(Last update:|Please, rate this tab|Strumming pattern)/im.test(t)) return null
+    const entete = L.findIndex((l) => /^\s*Capo\s*:/i.test(l))
+    const debut = L.findIndex((l, i) => i > entete && (/^\s*\[[^\]]+\]\s*$/.test(l) || lireLigne(l).type === 'accords'))
+    if (debut < 0) return null
+    let fin = L.findIndex((l, i) => i > debut && /^\s*(X|```|Last update:.*|Rating|Please, rate this tab|Strumming pattern)\s*$/i.test(l))
+    if (fin < 0) fin = L.length
+    const capo = entete >= 0 && capoDuTexte(L[entete]) ? L[entete].trim() + '\n\n' : ''
+    const m = /^\s*(.+?)\s+(?:Chords|Tabs?|Ukulele|Piano)(?:\s+ver\s*\d+)?\s+by\s+\[?([^\]\n(]+)/im.exec(t)
+    return { titre: m ? `${m[1].trim()} - ${m[2].trim()}` : '', texte: capo + L.slice(debut, fin).join('\n').trim() }
+  }
   const capoDuTexte = (t) => { const m = /\bcapo(?:dastre)?\b[^\d\n]{0,20}(\d{1,2})/i.exec(t); return m && +m[1] <= 11 ? +m[1] : 0 }
 
   /* ---------- De la chanson à la feuille ---------- */
@@ -523,7 +536,7 @@ const PT = (() => {
     else r = [1, 2, 3, 4, 5]
     return gauche ? r.reverse() : r
   }
-  return { lireAccord, nomAccord, notesAccord, nomNote, analyser, nettoyer, feuille, bouger, doigts, capoDuTexte, noire, cle }
+  return { lireAccord, nomAccord, notesAccord, nomNote, analyser, nettoyer, trierPage, feuille, bouger, doigts, capoDuTexte, noire, cle }
 })()
 if (typeof window === 'undefined') globalThis.PT = PT
 </script>
@@ -640,6 +653,11 @@ if (typeof window === 'undefined') globalThis.PT = PT
   $('titre').oninput = () => { ch.titre = $('titre').value; plusTard() }
   $('texte').oninput = () => {
     const avant = PT.capoDuTexte(ch.texte)
+    const page = PT.trierPage($('texte').value)
+    if (page) {
+      $('texte').value = page.texte
+      if (!ch.titre.trim() && page.titre) $('titre').value = ch.titre = page.titre
+    }
     ch.texte = PT.nettoyer($('texte').value)
     const c = PT.capoDuTexte(ch.texte)
     if (c !== avant && (ch.capo === avant || !ch.capo)) ch.capo = c
@@ -784,7 +802,7 @@ if (typeof window === 'undefined') globalThis.PT = PT
     if (b.type === 'blanc') return '<div class="blanc"></div>'
     if (b.type === 'section') return `<div class="sec"><span>${h(b.titre)}</span></div>`
     if (b.type === 'seul') return `<div class="vers seul">${b.accords.map((c) => `<span${c.bruit ? ' class="bruit"' : ''}>${h(c.nom)}</span>`).join(' ')}</div>`
-    const acc = b.accords.filter((c) => !c.bruit), t = b.texte.padEnd(acc.length ? acc.at(-1).col + 1 : 0)
+    const acc = b.accords.filter((c) => !c.bruit || /^n/i.test(c.nom)), t = b.texte.padEnd(acc.length ? acc.at(-1).col + 1 : 0)
     // Le nom de l'accord n'écarte les paroles que si l'accord suivant est trop proche
     const libre = (c) => { const s = acc[acc.indexOf(c) + 1]; return (s ? s.col : t.length) - c.col >= c.nom.length * 1.5 + 1 }
     const bout = (c, s) => `<span class="p">${acc.length ? `<b${c && libre(c) ? ' class="libre"' : ''}>${c ? h(c.nom) : ''}</b>` : ''}${h(s)}</span>`
