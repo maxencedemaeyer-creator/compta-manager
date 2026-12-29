@@ -45,10 +45,22 @@ numéros de ligne, page voisine).
 (*) Le jeu de validation a servi, en v2, à corriger le découpage des colonnes et des lignes justifiées :
 ce n'est plus un contrôle tout à fait indépendant.
 
-Ces photos simulées étaient déjà bien lues : le gain de la v2 est sur les VRAIES photos (`reelles.mjs`,
-pages de livre bombées, page couchée, ombre) : l'ancien moteur y perdait des lignes entières, la v2 les
-retrouve. Vérifié à l'œil sur 6 photos en anglais (dépôts mzucker/page_dewarp et voisins), sans texte de
-référence, donc sans taux d'erreur ; pas encore mesuré sur de vraies photos françaises.
+### Vraies photos françaises (27, banque MDPBench)
+
+Feuilles froissées, pliées, bombées, dans la pénombre, couchées ou tête en bas, avec leur texte exact :
+photos `fr_book_*` et `fr_magazine_*` de https://huggingface.co/datasets/Delores-Lin/MDPBench (Apache-2.0),
+lues avec `reelles.mjs` (texte attendu = les blocs de `MDPBench_public.json`, dans l'ordre).
+
+| mots retrouvés / erreurs de lettres | PaddleOCR.js | lecteur v2 |
+|---|---|---|
+| Livres modernes (9 photos) | 95,8 % / 4,0 % | 96,3 % / 3,3 % |
+| Livres anciens, « s » long (9) | 77,6 % / 14,2 % | 79,9 % / 13,8 % |
+| Magazines à 3-4 colonnes (9) | 90,1 % / 28,3 % | 91,4 % / 33,6 % |
+| Photos couchées ou à l'envers (8 des précédentes), temps | 27,5 s | 15 s |
+
+Les « erreurs de lettres » des magazines sont surtout de l'ordre de lecture (colonnes, encadrés), encore à
+améliorer. La v2 gagne nettement sur les pages de livre bombées (dépôt mzucker/page_dewarp, en anglais,
+sans texte de référence) : PaddleOCR.js y perdait des lignes entières.
 
 ### Fiches d'exercices (lignes à compléter, pointillés, cases, puces)
 
@@ -74,7 +86,8 @@ quelques résultats PaddleOCR gardés (`fixtures/`) pour que l'analyse ne régre
   `scripts/lecture/modeles-ocr.mjs` (plugin dans `vite.config.js`) sous `/lecture/ocr/v2/`. Le modèle de
   lecture y est allégé : 18 708 caractères (chinois, japonais…) → les ≈ 380 du français et des langues voisines.
 - Pilotage des modèles : `src/utils/lecteurOcr.js` (calculs purs), `ocrWorker.js` (en arrière-plan),
-  `ocrPaddle.js` (téléchargement, cache), `corrigerLecture.js` (lettres douteuses + dictionnaire).
+  `ocrPaddle.js` (téléchargement, cache), `corrigerLecture.js` (lettres douteuses, accents, « œ », mots collés),
+  `motsFrancais.js` (dictionnaire complet, fabriqué au build depuis `an-array-of-french-words`, MIT).
   Plus de `@paddleocr/paddleocr-js` : il mettait un rectangle autour de chaque ligne et perdait
   les lignes courbées des vraies pages de livre.
 - Banc seulement : `playwright` (Chromium), polices Liberation / DejaVu, Tesseract (`TESSDATA`

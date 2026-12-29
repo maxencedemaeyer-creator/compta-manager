@@ -40,6 +40,7 @@
     "@deepailab/ocr-detector": "^3.10.0",
     "@deepailab/ocr-recognizer": "^3.10.0",
     "@vitejs/plugin-react": "^4.3.3",
+    "an-array-of-french-words": "2.0.0",
     "autoprefixer": "^10.4.20",
     "ort-paddle": "npm:onnxruntime-web@^1.24.3",
     "postcss": "^8.4.47",

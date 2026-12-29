@@ -15,7 +15,7 @@ import { analyserPage } from './analysePage.js'
 import { ajouterBlancs } from './blancs.js'
 import { corrigerLecture } from './corrigerLecture.js'
 import { chargerPaddle, lirePaddle, paddleDejaGarde } from './ocrPaddle.js'
-import { chargerDictionnaireSons } from './phonemes.js'
+import { chargerMotsFrancais } from './motsFrancais.js'
 
 // Photo → image redressée (sens du téléphone) et réduite (plus rapide, aussi précis)
 async function preparerImage(file, coteMax = 2800) {
@@ -84,8 +84,8 @@ const scoreDe = (ocr) => {
 }
 
 async function reconnaitrePaddle(canvas, onProgression) {
-  // dictionnaire français (déjà utilisé par les « sons en couleur ») : mots coupés en fin de ligne, mots douteux
-  const dico = chargerDictionnaireSons().catch(() => null)
+  // dictionnaire français complet : mots coupés en fin de ligne, mots douteux
+  const dico = chargerMotsFrancais().catch(() => null)
   const premiere = !(await paddleDejaGarde())
   const etapeChargement = premiere ? 'Première fois : je télécharge le lecteur de texte (~35 Mo, une seule fois)' : 'Je prépare le lecteur de texte'
   const debut = premiere ? 0.6 : 0.1

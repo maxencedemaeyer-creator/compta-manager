@@ -5,6 +5,8 @@ import { SORTIE } from './outils.mjs'
 import { mesurer } from './mesures.mjs'
 import { analyserPage } from '../../../src/utils/analysePage.js'
 import { ajouterBlancs } from '../../../src/utils/blancs.js'
+import { dictionnaire } from '../../../src/utils/motsFrancais.js'
+import { motsFrancais } from '../modeles-ocr.mjs'
 import { existsSync } from 'node:fs'
 import { corrigerLecture } from '../../../src/utils/corrigerLecture.js'
 // --sansblancs : sans la recherche des lignes à compléter (pour comparer)
@@ -15,8 +17,8 @@ const lireGris = (f) => {
 }
 const filtre = new RegExp(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '.')
 const montrer = process.argv.includes('--texte')
-// dictionnaire français de l'appli (mots des « sons en couleur »)
-const dico = new Set(readFileSync(new URL('../../../public/lecture/sons.txt', import.meta.url), 'utf8').split('\n').map((l) => l.split('\t')[0].toLowerCase()).filter(Boolean))
+// dictionnaire français de l'appli
+const dico = dictionnaire(motsFrancais())
 const fichiers = readdirSync(SORTIE).filter((f) => f.endsWith('.paddle.json') && filtre.test(f)).sort()
 const tous = []
 for (const f of fichiers) {

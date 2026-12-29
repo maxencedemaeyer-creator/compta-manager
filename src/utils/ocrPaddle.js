@@ -61,6 +61,9 @@ async function fichier(nom, onOctets) {
   return blob
 }
 
+/** Petit fichier de texte du lecteur (dictionnaire), gardé lui aussi sur la tablette. */
+export const texteDuLecteur = (nom) => fichier(nom, () => {}).then((b) => b.text())
+
 // ---------- Les workers ----------
 function creerWorker() {
   const w = new Worker(new URL('./ocrWorker.js', import.meta.url), { type: 'module' })

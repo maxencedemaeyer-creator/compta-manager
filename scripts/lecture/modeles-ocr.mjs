@@ -123,6 +123,18 @@ function lireListe(buf) {
 }
 
 // ---------- Les fichiers à servir ----------
+// Dictionnaire français complet (≈ 335 000 formes, une par ligne, dans l'ordre des codes de caractères :
+// src/utils/motsFrancais.js y cherche par dichotomie). Liste « an-array-of-french-words » (licence MIT),
+// avec les « œ » remis (« oeuvre » → « œuvre »), plus les mots des sons en couleur.
+export function motsFrancais() {
+  const liste = JSON.parse(readFileSync(join(dossier('an-array-of-french-words'), 'index.json'), 'utf8'))
+  const sons = readFileSync(join(RACINE, 'public/lecture/sons.txt'), 'utf8').split('\n').map((l) => l.split('\t')[0])
+  const mots = new Set()
+  for (const m of [...liste, ...sons, 'œ'])
+    if (/^[a-zà-öø-ÿœ]+(?:-[a-zà-öø-ÿœ]+)*$/.test(m)) mots.add(m.replace(/oe(?=u)|oe(?=il)|(?<=^|x)oe(?=[cdnsk])|(?<=^f)oe(?=t)|(?<=^c)oe(?=l)/g, 'œ'))
+  return [...mots].sort().join('\n')
+}
+
 export function fichiersOcr() {
   const det = () => readFileSync(join(dossier('@deepailab/ocr-detector'), 'PP-OCRv6_det_small.onnx'))
   let garde = null
@@ -132,6 +144,7 @@ export function fichiersOcr() {
     [`${DOSSIER_OCR}/det.onnx`]: det,
     [`${DOSSIER_OCR}/rec.onnx`]: () => rec().modele,
     [`${DOSSIER_OCR}/caracteres.json`]: () => Buffer.from(JSON.stringify(rec().caracteres)),
+    [`${DOSSIER_OCR}/mots.txt`]: () => Buffer.from(motsFrancais()),
     [`${DOSSIER_OCR}/ort.wasm`]: () => readFileSync(join(dossier('ort-paddle'), 'dist/ort-wasm-simd-threaded.wasm')),
   }
 }

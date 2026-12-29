@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { aplatir, decoder, lignesDeCarte, reprendreDecoupage, tourner } from '../lecteurOcr.js'
-import { corrigerLecture } from '../corrigerLecture.js'
-import { garderCaractere } from '../../../scripts/lecture/modeles-ocr.mjs'
+import { corrigerLecture, motProche } from '../corrigerLecture.js'
+import { dictionnaire } from '../motsFrancais.js'
+import { garderCaractere, motsFrancais } from '../../../scripts/lecture/modeles-ocr.mjs'
 
 // carte de probabilité : une ligne de texte bombée (page de livre)
 function carteCourbe(L, H, courbes) {
@@ -96,7 +97,23 @@ describe('corrigerLecture', () => {
     expect(lire(ligne('la foret est grande', { 6: { p: 0.6, alt: [['ê', 0.35]] } }))).toEqual(['la forêt est grande'])
   })
   it('ne touche ni une lettre sûre, ni un nom propre lu nettement', () => {
-    expect(lire(ligne('la foret est grande et Zorba'))).toEqual(['la foret est grande et Zorba'])
+    expect(lire(ligne('la fores est grande et Zorba'))).toEqual(['la fores est grande et Zorba'])
+  })
+  it('rattrape les confusions du moteur : accent, œ, espace oubliée', () => {
+    expect(lire(ligne('la forët est grande'))).toEqual(['la forêt est grande'])
+    const d = new Set(['œuvres', 'écœuré', 'flûte', 'excessive', 'timidité', 'pêche', 'péché', 'actus', 'promenade'])
+    expect(motProche('ceuvres', d)).toBe('œuvres')
+    expect(motProche('écceuré', d)).toBe('écœuré')
+    expect(motProche('flüte', d)).toBe('flûte')
+    expect(motProche('peche', d)).toBeNull() // deux mots possibles
+    expect(motProche('Flute', d)).toBeNull() // nom propre ?
+    expect(motProche('fraicheur', new Set(['fraîcheur']))).toBeNull() // orthographe de 1990
+    const xs = [...'excessivetimidité'].map((_, i) => i + (i >= 9 ? 0.5 : 0))
+    expect(motProche('excessivetimidité', d, xs)).toBe('excessive timidité')
+    expect(motProche('excessivetimidité', d, xs.map((_, i) => i))).toBeNull() // lettres serrées : un seul mot
+  })
+  it('ne touche pas aux deux bouts d’un mot coupé en fin de ligne', () => {
+    expect(lire(ligne('la grande et sombre foret-'), ligne('foret est la'))).toEqual(['la grande et sombre foret-', 'foret est la'])
   })
   it('signale un mot resté incertain', () => {
     const [l] = corrigerLecture({ lignes: [ligne('la xqrt est grande', { 4: { p: 0.3, alt: [] } })] }, dico).lignes
@@ -107,6 +124,17 @@ describe('corrigerLecture', () => {
     const t = 'the fores was dark and cold'
     expect(lire(ligne(t, { 7: { p: 0.5, alt: [['ê', 0.4]] } }))).toEqual([t])
   })
+})
+
+it('dictionnaire complet : trouve tous ses mots, et rien d’autre', () => {
+  const texte = motsFrancais()
+  const d = dictionnaire(texte)
+  const mots = texte.split('\n')
+  expect(mots.length).toBeGreaterThan(300000)
+  expect(d.has(mots[0]) && d.has(mots.at(-1))).toBe(true)
+  for (let i = 0; i < mots.length; i += 997) expect(d.has(mots[i]), mots[i]).toBe(true)
+  for (const m of ['livre', 'cadre', 'œuvre', 'cœur', 'moelle', 'forêt', 'peut-être', 'à', 'y']) expect(d.has(m), m).toBe(true)
+  for (const m of ['', 'foret-', 'flüte', 'zzz', 'aaa', 'oeuvre', 'livr']) expect(d.has(m), m).toBe(false)
 })
 
 it('modèle allégé : tous les caractères du français sont gardés, pas les idéogrammes', () => {

@@ -49,7 +49,7 @@ function modelesOcr() {
     if (!memoire.has(nom)) memoire.set(nom, fichiers[nom]())
     return memoire.get(nom)
   }
-  const types = { onnx: 'application/octet-stream', json: 'application/json', js: 'text/javascript', wasm: 'application/wasm' }
+  const types = { onnx: 'application/octet-stream', json: 'application/json', txt: 'text/plain; charset=utf-8', js: 'text/javascript', wasm: 'application/wasm' }
   return {
     name: 'modeles-ocr',
     configureServer(server) {
