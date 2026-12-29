@@ -4,20 +4,21 @@
 //  open source, sur la tablette elle-même (rien n'est envoyé ailleurs), puis
 //  analyse de la page (analysePage.js) : colonnes, ordre de lecture, parasites
 //  retirés (n° de page, en-têtes…), lignes gardées comme sur la feuille.
-//  Banc d'essai (photos simulées) : 0,5 % d'erreurs de lettres contre 26 % avec
-//  l'ancien moteur (voir scripts/lecture/banc-ocr/).
+//  lecteurOcr.js suit la courbe des lignes et aplatit la page (livre ouvert, feuille pliée).
+//  Banc d'essai sur photos simulées et vraies photos : voir scripts/lecture/banc-ocr/.
 //  Secours : Tesseract (l'ancien moteur) si PaddleOCR ne peut pas démarrer
 //  (très vieille tablette, mémoire insuffisante…).
 // =============================================================
 import { nettoyerTexte } from './lecture.js'
 import { texteDepuisOcr } from './miseEnPage.js'
 import { analyserPage } from './analysePage.js'
-import { ajouterBlancs, grisDepuisRGBA } from './blancs.js'
+import { ajouterBlancs } from './blancs.js'
+import { corrigerLecture } from './corrigerLecture.js'
 import { chargerPaddle, lirePaddle, paddleDejaGarde } from './ocrPaddle.js'
 import { chargerDictionnaireSons } from './phonemes.js'
 
 // Photo → image redressée (sens du téléphone) et réduite (plus rapide, aussi précis)
-async function preparerImage(file, coteMax = 2200) {
+async function preparerImage(file, coteMax = 2800) {
   let img
   if (typeof createImageBitmap === 'function') {
     try {
@@ -81,85 +82,32 @@ const scoreDe = (ocr) => {
   if (!n) return 0
   return ocr.lignes.reduce((t, l) => t + l.score * (l.texte.match(/\p{L}/gu) || []).length, 0) / n
 }
-// lignes verticales (photo couchée) : la plupart des cadres sont plus hauts que larges
-const couchee = (ocr) => {
-  // texte vertical lu lettre par lettre : beaucoup de petits cadres de 1 à 3 lettres
-  const lettres = ocr.lignes.map((l) => (l.texte.match(/\p{L}/gu) || []).length).sort((a, b) => a - b)
-  if (lettres.length >= 12 && lettres[lettres.length >> 1] <= 3) return true
-  const longues = ocr.lignes.filter((l) => l.texte.length >= 4)
-  if (longues.length < 2) return false
-  // (cadre englobant : le moteur range les coins dans le sens où il a lu, pas toujours pareil)
-  const verticales = longues.filter((l) => {
-    const xs = l.poly.map((p) => p[0])
-    const ys = l.poly.map((p) => p[1])
-    return Math.max(...ys) - Math.min(...ys) > (Math.max(...xs) - Math.min(...xs)) * 1.5
-  })
-  return verticales.length > longues.length * 0.5
-}
 
 async function reconnaitrePaddle(canvas, onProgression) {
   // dictionnaire français (déjà utilisé par les « sons en couleur ») : mots coupés en fin de ligne, mots douteux
   const dico = chargerDictionnaireSons().catch(() => null)
   const premiere = !(await paddleDejaGarde())
-  let attente = null
-  const etapeChargement = premiere ? 'Première fois : je télécharge le lecteur de texte (~55 Mo, une seule fois)' : 'Je prépare le lecteur de texte'
-  const onChargement = (p) => onProgression(p * (premiere ? 0.6 : 0.1), etapeChargement)
+  const etapeChargement = premiere ? 'Première fois : je télécharge le lecteur de texte (~35 Mo, une seule fois)' : 'Je prépare le lecteur de texte'
+  const debut = premiere ? 0.6 : 0.1
   onProgression(0, etapeChargement)
-
-  // Progression pendant la lecture elle-même (le moteur ne la donne pas) : avance douce
-  const debutLecture = premiere ? 0.6 : 0.1
-  const avancer = (de, a, etape, dureeMs = 9000) => {
-    clearInterval(attente)
-    const t0 = Date.now()
-    onProgression(de, etape)
-    attente = setInterval(() => {
-      const f = 1 - Math.exp(-(Date.now() - t0) / dureeMs)
-      onProgression(de + (a - de) * f, etape)
-    }, 250)
-  }
+  await chargerPaddle((p) => onProgression(p * debut, etapeChargement))
+  onProgression(debut, 'Je lis le texte')
+  // (sens de la photo, page courbée, taille des lettres : tout se passe dans lecteurOcr.js)
+  let ocr = await lirePaddle(canvas, { onAvance: (p) => onProgression(debut + (0.96 - debut) * p, 'Je lis le texte') })
+  onProgression(0.97, 'Je remets la page en forme')
+  const mots = await dico
+  // lettres peu sûres : le dictionnaire français départage (« foret » / « forêt »)
+  ocr = corrigerLecture(ocr, mots)
+  // lignes à compléter « ____ », pointillés, cases à cocher : le moteur ne les lit pas,
+  // on les cherche dans l'image elle-même (si ça rate, on garde la lecture telle quelle)
   try {
-    await chargerPaddle(onChargement)
-    avancer(debutLecture, 0.9, 'Je lis le texte')
-    let ocr = await lirePaddle(canvas)
-    let rotation = 0
-    let lue = canvas // l'image dans le sens où elle a été lue (pour les lignes à compléter)
-    if (couchee(ocr)) {
-      avancer(debutLecture, 0.92, 'La photo est couchée : je la tourne')
-      const essais = []
-      for (const sens of [1, -1]) {
-        const c = tournerCanvas(canvas, sens)
-        essais.push({ sens, c, ocr: await lirePaddle(c) })
-      }
-      const meilleur = essais.sort((a, b) => scoreDe(b.ocr) * lettresDe(b.ocr) - scoreDe(a.ocr) * lettresDe(a.ocr))[0]
-      ocr = meilleur.ocr
-      rotation = meilleur.sens
-      lue = meilleur.c
-    } else if (lettresDe(ocr) > 10 && scoreDe(ocr) < 0.72) {
-      // peut-être à l'envers
-      avancer(debutLecture, 0.92, 'Texte difficile : j’essaie la photo à l’envers')
-      const c = tournerCanvas(canvas, 2)
-      const envers = await lirePaddle(c)
-      if (scoreDe(envers) > scoreDe(ocr) + 0.1) {
-        ocr = envers
-        rotation = 2
-        lue = c
-      }
-    }
-    avancer(0.94, 0.99, 'Je remets la page en forme', 800)
-    // lignes à compléter « ____ », pointillés, cases à cocher : le moteur ne les lit pas,
-    // on les cherche dans l'image elle-même (si ça rate, on garde la lecture telle quelle)
-    try {
-      const d = lue.getContext('2d').getImageData(0, 0, lue.width, lue.height).data
-      ocr = ajouterBlancs({ gris: grisDepuisRGBA(d, lue.width, lue.height), largeur: lue.width, hauteur: lue.height }, ocr)
-    } catch (e) {
-      console.warn('Lignes à compléter non cherchées :', e)
-    }
-    const r = analyserPage(ocr, { dico: await dico })
-    return { texte: r.texte, confiance: scoreDe(ocr) * 100, douteux: r.douteux, rotation, page: r.page, retires: r.retires, moteur: 'paddle' }
-  } finally {
-    clearInterval(attente)
-    onProgression(1)
+    ocr = ajouterBlancs(ocr, ocr)
+  } catch (e) {
+    console.warn('Lignes à compléter non cherchées :', e)
   }
+  const r = analyserPage(ocr, { dico: mots })
+  onProgression(1)
+  return { texte: r.texte, confiance: scoreDe(ocr) * 100, douteux: r.douteux, rotation: ocr.rotation, page: r.page, retires: r.retires, temps: ocr.temps, moteur: 'paddle' }
 }
 
 // ---------- Ancien moteur : Tesseract (secours) ----------

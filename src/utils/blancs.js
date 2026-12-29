@@ -355,6 +355,8 @@ export function ajouterBlancs(image, ocr) {
         // ligne à compléter isolée (réponse) : assez longue, et pas un filet de séparation
         // (sous un en-tête, au-dessus d'un pied de page, bordure d'un titre) : du blanc au-dessus et en dessous
         if (t.long < h * 3) continue
+        // au-dessus de tout le texte : bord de la feuille ou filet d'en-tête, jamais une réponse
+        if (!lues.some((r) => r.v1 <= t.vc)) continue
         // bord d'un encadré : aux deux bouts, l'encre continue vers le bas (ou vers le haut)
         const cote = (u, va, vb) => couvertureV(va, vb, u - h * 0.3, u + h * 0.3) > 0.4
         const bas = cote(t.uMin, t.vMax + h * 0.2, t.vMax + h * 1.2) && cote(t.uMax, t.vMax + h * 0.2, t.vMax + h * 1.2)
@@ -385,6 +387,12 @@ export function ajouterBlancs(image, ocr) {
       if (t.type === 'case' && /[☐□]/.test(dedans.l.texte)) continue
       // pointillés au milieu d'une ligne lue : seulement s'ils sont nets et assez longs
       if (t.type === 'points' && t.long < h * 2.5) continue
+      // … et s'il y a la place : si les lettres lues remplissent déjà toute la ligne, ce ne sont que les
+      // miettes d'un texte pâle (en-tête gris, photo prise le soir)
+      if (t.type === 'points') {
+        const chasse = (r, moins = 0) => (r.u1 - r.u0 - moins) / Math.max(1, r.l.texte.length) / (r.v1 - r.v0)
+        if (chasse(dedans, t.long) < mediane(lues.filter((r) => r.l.texte.length >= 8).map((r) => chasse(r))) * 0.72) continue
+      }
       // à la position proportionnelle dans le texte, au début du mot le plus proche
       const f = ((t.uMin + t.uMax) / 2 - dedans.u0) / Math.max(1, dedans.u1 - dedans.u0)
       let k = Math.round(f * texte.length)

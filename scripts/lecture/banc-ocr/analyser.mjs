@@ -6,6 +6,7 @@ import { mesurer } from './mesures.mjs'
 import { analyserPage } from '../../../src/utils/analysePage.js'
 import { ajouterBlancs } from '../../../src/utils/blancs.js'
 import { existsSync } from 'node:fs'
+import { corrigerLecture } from '../../../src/utils/corrigerLecture.js'
 // --sansblancs : sans la recherche des lignes à compléter (pour comparer)
 const avecBlancs = !process.argv.includes('--sansblancs')
 const lireGris = (f) => {
@@ -23,6 +24,7 @@ for (const f of fichiers) {
   const [id, cond] = photo.replace('.jpg', '').split('__')
   const verite = JSON.parse(readFileSync(`${SORTIE}${id}.json`, 'utf8'))
   let ocr = JSON.parse(readFileSync(SORTIE + f, 'utf8'))
+  ocr = corrigerLecture(ocr, dico)
   const fGris = SORTIE + photo + '.gris'
   if (avecBlancs && existsSync(fGris)) ocr = ajouterBlancs(lireGris(fGris), ocr)
   const r = analyserPage(ocr, { dico })

@@ -1,0 +1,203 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, ArrowLeftRight, Camera, Check, Copy, Languages, X } from 'lucide-react'
+import { LANGUES, langueDe, lignesATraduire } from '../../utils/traducteur.js'
+import { BoutonEcouter, Erreur, Preparation, useTraduction } from '../../components/lecture/traduction.jsx'
+import { chargerPolices } from '../../components/lecture/reglages.js'
+import EcranAnalyse from '../../components/lecture/EcranAnalyse.jsx'
+import Recadrage from '../../components/lecture/Recadrage.jsx'
+import { PAS_DE_TEXTE } from '../../hooks/useLecture.js'
+
+// =============================================================
+//  Lis-moi — « Traduire » : écrire (ou photographier) un texte, le lire dans l'autre langue
+//  Français ↔ anglais, calculé sur la tablette (utils/traducteur.js) : rien n'est envoyé
+//  ni enregistré.
+// =============================================================
+const LIMITE = 5000
+
+export default function TraduireView() {
+  const [de, setDe] = useState('fr')
+  const vers = de === 'fr' ? 'en' : 'fr'
+  const [texte, setTexte] = useState('')
+  const [copie, setCopie] = useState(false)
+  const [recadrage, setRecadrage] = useState(null)
+  const [analyse, setAnalyse] = useState(null)
+  const photo = useRef(null)
+  const { lignes, enCours, preparation, erreur, reessayer } = useTraduction(texte, de, vers, true, 450)
+  const resultat = lignes.map((l) => (l.puce ? `${l.puce} ` : '') + (l.cible ?? '…')).join('\n')
+
+  useEffect(() => {
+    chargerPolices()
+  }, [])
+
+  // la langue se devine toute seule dès qu'il y a une phrase (l'élève n'a rien à régler)
+  const proposee = texte.trim().split(/\s+/).length >= 4 ? langueDe(texte) : de
+
+  const echanger = () => {
+    const t = enCours || !lignes.length ? texte : resultat
+    setDe(vers)
+    setTexte(t)
+  }
+
+  const lirePhoto = async (file) => {
+    setAnalyse({ file, progression: 0, erreur: null })
+    try {
+      const { reconnaitreTexte } = await import('../../utils/ocr.js')
+      const r = await reconnaitreTexte(file, (p, etape) => setAnalyse((a) => (a ? { ...a, progression: p, etape: etape ?? a.etape } : a)))
+      const lu = lignesATraduire(r.texte)
+        .map((l) => (l.puce ? `${l.puce} ` : '') + l.source)
+        .join('\n')
+      if (!/\p{L}{2}/u.test(lu)) throw Object.assign(new Error("Je n'ai pas trouvé de texte."), { code: PAS_DE_TEXTE })
+      setDe(langueDe(lu))
+      setTexte(lu.slice(0, LIMITE))
+      setAnalyse(null)
+    } catch (e) {
+      setAnalyse((a) => (a ? { ...a, erreur: e } : a))
+    }
+  }
+
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(resultat)
+      setCopie(true)
+      setTimeout(() => setCopie(false), 1500)
+    } catch {
+      /* copie refusée par le navigateur */
+    }
+  }
+
+  const etiquette = (l) => (
+    <span className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-white text-lg font-semibold shadow-sm ring-1 ring-indigo-950/5">
+      <span aria-hidden>{LANGUES[l].drapeau}</span> {LANGUES[l].nom}
+    </span>
+  )
+
+  return (
+    <div className="min-h-[100dvh] bg-[#fbf7f0] text-indigo-950" style={{ fontFamily: "'Lexend', system-ui, sans-serif" }}>
+      <div className="mx-auto max-w-5xl px-5 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-8">
+        <Link to="/lecture" className="inline-flex h-11 items-center gap-1.5 text-sm text-indigo-950/50 hover:text-indigo-950">
+          <ArrowLeft size={16} /> Lis-moi
+        </Link>
+        <header className="mt-2 flex items-center gap-4">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/30">
+            <Languages size={30} />
+          </span>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Traduire</h1>
+            <p className="text-indigo-950/55">Écris ou photographie un texte.</p>
+          </div>
+        </header>
+
+        <div className="mt-6 flex items-center gap-2">
+          {etiquette(de)}
+          <button
+            onClick={echanger}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 transition active:scale-95"
+            aria-label="Changer le sens de la traduction"
+          >
+            <ArrowLeftRight size={22} />
+          </button>
+          {etiquette(vers)}
+        </div>
+
+        {proposee !== de && (
+          <button
+            onClick={() => setDe(proposee)}
+            className="mt-3 w-full rounded-2xl bg-amber-100 px-4 py-3 text-left text-sm text-amber-950 ring-1 ring-amber-300/60"
+          >
+            On dirait de l’{LANGUES[proposee].nom.toLowerCase()} : <b>traduire de l’{LANGUES[proposee].nom.toLowerCase()}</b>
+          </button>
+        )}
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <section className="flex flex-col rounded-[2rem] bg-white p-4 shadow-sm ring-1 ring-indigo-950/5">
+            <textarea
+              value={texte}
+              onChange={(e) => setTexte(e.target.value.slice(0, LIMITE))}
+              lang={de}
+              placeholder={de === 'fr' ? 'Écris ton texte ici…' : 'Write your text here…'}
+              aria-label="Texte à traduire"
+              className="min-h-[11rem] w-full flex-1 resize-none bg-transparent px-2 pt-1 text-xl leading-relaxed outline-none placeholder:text-indigo-950/30 sm:min-h-[18rem]"
+            />
+            <div className="mt-2 flex items-center gap-2">
+              <button onClick={() => photo.current?.click()} className="flex h-11 items-center gap-2 rounded-full bg-indigo-50 px-4 font-semibold text-indigo-700 active:bg-indigo-100">
+                <Camera size={19} /> Photo
+              </button>
+              <BoutonEcouter texte={texte} langue={de} />
+              <span className="flex-1" />
+              {texte && (
+                <button onClick={() => setTexte('')} className="flex h-11 w-11 items-center justify-center rounded-full text-indigo-950/50 active:bg-indigo-50" aria-label="Effacer le texte">
+                  <X size={20} />
+                </button>
+              )}
+            </div>
+          </section>
+
+          <section className="flex flex-col rounded-[2rem] bg-emerald-50 p-4 shadow-sm ring-1 ring-emerald-900/10" aria-live="polite">
+            <div className="min-h-[11rem] flex-1 px-2 pt-1 text-xl leading-relaxed sm:min-h-[18rem]">
+              <Preparation valeur={preparation} />
+              <Erreur message={erreur} onReessayer={reessayer} />
+              {texte.trim() ? (
+                <p lang={vers} className={`whitespace-pre-wrap transition-opacity ${enCours ? 'opacity-50' : ''}`}>
+                  {resultat || (enCours && preparation === null ? '…' : '')}
+                </p>
+              ) : (
+                <p className="text-indigo-950/30">Traduction</p>
+              )}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <BoutonEcouter texte={enCours ? '' : resultat} langue={vers} />
+              <button
+                onClick={copier}
+                disabled={!resultat || enCours}
+                className="flex h-11 items-center gap-2 rounded-full bg-white px-4 font-semibold text-indigo-700 disabled:opacity-40"
+              >
+                {copie ? <Check size={18} /> : <Copy size={18} />} {copie ? 'Copié' : 'Copier'}
+              </button>
+            </div>
+          </section>
+        </div>
+        <p className="mt-6 text-center text-xs text-indigo-950/40">
+          Traduction automatique : elle peut se tromper. Ton texte reste sur cet appareil.
+          <br />
+          Traducteur libre de Firefox (Mozilla, projet Bergamot), licence MPL 2.0
+        </p>
+      </div>
+
+      <input
+        ref={photo}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) setRecadrage(f)
+        }}
+      />
+      {recadrage && (
+        <Recadrage
+          file={recadrage}
+          onAnnuler={() => setRecadrage(null)}
+          onValider={(f) => {
+            setRecadrage(null)
+            lirePhoto(f)
+          }}
+        />
+      )}
+      {analyse && (
+        <EcranAnalyse
+          file={analyse.file}
+          progression={analyse.progression}
+          etape={analyse.etape}
+          erreur={analyse.erreur}
+          onFermer={() => setAnalyse(null)}
+          onReprendre={() => {
+            setAnalyse(null)
+            photo.current?.click()
+          }}
+        />
+      )}
+    </div>
+  )
+}

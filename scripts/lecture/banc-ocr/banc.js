@@ -10,18 +10,14 @@ async function canvasDepuisUrl(url) {
   c.getContext('2d').drawImage(img, 0, 0)
   return c
 }
+// octets → base64 (pour les passer à Node)
+function enBase64(g) {
+  let s = ''
+  for (let i = 0; i < g.length; i += 0x8000) s += String.fromCharCode(...g.subarray(i, i + 0x8000))
+  return btoa(s)
+}
 window.banc = {
   canvasDepuisUrl,
-  // luminance de la photo (pour rejouer la recherche des lignes à compléter sans navigateur)
-  async gris(url) {
-    const c = await canvasDepuisUrl(url)
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
-    const g = new Uint8Array(c.width * c.height)
-    for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8
-    let s = ''
-    for (let i = 0; i < g.length; i += 0x8000) s += String.fromCharCode(...g.subarray(i, i + 0x8000))
-    return { largeur: c.width, hauteur: c.height, b64: btoa(s) }
-  },
   // l'appli telle quelle (ocr.js : PaddleOCR, redressement automatique, analyse ; Tesseract en
   // secours). tourner : photo prise de côté (1 = quart de tour, -1, 2 = à l'envers)
   async appli(url, { tourner = 0 } = {}) {
@@ -39,20 +35,7 @@ window.banc = {
     }
     const t0 = performance.now()
     const r = await reconnaitreImage(c)
-    return { texte: r.texte.replace(/\u2028/g, '\n'), ms: performance.now() - t0, moteur: r.moteur, rotation: r.rotation }
-  },
-  // PaddleOCR brut sur la photo tournée d'un quart de tour (pour comprendre un échec)
-  async brutCote(url) {
-    const c = await canvasDepuisUrl(url)
-    const t = document.createElement('canvas')
-    t.width = c.height
-    t.height = c.width
-    const x = t.getContext('2d')
-    x.translate(t.width / 2, t.height / 2)
-    x.rotate(Math.PI / 2)
-    x.drawImage(c, -c.width / 2, -c.height / 2)
-    const r = await lirePaddle(t)
-    return { texte: r.lignes.map((l) => l.texte + '  ' + JSON.stringify(l.poly.map((p) => p.map(Math.round)))).join('\n'), ms: 0 }
+    return { texte: r.texte.replace(/\u2028/g, '\n'), ms: performance.now() - t0, moteur: r.moteur, rotation: r.rotation, confiance: r.confiance, temps: r.temps }
   },
   async appliCote(url) {
     return window.banc.appli(url, { tourner: 1 })
@@ -63,13 +46,13 @@ window.banc = {
   async appliAutreCote(url) {
     return window.banc.appli(url, { tourner: -1 })
   },
-  // PaddleOCR brut : lignes triées de haut en bas
+  // PaddleOCR brut : lignes triées de haut en bas (gris = page aplatie, en base64)
   async paddleBrut(url, opts) {
     const t0 = performance.now()
     const r = await lirePaddle(await canvasDepuisUrl(url), opts)
     const lignes = r.lignes.map((l) => ({ ...l, y: Math.min(...l.poly.map((p) => p[1])), x: Math.min(...l.poly.map((p) => p[0])) }))
     lignes.sort((a, b) => a.y - b.y || a.x - b.x)
-    return { texte: lignes.map((l) => l.texte).join('\n'), ms: performance.now() - t0, brut: r }
+    return { texte: lignes.map((l) => l.texte).join('\n'), ms: performance.now() - t0, brut: { ...r, gris: enBase64(r.gris) } }
   },
 }
 window.bancPret = true

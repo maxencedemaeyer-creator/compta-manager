@@ -2,9 +2,7 @@
 //  Appli « Lis-moi » : fichiers du moteur de lecture des photos (PaddleOCR)
 //  Les modèles PP-OCRv6 (open source, Apache-2.0, gratuits) viennent de npm
 //  (@deepailab/ocr-detector et @deepailab/ocr-recognizer : copies exactes
-//  de ceux de RapidOCR). Ils sont emballés au format attendu par
-//  @paddleocr/paddleocr-js (un .tar avec inference.onnx + inference.yml),
-//  puis servis par le site lui-même sous /lecture/ocr/ (aucun appel ailleurs).
+//  de ceux de RapidOCR). Ils sont servis par le site lui-même sous /lecture/ocr/ (aucun appel ailleurs).
 //  Appelé par vite.config.js (développement et construction).
 // =============================================================
 import { readFileSync } from 'node:fs'
@@ -14,42 +12,8 @@ import { join } from 'node:path'
 const RACINE = fileURLToPath(new URL('../../', import.meta.url))
 const dossier = (paquet) => join(RACINE, 'node_modules', paquet)
 
-// « v1 » : à changer si les modèles changent (les tablettes les gardent en mémoire)
-export const DOSSIER_OCR = 'lecture/ocr/v1'
-export const NOM_DET = 'PP-OCRv6_small_det'
-export const NOM_REC = 'PP-OCRv6_small_rec'
-
-// ---------- Petit écrivain de .tar (format ustar, sans compression) ----------
-function entete(nom, taille) {
-  const h = Buffer.alloc(512)
-  const ecrire = (texte, pos, long) => h.write(texte, pos, long, 'ascii')
-  const octal = (n, long) => n.toString(8).padStart(long - 1, '0') + '\0'
-  ecrire(nom, 0, 100)
-  ecrire(octal(0o644, 8), 100, 8)
-  ecrire(octal(0, 8), 108, 8)
-  ecrire(octal(0, 8), 116, 8)
-  ecrire(octal(taille, 12), 124, 12)
-  ecrire(octal(0, 12), 136, 12)
-  ecrire('        ', 148, 8) // somme de contrôle : des espaces pendant le calcul
-  ecrire('0', 156, 1)
-  ecrire('ustar\0', 257, 6)
-  ecrire('00', 263, 2)
-  let somme = 0
-  for (const o of h) somme += o
-  ecrire(somme.toString(8).padStart(6, '0') + '\0 ', 148, 8)
-  return h
-}
-
-export function creerTar(fichiers) {
-  const morceaux = []
-  for (const [nom, contenu] of fichiers) {
-    morceaux.push(entete(nom, contenu.length), contenu)
-    const reste = contenu.length % 512
-    if (reste) morceaux.push(Buffer.alloc(512 - reste))
-  }
-  morceaux.push(Buffer.alloc(1024))
-  return Buffer.concat(morceaux)
-}
+// « v2 » : à changer si les modèles changent (les tablettes les gardent en mémoire)
+export const DOSSIER_OCR = 'lecture/ocr/v2'
 
 // ---------- Liste des caractères, rangée dans le modèle de RapidOCR ----------
 // (métadonnée ONNX « character » : un caractère par ligne)
@@ -71,42 +35,103 @@ export function caracteresDuModele(onnx) {
   return onnx.subarray(debut, debut + long).toString('utf8').split('\n')
 }
 
+// ---------- Modèle de lecture allégé : seulement nos caractères ----------
+// Le modèle connaît 18 708 caractères (chinois, japonais…). On ne garde que l'alphabet latin,
+// les chiffres et les signes utiles : 9 Mo de moins à télécharger, lecture plus rapide, et plus
+// de lettre pâle prise pour un idéogramme. (Dernière couche : une colonne de poids par caractère.)
+const SIGNES = '–—‘’“”„†‡•…‰′″‹›€™←↑→↓↔⇒√∞≈≠≤≥−πΩμαβΔ①②③④⑤⑥⑦⑧⑨⑩■□▪▲△▶▷▼◆◇○●☐☑☒★☆✓✔✗✘➔➢。'
+export const garderCaractere = (c) => {
+  if ([...c].length !== 1) return false
+  const n = c.codePointAt(0)
+  return (n >= 0x21 && n <= 0x7e) || (n >= 0xa1 && n <= 0x17f) || SIGNES.includes(c)
+}
+const ecrireVarint = (n) => {
+  const o = []
+  while (n > 127) {
+    o.push((n % 128) | 0x80)
+    n = Math.floor(n / 128)
+  }
+  return Buffer.from([...o, n])
+}
+// Réécrit un message protobuf : modifier(n° du champ, contenu) → nouveau contenu, ou undefined (inchangé)
+function reecrire(buf, modifier) {
+  const morceaux = []
+  let pos = 0
+  while (pos < buf.length) {
+    const debut = pos
+    let cle
+    ;[cle, pos] = lireVarint(buf, pos)
+    const champ = Math.floor(cle / 8)
+    const type = cle % 8
+    let contenu
+    if (type === 0) [contenu, pos] = lireVarint(buf, pos)
+    else if (type === 2) {
+      let long
+      ;[long, pos] = lireVarint(buf, pos)
+      contenu = buf.subarray(pos, pos + long)
+      pos += long
+    } else pos += type === 5 ? 4 : 8
+    const neuf = contenu === undefined ? undefined : modifier(champ, contenu)
+    if (neuf === undefined) morceaux.push(buf.subarray(debut, pos))
+    else if (typeof neuf === 'number') morceaux.push(ecrireVarint(cle), ecrireVarint(neuf))
+    else morceaux.push(ecrireVarint(cle), ecrireVarint(neuf.length), neuf)
+  }
+  return Buffer.concat(morceaux)
+}
+const chercher = (buf, voulu) => {
+  let r
+  reecrire(buf, (champ, c) => void (champ === voulu && (r = c)))
+  return r
+}
+export function modeleAllege(onnx) {
+  const tous = caracteresDuModele(onnx)
+  const n = tous.length + 2 // + blanc (au début) et espace (à la fin)
+  const gardes = [0, ...tous.flatMap((c, i) => (garderCaractere(c) ? [i + 1] : [])), n - 1]
+  let modifies = 0
+  const tenseur = (t) => {
+    const nom = chercher(t, 8)?.toString()
+    if (nom !== 'linear_8.w_0' && nom !== 'linear_8.b_0') return undefined
+    modifies++
+    return reecrire(t, (champ, c) => {
+      if (champ === 1) return typeof c === 'number' ? (c === n ? gardes.length : undefined) : Buffer.concat(lireListe(c).map((d) => ecrireVarint(d === n ? gardes.length : d)))
+      if (champ !== 9) return undefined
+      const lignes = c.length / 4 / n
+      const neuf = Buffer.alloc(lignes * gardes.length * 4)
+      for (let l = 0; l < lignes; l++) gardes.forEach((g, k) => c.copy(neuf, (l * gardes.length + k) * 4, (l * n + g) * 4, (l * n + g + 1) * 4))
+      return neuf
+    })
+  }
+  // forme annoncée des résultats : … × 18710 → … × nombre de caractères gardés
+  const forme = (v) => reecrire(v, (a, x) => (a !== 2 ? undefined : reecrire(x, (b, y) => (b !== 1 ? undefined : reecrire(y, (c, z) => (c !== 2 ? undefined : reecrire(z, (d, w) => (d !== 1 ? undefined : reecrire(w, (e, val) => (e === 1 && val === n ? gardes.length : undefined))))))))))
+  const modele = reecrire(onnx, (champ, c) => {
+    if (champ === 14) return Buffer.alloc(0) // (liste des caractères : donnée à part)
+    if (champ !== 7) return undefined
+    return reecrire(c, (f, x) => (f === 5 ? tenseur(x) : f === 12 || f === 13 ? forme(x) : undefined))
+  })
+  if (modifies !== 2) throw new Error('Modèle de lecture : dernière couche introuvable (paquet changé ?).')
+  return { modele, caracteres: tous.filter(garderCaractere) }
+}
+function lireListe(buf) {
+  const r = []
+  let pos = 0
+  while (pos < buf.length) {
+    let v
+    ;[v, pos] = lireVarint(buf, pos)
+    r.push(v)
+  }
+  return r
+}
+
 // ---------- Les fichiers à servir ----------
 export function fichiersOcr() {
-  const det = readFileSync(join(dossier('@deepailab/ocr-detector'), 'PP-OCRv6_det_small.onnx'))
-  const rec = readFileSync(join(dossier('@deepailab/ocr-recognizer'), 'PP-OCRv6_rec_small.onnx'))
-  const ymlDet = {
-    model_name: NOM_DET,
-    PreProcess: {
-      transform_ops: [
-        { DecodeImage: { channel_first: false, img_mode: 'BGR' } },
-        { DetResizeForTest: { resize_long: 960 } },
-        { NormalizeImage: { mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225], scale: '1./255.', order: 'hwc' } },
-        { ToCHWImage: null },
-        { KeepKeys: { keep_keys: ['image', 'shape'] } },
-      ],
-    },
-    PostProcess: { name: 'DBPostProcess', thresh: 0.3, box_thresh: 0.6, max_candidates: 1000, unclip_ratio: 1.5 },
-  }
-  const ymlRec = {
-    model_name: NOM_REC,
-    PreProcess: {
-      transform_ops: [
-        { DecodeImage: { channel_first: false, img_mode: 'BGR' } },
-        { RecResizeImg: { image_shape: [3, 48, 320] } },
-        { KeepKeys: { keep_keys: ['image'] } },
-      ],
-    },
-    PostProcess: { name: 'CTCLabelDecode', character_dict: caracteresDuModele(rec) },
-  }
-  // Le YAML accepte le JSON tel quel
-  const tar = (onnx, yml) => creerTar([['inference.onnx', onnx], ['inference.yml', Buffer.from(JSON.stringify(yml))]])
-  // Moteur de calcul (ONNX Runtime) : la version utilisée à l'intérieur de @paddleocr/paddleocr-js
-  const ort = dossier('ort-paddle')
+  const det = () => readFileSync(join(dossier('@deepailab/ocr-detector'), 'PP-OCRv6_det_small.onnx'))
+  let garde = null
+  const rec = () => (garde ??= modeleAllege(readFileSync(join(dossier('@deepailab/ocr-recognizer'), 'PP-OCRv6_rec_small.onnx'))))
+  // moteur de calcul (ONNX Runtime web, version WASM simple : deux fois plus légère)
   return {
-    [`${DOSSIER_OCR}/det.tar`]: () => tar(det, ymlDet),
-    [`${DOSSIER_OCR}/rec.tar`]: () => tar(rec, ymlRec),
-    [`${DOSSIER_OCR}/ort/ort-wasm-simd-threaded.jsep.mjs`]: () => readFileSync(join(ort, 'dist/ort-wasm-simd-threaded.jsep.mjs')),
-    [`${DOSSIER_OCR}/ort/ort-wasm-simd-threaded.jsep.wasm`]: () => readFileSync(join(ort, 'dist/ort-wasm-simd-threaded.jsep.wasm')),
+    [`${DOSSIER_OCR}/det.onnx`]: det,
+    [`${DOSSIER_OCR}/rec.onnx`]: () => rec().modele,
+    [`${DOSSIER_OCR}/caracteres.json`]: () => Buffer.from(JSON.stringify(rec().caracteres)),
+    [`${DOSSIER_OCR}/ort.wasm`]: () => readFileSync(join(dossier('ort-paddle'), 'dist/ort-wasm-simd-threaded.wasm')),
   }
 }

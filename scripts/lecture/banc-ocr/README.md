@@ -20,6 +20,8 @@ node scripts/lecture/banc-ocr/analyser.mjs [filtre] [--texte] [--blocs]
                                                          # analyse de la page (rapide, sans navigateur)
 node scripts/lecture/banc-ocr/evaluer.mjs appli,appliCote,appliEnvers [filtre]
                                                          # l'appli complète (ocr.js), photo tournée ou non
+node scripts/lecture/banc-ocr/reelles.mjs <dossier> [filtre]
+                                                         # VRAIES photos (nom.jpg + nom.txt attendu, facultatif)
 node scripts/lecture/banc-ocr/captures.mjs photo1.jpg,photo2.jpg ["police=andika&interligne=tresLarge&taille=3"]
                                                          # captures de « Comme la feuille » (sortie/capture__…png)
 ```
@@ -33,8 +35,20 @@ numéros de ligne, page voisine).
 | | erreurs de lettres | lignes identiques | parasites restants |
 |---|---|---|---|
 | Ancien moteur (Tesseract) | 26,3 % | 24 % | 32 / 78 |
-| Nouveau (PaddleOCR + analyse), jeu de réglage | 0,5 % | 97 % | 0 / 78 |
-| Nouveau, jeu de validation | 0,2 % | 97 % | 0 / 48 |
+| PaddleOCR.js + analyse, jeu de réglage | 0,5 % | 97 % | 0 / 78 |
+| PaddleOCR.js + analyse, validation | 0,2 % | 97 % | 0 / 48 |
+| Lecteur v2 (`lecteurOcr.js`), jeu de réglage | 0,6 % | 97 % | 0 / 78 |
+| Lecteur v2, validation (*) | 0,1 % | 99 % | 0 / 48 |
+
+(hors fiches d'exercices, voir plus bas ; v2 sur les fiches : 2,3 %, 92 %, 0 / 12 — surtout les lignes
+« Nom : … Date : … ». La fable compte 3 % de fausses erreurs : son titre en capitales.)
+(*) Le jeu de validation a servi, en v2, à corriger le découpage des colonnes et des lignes justifiées :
+ce n'est plus un contrôle tout à fait indépendant.
+
+Ces photos simulées étaient déjà bien lues : le gain de la v2 est sur les VRAIES photos (`reelles.mjs`,
+pages de livre bombées, page couchée, ombre) : l'ancien moteur y perdait des lignes entières, la v2 les
+retrouve. Vérifié à l'œil sur 6 photos en anglais (dépôts mzucker/page_dewarp et voisins), sans texte de
+référence, donc sans taux d'erreur ; pas encore mesuré sur de vraies photos françaises.
 
 ### Fiches d'exercices (lignes à compléter, pointillés, cases, puces)
 
@@ -55,9 +69,13 @@ quelques résultats PaddleOCR gardés (`fixtures/`) pour que l'analyse ne régre
 
 ## Dépendances
 
-- `@paddleocr/paddleocr-js` (Apache-2.0) : le moteur, dans un worker.
 - Modèles PP-OCRv6 small (`@deepailab/ocr-detector`, `@deepailab/ocr-recognizer`, devDependencies)
-  et ONNX Runtime web (`ort-paddle`, alias de `onnxruntime-web@1.24.3`) : empaquetés au build par
-  `scripts/lecture/modeles-ocr.mjs` (plugin dans `vite.config.js`) sous `/lecture/ocr/v1/`.
+  et ONNX Runtime web (`ort-paddle`, alias de `onnxruntime-web@1.24.3`) : préparés au build par
+  `scripts/lecture/modeles-ocr.mjs` (plugin dans `vite.config.js`) sous `/lecture/ocr/v2/`. Le modèle de
+  lecture y est allégé : 18 708 caractères (chinois, japonais…) → les ≈ 380 du français et des langues voisines.
+- Pilotage des modèles : `src/utils/lecteurOcr.js` (calculs purs), `ocrWorker.js` (en arrière-plan),
+  `ocrPaddle.js` (téléchargement, cache), `corrigerLecture.js` (lettres douteuses + dictionnaire).
+  Plus de `@paddleocr/paddleocr-js` : il mettait un rectangle autour de chaque ligne et perdait
+  les lignes courbées des vraies pages de livre.
 - Banc seulement : `playwright` (Chromium), polices Liberation / DejaVu, Tesseract (`TESSDATA`
   = dossier de `fra.traineddata` si le réseau ne permet pas de le télécharger).

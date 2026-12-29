@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, FilePlus2, Pencil, Pointer, Trash2, Type, X } from 'lucide-react'
+import { ArrowLeft, Check, FilePlus2, Languages, Pencil, Pointer, Trash2, Type, X } from 'lucide-react'
 import { ajouterPage, majLecture, modifierTexte, supprimerLecture, useCorrectionsSons, useLecture } from '../../hooks/useLecture.js'
 import { decouperMots, editionVersTexte, motALaPosition, phraseAutour, remplacerMot, texteVersEdition } from '../../utils/lecture.js'
 import { VITESSES, VOIX_DEFAUT } from '../../config/lectureVoix.js'
@@ -17,6 +17,8 @@ import { analyserTexte, chargerDictionnaireSons, sonsParMot } from '../../utils/
 import useLecteur from '../../components/lecture/useLecteur.js'
 import { chargerPolices, useReglages } from '../../components/lecture/reglages.js'
 import { MOTEUR_VOIX } from '../../config/lectureVoix.js'
+import { TraductionTexte } from '../../components/lecture/traduction.jsx'
+import { langueDe, preparerTraducteur, traducteurDejaGarde, traduireMot, traduireTexte } from '../../utils/traducteur.js'
 import { ecouterPreparation, prechargerPiper } from '../../utils/voixPiper.js'
 
 // =============================================================
@@ -29,6 +31,7 @@ import { ecouterPreparation, prechargerPiper } from '../../utils/voixPiper.js'
 //  - Pendant la lecture : phrase surlignée doucement, mot en jaune,
 //    ⟲ revient à la phrase précédente.
 //  - Aa : police, vitesse de lecture, taille, interligne, espacement, fond doux, focus.
+//  - Traduire (français ↔ anglais) : tout le texte (bouton en haut), un mot ou un passage (bulle).
 //  - « Sons en couleur » : les 8 sons des cartes de la classe (utils/phonemes.js), réglage mémorisé.
 //  - Ordinateur, clavier : Espace (lire/pause), Échap (tout le texte), ← (revenir).
 // =============================================================
@@ -62,6 +65,7 @@ export default function LectureDetailView() {
   const [enregistrement, setEnregistrement] = useState(false)
   const [recadrage, setRecadrage] = useState(null) // photo d'une nouvelle page
   const [analyse, setAnalyse] = useState(null)
+  const [traduction, setTraduction] = useState(null) // null, ou langue d'origine ('fr' / 'en') : texte dans les deux langues
   const nouvellePage = useRef(null)
   const derniere = useRef(null) // dernière lecture lancée { debut, fin } (pour ⟲)
 
@@ -226,7 +230,7 @@ export default function LectureDetailView() {
     setBulle(a === b ? { type: 'mot', index: a, element } : { type: 'passage', index: b, element })
   }
   raccourcis.current =
-    edition === null && !panneau
+    edition === null && !panneau && !traduction
       ? { play, effacer: effacerSelection, revenir: lecteur.etat !== 'arret' ? revenir : null }
       : {}
 
@@ -266,6 +270,20 @@ export default function LectureDetailView() {
     }
   }
 
+  // Traduire le mot touché (dans sa phrase) ou le passage choisi, vers l'autre langue
+  const traduireBulle = async (onPreparation) => {
+    const de = langueDe(texte)
+    const vers = de === 'fr' ? 'en' : 'fr'
+    const garde = await traducteurDejaGarde(de, vers)
+    await preparerTraducteur(de, vers, garde ? undefined : onPreparation)
+    if (bulle.type === 'passage') {
+      const lignes = await traduireTexte(texte.slice(debut, fin), de, vers)
+      return { texte: lignes.map((l) => l.cible).join(' '), langue: vers }
+    }
+    const { mot } = await traduireMot(texte, motBulle.debut, motBulle.fin, phraseAutour(texte, motBulle.debut), de, vers)
+    return { texte: mot, langue: vers }
+  }
+
   // ---------- Outils ----------
   const enregistrer = async () => {
     setEnregistrement(true)
@@ -301,7 +319,7 @@ export default function LectureDetailView() {
   }
 
   const aPhotos = (typeof lecture.pages === 'number' ? lecture.pages : 1) > 0
-  const montrerAstuce = !reglages.astuceVue && selection.a === null && lecteur.etat === 'arret'
+  const montrerAstuce = !traduction && !reglages.astuceVue && selection.a === null && lecteur.etat === 'arret'
 
   return (
     <div
@@ -340,9 +358,23 @@ export default function LectureDetailView() {
               >
                 <Type size={18} /> <span className="hidden sm:inline">Aa</span>
               </button>
+              <button
+                onClick={() => {
+                  lecteur.arreter()
+                  effacerSelection()
+                  setTraduction((t) => (t ? null : langueDe(texte)))
+                }}
+                aria-pressed={!!traduction}
+                aria-label={traduction ? 'Revenir au texte' : 'Traduire tout le texte'}
+                title={traduction ? 'Revenir au texte' : 'Traduire tout le texte'}
+                className={`flex h-11 w-11 items-center justify-center rounded-full shadow-sm ring-1 ring-indigo-950/5 ${traduction ? 'bg-emerald-600 text-white' : 'bg-white/90 text-indigo-800'}`}
+              >
+                <Languages size={19} />
+              </button>
               <BoutonOutil
                 label="Corriger tout le texte"
                 onClick={() => {
+                  setTraduction(null)
                   lecteur.arreter()
                   setBulle(null)
                   setEdition(texteVersEdition(texte))
@@ -387,7 +419,7 @@ export default function LectureDetailView() {
 
       {/* Le texte, au centre : c'est LÀ qu'on choisit ce qu'on lit. La photo d'origine
           n'est qu'un rappel (petite vignette « Voir la photo »). */}
-      <main className={`mx-auto px-3 pt-4 sm:px-5 ${commeFeuille && edition === null ? 'max-w-6xl' : 'max-w-3xl'}`}>
+      <main className={`mx-auto px-3 pt-4 sm:px-5 ${(commeFeuille || traduction) && edition === null ? 'max-w-6xl' : 'max-w-3xl'}`}>
         <section
           className="mb-48 rounded-[2rem] px-5 py-6 shadow-sm ring-1 ring-indigo-950/5 transition-colors sm:px-9 sm:py-8"
           style={{ background: fond.carte }}
@@ -432,6 +464,17 @@ export default function LectureDetailView() {
                 style={{ fontSize: Math.min(taillePx, 24), fontFamily: police.famille, color: fond.texte }}
               />
             </>
+          ) : traduction ? (
+            <TraductionTexte
+              texte={texte}
+              de={traduction}
+              vers={traduction === 'fr' ? 'en' : 'fr'}
+              onChangerSens={() => setTraduction((t) => (t === 'fr' ? 'en' : 'fr'))}
+              taillePx={Math.min(taillePx, 28)}
+              famille={police.famille}
+              interligne={interligne}
+              couleur={fond.texte}
+            />
           ) : (
             <>
             {nbDouteux > 0 && (
@@ -473,7 +516,7 @@ export default function LectureDetailView() {
         </section>
       </main>
 
-      {edition === null && (
+      {edition === null && !traduction && (
         <BarreLecture
           etat={lecteur.etat}
           resume={resume}
@@ -498,6 +541,7 @@ export default function LectureDetailView() {
           onEcouterMot={ecouterMot}
           onPhrase={lirePhrase}
           onCorriger={corrigerMot}
+          onTraduire={traduireBulle}
           onFermer={fermerBulle}
         />
       )}

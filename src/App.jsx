@@ -73,6 +73,7 @@ const TempsView = lazy(() => import('./views/coursfrancais/temps/TempsView.jsx')
 const fondFrancais = <div style={{ minHeight: '100dvh', background: '#14103a' }} />
 const LectureView = lazy(() => import('./views/lecture/LectureView.jsx'))
 const LectureDetailView = lazy(() => import('./views/lecture/LectureDetailView.jsx'))
+const TraduireView = lazy(() => import('./views/lecture/TraduireView.jsx'))
 const EntrainementSonsView = lazy(() => import('./views/lecture/EntrainementSonsView.jsx'))
 const fondLecture = <div style={{ minHeight: '100dvh', background: '#fbf7f0' }} />
 // Les jeux de chaque expérience : clé « expérience/paillasse »
@@ -297,6 +298,7 @@ export default function App() {
 
         {/* ================= Lis-moi (public, pour les élèves) ================= */}
         <Route path="/lecture" element={<SansPin><Suspense fallback={fondLecture}><LectureView /></Suspense></SansPin>} />
+        <Route path="/lecture/traduire" element={<Suspense fallback={fondLecture}><TraduireView /></Suspense>} />
         <Route path="/lecture/:lectureId" element={<SansPin><Suspense fallback={fondLecture}><LectureDetailView /></Suspense></SansPin>} />
 
         {/* Lis-moi : entraînement des sons en couleur (Max seulement, avec son code PIN) */}

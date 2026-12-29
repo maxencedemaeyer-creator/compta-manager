@@ -61,6 +61,7 @@ function geometrie(lignes, largeur, hauteur) {
         id: i,
         texte: l.texte,
         blanc: l.blanc,
+        incertains: l.incertains,
         longueur: l.longueur,
         n: Math.max(1, [...l.texte.trim()].length),
         nMorceaux: 1,
@@ -75,8 +76,8 @@ function geometrie(lignes, largeur, hauteur) {
         pente,
         // hauteur du centre de la ligne à l'abscisse x
         yA: (x) => yc + pente * (x - xc),
-        bordGauche: Math.min(...l.poly.map((q) => q[0])) < largeur * 0.012,
-        bordDroit: Math.max(...l.poly.map((q) => q[0])) > largeur * 0.988,
+        bordGauche: l.bords !== undefined ? l.bords.includes('g') : Math.min(...l.poly.map((q) => q[0])) < largeur * 0.012,
+        bordDroit: l.bords !== undefined ? l.bords.includes('d') : Math.max(...l.poly.map((q) => q[0])) > largeur * 0.988,
       }
     }),
   }
@@ -94,7 +95,7 @@ function recoller(lignes) {
   const ecarts = [] // { xa, xb, y } : trous entre deux morceaux voisins d'une même rangée
   for (const a of tri)
     for (const b of tri) {
-      if (a === b || b.x0 < a.x1 - a.h * 0.3 || !memeRangee(a, b)) continue
+      if (a === b || b.x0 < a.x1 - a.h * 0.6 || !memeRangee(a, b)) continue
       const g = b.x0 - a.x1
       ecarts.push({ xa: a.x1, xb: b.x0, y: a.yc, a, b, petit: g <= Math.min(a.h, b.h) * 0.9 })
     }
@@ -149,6 +150,7 @@ function recoller(lignes) {
         n: m.reduce((t, x) => t + x.n, 0),
         nMorceaux: m.length,
         score: Math.min(...m.map((x) => x.score)),
+        incertains: m.some((x) => x.incertains) ? m.flatMap((x) => x.incertains || []) : undefined,
         xc,
         bordGauche: m[0].bordGauche,
         bordDroit: m[m.length - 1].bordDroit,
@@ -411,7 +413,7 @@ function retirerParasites(liste, { largeur, hauteur }) {
   const retirer = (b, raison) => {
     // « Nom : ______ », « Date : ........ » en haut de la feuille : à garder (sauf sur la page voisine ;
     //  un trait ou des pointillés seuls, eux, peuvent être le filet d'un en-tête ou d'un pied de page)
-    if (!raison.startsWith('page voisine') && b.lignes.some((l) => /[\p{L}]\s*:\s*(?:_{3,}|\.{4,}|…{2,})/u.test(l.texte))) return
+    if (!raison.startsWith('page voisine') && b.lignes.some((l) => /[\p{L}]\s*:?\s*(?:_{3,}|\.{4,}|…{2,})/u.test(l.texte))) return
     b.retire = raison
     retires.push({ raison, texte: b.lignes.map((l) => l.texte).join(' / ') })
   }
@@ -470,7 +472,8 @@ function retirerParasites(liste, { largeur, hauteur }) {
   for (const b of restants()) {
     if (b.lignes.length > 1 && !b.lignes.every((l) => /^\d{1,3}$/.test(l.texte.trim()))) continue
     if (!b.lignes.every((l) => /^\d{1,3}$/.test(l.texte.trim()))) continue
-    const voisin = gros.find((g) => g !== b && b.y0 >= g.y0 - corps && b.y1 <= g.y1 + corps && (b.x1 <= g.x0 + corps * 0.3 || b.x0 >= g.x1 - corps * 0.3))
+    // (bord gauche du texte : la médiane, car un autre numéro « 10 fleuve… » peut être collé à une ligne)
+    const voisin = gros.find((g) => g !== b && b.y0 >= g.y0 - corps && b.y1 <= g.y1 + corps && (b.x1 <= (g.lignes.length > 2 ? mediane(g.lignes.map((l) => l.x0)) : g.x0) + corps * 0.3 || b.x0 >= g.x1 - corps * 0.3))
     if (voisin) retirer(b, 'numéro de ligne (marge)')
   }
 
@@ -523,7 +526,11 @@ function retirerParasites(liste, { largeur, hauteur }) {
       // (une légende d'image, à côté du texte, n'est ni un en-tête ni un pied de page)
       const aCote = liste.some((x) => x !== b && !x.retire && x.lignes.length >= 2 && Math.min(x.y1, b.y1) - Math.max(x.y0, b.y0) > 0)
       if (aCote && !bordPhoto) continue
-      if (b.lignes.length === 1 && petit && (loin || bordPhoto) && nbMots(t) <= 12)
+      // titre courant calé à droite (« Chapitre 2 »), un peu plus petit que le texte
+      const zx0 = Math.min(...restants().map((x) => x.x0))
+      const zx1 = Math.max(...restants().map((x) => x.x1))
+      const caleDroite = versBord && m.cote === 'haut' && nbMots(t) <= 5 && b.x0 > zx0 + (zx1 - zx0) * 0.65 && b.chasse < chasse * 0.93
+      if (b.lignes.length === 1 && ((petit && (loin || bordPhoto)) || caleDroite) && nbMots(t) <= 12)
         retirer(b, m.cote === 'haut' ? 'en-tête' : 'pied de page')
     }
   }
@@ -553,6 +560,7 @@ function nettoyer(t) {
     .replace(/\.{4,}/g, (u) => '.'.repeat(Math.min(u.length, 50)))
     .replace(/…{2,}/g, (u) => '…'.repeat(Math.min(u.length, 16)))
     .replace(/(?<!_)_(?!_)/g, ' ')
+    .replace(/(?<=[\p{L}\p{N}])\s*([—·])\s*(?=[\p{L}\p{N}])/gu, ' $1 ') // tiret long, point médian : espaces
     .replace(/\s+/g, ' ')
     .replace(/œe/g, 'œ') // « œeufs » (le moteur lit parfois œ puis e)
     // espace oubliée par le moteur : « forêt.Il », « MaîtreCorbeau »
@@ -758,6 +766,7 @@ export function analyserPage(ocr, { dico = null } = {}) {
   const douteux = new Set()
   for (const { lignes: ls } of geoBlocs)
     for (const l of ls)
-      if (l.score < 0.8) for (const m of l.texte.match(/[\p{L}]{2,}/gu) || []) if (!dico || !dico.has(m.toLowerCase())) douteux.add(m)
+      if (l.incertains) for (const m of l.incertains) douteux.add(m) // lettre par lettre (corrigerLecture.js)
+      else if (l.score < 0.8) for (const m of l.texte.match(/[\p{L}]{2,}/gu) || []) if (!dico || !dico.has(m.toLowerCase())) douteux.add(m)
   return { texte: morceaux.join('\n\n'), page, retires, douteux: [...douteux].slice(0, 60), theta }
 }

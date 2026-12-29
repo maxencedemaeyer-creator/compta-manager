@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, BookAudio, Camera, FileText, Image as ImageIcon, Lock, Target, X } from 'lucide-react'
+import { ArrowLeft, BookAudio, Camera, FileText, Image as ImageIcon, Languages, Lock, Target, X } from 'lucide-react'
 import { usePin } from '../../context/PinContext.jsx'
 import { creerLecture, useLectures } from '../../hooks/useLecture.js'
 import { ACCEPT_DOCUMENT } from '../../utils/document.js'
@@ -12,9 +12,10 @@ import { chargerPolices } from '../../components/lecture/reglages.js'
 
 // =============================================================
 //  Lis-moi — écran d'accueil (public, pour les tablettes de la classe)
-//  Deux choix :
+//  Trois choix :
 //   - Photo    → « Prendre une photo » ou « Choisir dans la galerie »
 //   - Document → fichier de la tablette / de l'ordinateur (PDF, Word, texte)
+//   - Traduire → français ↔ anglais (texte écrit ou photographié)
 //  En dessous : l'historique des lectures de la classe.
 // =============================================================
 function dateCourte(ts) {
@@ -124,7 +125,7 @@ export default function LectureView() {
           </div>
         </header>
 
-        {/* Les deux choix */}
+        {/* Les choix */}
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
           <GrandChoix
             onClick={() => {
@@ -145,6 +146,18 @@ export default function LectureView() {
             couleur="from-sky-500 via-sky-600 to-indigo-600 shadow-sky-600/30"
           />
         </div>
+        <Link
+          to="/lecture/traduire"
+          className="mt-3 flex items-center gap-4 rounded-[2rem] bg-white px-6 py-4 shadow-sm ring-1 ring-indigo-950/5 transition active:scale-[0.99]"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
+            <Languages size={26} />
+          </span>
+          <span>
+            <span className="block text-lg font-bold">Traduire</span>
+            <span className="block text-sm text-indigo-950/55">Français ↔ anglais : écris ou photographie un texte</span>
+          </span>
+        </Link>
         {entree('camera', { accept: 'image/*', capture: 'environment' })}
         {entree('galerie', { accept: 'image/*' })}
         {entree('document', { accept: ACCEPT_DOCUMENT })}

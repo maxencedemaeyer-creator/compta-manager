@@ -1,5 +1,5 @@
 // Banc d'essai OCR : mesures de qualité
-const normaliser = (t) =>
+export const normaliser = (t) =>
   (t || '')
     // lignes à compléter : seule leur présence compte, pas le nombre de traits ou de points
     .replace(/_{3,}/g, ' ‗ ')

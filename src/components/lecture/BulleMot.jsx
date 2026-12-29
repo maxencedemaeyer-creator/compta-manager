@@ -1,15 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Pencil, Play, Volume2, X } from 'lucide-react'
+import { Check, Languages, Pencil, Play, Volume2, X } from 'lucide-react'
+import { BoutonEcouter } from './traduction.jsx'
 
 // =============================================================
 //  Appli « Lis-moi » : petite bulle au-dessus du mot touché
 //  Un mot   : 🔊 écouter ce mot · « Phrase » (choisir et lire la phrase)
 //             · « D'ici » (lire jusqu'à la fin) · ✏️ corriger ce mot
-//  Un passage (après un glissement) : ▶ Lire le passage
+//             · traduire ce mot (dans sa phrase)
+//  Un passage (après un glissement) : ▶ Lire le passage · le traduire
 // =============================================================
-export default function BulleMot({ mot, ancre, passage = false, onLirePassage, onLireDIci, onEcouterMot, onPhrase, onCorriger, onFermer }) {
+export default function BulleMot({ mot, ancre, passage = false, onLirePassage, onLireDIci, onEcouterMot, onPhrase, onCorriger, onTraduire, onFermer }) {
   const [edition, setEdition] = useState(null)
   const [pos, setPos] = useState(null)
+  const [traduction, setTraduction] = useState(null) // { attente } | { texte, langue } | { erreur }
   const bulle = useRef(null)
 
   // Position : au-dessus du mot (ou en dessous s'il n'y a pas la place)
@@ -24,7 +27,7 @@ export default function BulleMot({ mot, ancre, passage = false, onLirePassage, o
     const top = dessous ? r.bottom + marge : r.top - b.height - marge
     const left = Math.min(window.innerWidth - b.width - 8, Math.max(8, r.left + r.width / 2 - b.width / 2))
     setPos({ top, left, dessous })
-  }, [ancre, edition, passage])
+  }, [ancre, edition, passage, traduction])
 
   // On fait défiler la page : la bulle disparaît
   useEffect(() => {
@@ -33,6 +36,21 @@ export default function BulleMot({ mot, ancre, passage = false, onLirePassage, o
     window.addEventListener('scroll', fermer, { passive: true, once: true })
     return () => window.removeEventListener('scroll', fermer)
   }, [onFermer, edition])
+
+  const traduire = async () => {
+    setTraduction({ attente: 'Je traduis…' })
+    try {
+      setTraduction(await onTraduire((p) => setTraduction({ attente: `Première fois : je télécharge le traducteur… ${Math.round(p * 100)} %` })))
+    } catch (e) {
+      console.warn('Traducteur :', e)
+      setTraduction({ erreur: 'Pas de traduction pour le moment (connexion ?).' })
+    }
+  }
+  const boutonTraduire = onTraduire && (
+    <button onClick={traduire} className="flex h-11 w-11 items-center justify-center rounded-xl active:bg-white/15" aria-label={passage ? 'Traduire le passage' : 'Traduire ce mot'}>
+      <Languages size={20} />
+    </button>
+  )
 
   const valider = () => {
     const v = edition.trim()
@@ -48,11 +66,20 @@ export default function BulleMot({ mot, ancre, passage = false, onLirePassage, o
       style={pos ? { top: pos.top, left: pos.left } : { top: -999, left: -999 }}
       onClick={(e) => e.stopPropagation()}
     >
+      {traduction && (
+        <div className="mb-1 flex max-w-[min(26rem,calc(100vw-2rem))] items-center gap-2 rounded-xl bg-white/10 py-1 pl-3 pr-1" aria-live="polite">
+          <span lang={traduction.langue} className={`max-h-[35dvh] min-h-9 min-w-0 flex-1 overflow-y-auto py-1.5 ${traduction.texte ? 'text-lg font-semibold' : 'text-sm text-white/70'}`}>
+            {traduction.texte || traduction.attente || traduction.erreur}
+          </span>
+          {traduction.texte && <BoutonEcouter texte={traduction.texte} langue={traduction.langue} petit clair />}
+        </div>
+      )}
       {passage ? (
         <div className="flex items-center gap-1">
           <button onClick={onLirePassage} className="flex h-11 items-center gap-2 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 px-4 font-semibold">
             <Play size={18} fill="currentColor" /> Lire le passage
           </button>
+          {boutonTraduire}
           <button onClick={onFermer} className="flex h-11 w-11 items-center justify-center rounded-xl active:bg-white/15" aria-label="Fermer">
             <X size={18} />
           </button>
@@ -68,6 +95,7 @@ export default function BulleMot({ mot, ancre, passage = false, onLirePassage, o
           <button onClick={onLireDIci} className="flex h-11 items-center gap-1.5 rounded-xl px-3 font-semibold active:bg-white/15" aria-label="Lire à partir d'ici">
             <Play size={16} fill="currentColor" /> D’ici
           </button>
+          {boutonTraduire}
           <button onClick={() => setEdition(mot.texte)} className="flex h-11 w-11 items-center justify-center rounded-xl active:bg-white/15" aria-label="Corriger ce mot">
             <Pencil size={18} />
           </button>

@@ -8,7 +8,7 @@ import { Check, Maximize, RotateCw, X } from 'lucide-react'
 //  reconnaissance du texte et pour l'élève. Gros bouton « Pivoter »
 //  (demande de Max) + conseil si la photo semble couchée.
 // =============================================================
-const COTE_MAX = 2400 // px : assez pour une bonne reconnaissance, léger pour la tablette
+const COTE_MAX = 2800 // px : assez pour une bonne reconnaissance, léger pour la tablette
 const TAILLE_MIN = 0.06 // 6 % de l'image au minimum
 const TOUT = { x: 0, y: 0, w: 1, h: 1 }
 
