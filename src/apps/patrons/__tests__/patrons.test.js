@@ -36,6 +36,9 @@ describe('aperçu', () => {
     expect(lirePage('<script type="application/ld+json">{"@graph":[{"@type":"Product","image":[{"url":"https://a.be/z.png"}]}]}</script>', 'https://a.be').images).toEqual(['https://a.be/z.png'])
     expect(lirePage('<img src="/x.jpg"><main><img src="/logo.png"><img data-src="/robe.jpg" src="data:x"></main>', 'https://a.be').images).toEqual(['https://a.be/robe.jpg'])
   })
+  it('ignore les pages de connexion', () => {
+    expect(lirePage('<title>Connexion • Instagram</title><meta property="og:image" content="/logo.webp">', 'https://a.be')).toEqual({ titre: '', images: [] })
+  })
   it('refuse le réseau interne', async () => {
     for (const ip of ['127.0.0.1', '10.1.1.1', '169.254.169.254', '192.168.1.1', '::1', 'fd00::1', '::ffff:127.0.0.1']) expect(ipPrivee(ip)).toBe(true)
     for (const ip of ['93.184.216.34', '2606:4700::1']) expect(ipPrivee(ip)).toBe(false)

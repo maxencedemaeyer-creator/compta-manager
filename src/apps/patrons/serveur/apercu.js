@@ -150,6 +150,8 @@ export function lirePage(html, url) {
   const titre = metas['og:title']?.[0] || metas['twitter:title']?.[0] || decoder(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1])
   // Pages d'attente ou de refus : leur titre n'est pas celui du modèle
   const inutile = /^(just a moment|attention required|access denied|un instant|instagram|facebook|pinterest|log ?in|robot|403|404|etsy\.com$|page not found|page introuvable)/i.test(titre)
+  // Page de connexion (Instagram, Facebook) : ni le titre ni le logo ne servent à rien
+  if (/^(connexion|se connecter|log ?in|sign in|inloggen|aanmelden)\b/i.test(titre)) return { titre: '', images: [] }
   return { titre: inutile ? '' : titre.slice(0, 200), images: completes }
 }
 
