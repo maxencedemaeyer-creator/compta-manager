@@ -46,6 +46,19 @@ export function extraireLiens(texte) {
   return [...vus.values()]
 }
 
+// Lien reçu du menu Partager de l'iPhone (raccourci Apple) : …/patrons?lien=<lien ou texte>
+// Accepte aussi un lien que le raccourci n'aurait pas encodé (avec ses propres « & » et « # »).
+export function lienPartage(recherche, ancre = '') {
+  const brut = String(recherche || '').match(/[?&]lien=(.*)$/s)?.[1]
+  if (!brut) return ''
+  if (/^https?:\/\//i.test(brut)) return brut + ancre
+  try {
+    return decodeURIComponent(brut)
+  } catch {
+    return brut
+  }
+}
+
 // « www.pinterest.com » → « Pinterest »
 export function nomDuSite(url) {
   try {

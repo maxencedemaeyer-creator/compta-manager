@@ -8,10 +8,10 @@ import { extraireLiens } from './liens.js'
 //  l'ajoute tout de suite. Plan B : coller à la main dans le champ.
 //  Marche aussi avec plusieurs messages WhatsApp collés d'un coup.
 // =============================================================
-export default function Ajout({ onClose, onAjouter }) {
-  const [texte, setTexte] = useState('')
+export default function Ajout({ onClose, onAjouter, texteInitial = '', erreurInitiale = '' }) {
+  const [texte, setTexte] = useState(texteInitial)
   const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState('')
+  const [erreur, setErreur] = useState(erreurInitiale)
   const zone = useRef(null)
   const liens = extraireLiens(texte)
 

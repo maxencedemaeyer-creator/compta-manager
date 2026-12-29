@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Images, Link2, Loader2, Plus, Search, Tags, X } from 'lucide-react'
 import { Pastille, StylesPatrons, boutonBleu, champ } from './Habillage.jsx'
 import Ajout from './Ajout.jsx'
@@ -7,7 +7,7 @@ import Categories from './Categories.jsx'
 import Fiche from './Fiche.jsx'
 import Visuel from './Visuel.jsx'
 import { ajouterLiens, useApercus, useCategories, usePatrons } from './acces.js'
-import { titreAffiche } from './liens.js'
+import { extraireLiens, lienPartage, titreAffiche } from './liens.js'
 
 const simplifier = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
@@ -94,6 +94,27 @@ export default function PatronsApp({ base, retour }) {
     }
     window.scrollTo({ top: 0 })
   }
+
+  // Ouvert depuis le menu Partager de l'iPhone : le lien est ajouté tout seul,
+  // une fois la réserve chargée (pour reconnaître un lien déjà là)
+  const { search, hash } = useLocation()
+  const partage = lienPartage(search, hash)
+  const partageTraite = useRef('')
+  useEffect(() => {
+    if (!partage || chargement || erreur || partageTraite.current === partage) return
+    partageTraite.current = partage
+    navigate(base, { replace: true }) // recharger la page ne l'ajoute pas une 2e fois
+    const urls = extraireLiens(partage)
+    const aLaMain = (probleme) => setFenetre({ type: 'ajout', texte: partage, probleme })
+    if (!urls.length) return aLaMain('Je n’ai pas trouvé de lien dans ce partage.')
+    setMessage('J’ajoute ton modèle…')
+    ajouter(urls)
+      .then(() => setMessage((m) => (m === 'J’ajoute ton modèle…' ? '' : m)))
+      .catch((err) => {
+        setMessage('')
+        aLaMain(err.message || "L'ajout n'a pas marché. Réessaie.")
+      })
+  })
 
   const aller = (versValides) => {
     navigate(versValides ? `${base}/valides` : base, { replace: true })
@@ -198,7 +219,7 @@ export default function PatronsApp({ base, retour }) {
         </div>
       </nav>
 
-      {fenetre?.type === 'ajout' && <Ajout onClose={fermer} onAjouter={ajouter} />}
+      {fenetre?.type === 'ajout' && <Ajout onClose={fermer} onAjouter={ajouter} texteInitial={fenetre.texte} erreurInitiale={fenetre.probleme} />}
       {fenetre?.type === 'categories' && <Categories onClose={fermer} categories={categories} patrons={patrons} />}
       {ouvert && (
         <Fiche

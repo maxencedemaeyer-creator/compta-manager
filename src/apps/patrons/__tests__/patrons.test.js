@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleDeLien, extraireLiens, nettoyerLien, nomDepuisLien, nomDuSite, titreAffiche } from '../liens.js'
+import { cleDeLien, extraireLiens, lienPartage, nettoyerLien, nomDepuisLien, nomDuSite, titreAffiche } from '../liens.js'
 import { adressePublique, apercu, ipPrivee, lirePage } from '../serveur/apercu.js'
 
 describe('liens collés', () => {
@@ -13,6 +13,11 @@ www.tissus.fr/sac`
   it('lien seul sans https, et textes sans lien', () => {
     expect(extraireLiens('etsy.com/listing/12')).toEqual(['https://etsy.com/listing/12'])
     for (const t of ['', 'bonjour toi', 'julie@mail.be', 'coucou...', '3.5']) expect(extraireLiens(t)).toEqual([])
+  })
+  it('lien reçu du menu Partager, encodé ou non', () => {
+    expect(lienPartage('?lien=' + encodeURIComponent('Regarde ! https://a.be/x?b=1&c=2'))).toBe('Regarde ! https://a.be/x?b=1&c=2')
+    expect(lienPartage('?lien=https://a.be/x?b=1&c=2', '#d')).toBe('https://a.be/x?b=1&c=2#d')
+    expect(lienPartage('?autre=1')).toBe('')
   })
   it('garde les paramètres utiles', () => {
     expect(nettoyerLien('https://youtube.com/watch?v=abc&si=zz')).toBe('https://youtube.com/watch?v=abc')
