@@ -1,4 +1,4 @@
-import { Activity, Music, PartyPopper, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, Newspaper, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, Music, Piano, PartyPopper, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, Newspaper, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -130,6 +130,15 @@ export const APPS = [
     description: 'Le grand quiz de Noël sur la télé',
     icon: PartyPopper,
     couleur: 'from-rose-500 via-amber-400 to-emerald-500',
+    profils: ['maxence'],
+  },
+  {
+    id: 'piano-tab',
+    to: '/maxence/piano-tab',
+    nom: 'Piano Tab',
+    description: 'Où poser mes doigts pour jouer mes chansons',
+    icon: Piano,
+    couleur: 'from-blue-700 via-slate-800 to-orange-400',
     profils: ['maxence'],
   },
   {

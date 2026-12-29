@@ -30,6 +30,7 @@ const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'
 const EnqueteEvalApp = lazy(() => import('./apps/enquete-eval/EnqueteEvalApp.jsx'))
 const PatronsApp = lazy(() => import('./apps/patrons/PatronsApp.jsx'))
 const PatronsAjoutRapide = lazy(() => import('./apps/patrons/AjoutRapide.jsx'))
+const PianoTabApp = lazy(() => import('./apps/piano-tab/PianoTabApp.jsx'))
 const MarvelApp = lazy(() => import('./apps/marvel/MarvelApp.jsx'))
 const ConcertsApp = lazy(() => import('./apps/concerts/ConcertsApp.jsx'))
 const PresseApp = lazy(() => import('./apps/presse/PresseApp.jsx'))
@@ -373,6 +374,8 @@ export default function App() {
         {/* Marvel : les films du MCU vus / pas vus */}
         <Route path="/maxence/presse/*" element={<Protege><Suspense fallback={<Chargement />}><PresseApp retour="/maxence" /></Suspense></Protege>} />
         <Route path="/maxence/marvel/*" element={<Protege><Suspense fallback={<Chargement />}><MarvelApp base="/maxence/marvel" retour="/maxence" /></Suspense></Protege>} />
+        {/* Piano Tab : fiches d'accords de piano (un seul fichier HTML, public/piano-tab/) */}
+        <Route path="/maxence/piano-tab" element={<Protege><Suspense fallback={<Chargement />}><PianoTabApp retour="/maxence" /></Suspense></Protege>} />
 
         {/* Christmas Party : régie + écran TV (protégés), invités sur /party (public, QR code) */}
         <Route path="/maxence/christmas-party/*" element={<Protege><Suspense fallback={<Chargement />}><PartyAdmin base="/maxence/christmas-party" retour="/maxence" /></Suspense></Protege>} />

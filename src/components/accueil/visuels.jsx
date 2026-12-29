@@ -434,6 +434,26 @@ function Patrons() {
   )
 }
 
+// Piano Tab : touches de piano, main gauche en bleu et main droite en orange
+function PianoTab() {
+  const id = useIds('piano-tab')
+  const touches = ['#1d4fa8', '#fff', '#1d4fa8', '#ff9d2e', '#fff', '#ff9d2e']
+  return (
+    <Carre>
+      <Fond id={id('f')} de="#334155" a="#0f172a" />
+      {touches.map((c, i) => (
+        <g key={i}>
+          <rect x={5 + i * 9} y="13" width="8.6" height="39" rx="1.4" fill={c} />
+          {c !== '#fff' && <circle cx={9.3 + i * 9} cy="45" r="2.7" fill="#fff" />}
+        </g>
+      ))}
+      {[0, 1, 3, 4].map((i) => (
+        <rect key={i} x={11.2 + i * 9} y="13" width="5.4" height="22" rx="1" fill="#0b1020" />
+      ))}
+    </Carre>
+  )
+}
+
 function Todo() {
   const id = useIds('todo')
   return (
@@ -538,6 +558,7 @@ export const VISUELS = {
   lecture: Lecture,
   couture: Couture,
   patrons: Patrons,
+  'piano-tab': PianoTab,
   todo: Todo,
   maison: Maison,
   requetes: Requetes,
