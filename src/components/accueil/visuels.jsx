@@ -434,6 +434,26 @@ function Patrons() {
   )
 }
 
+// Idées DIY : panneau d'atelier perforé, nichoir fait maison et marteau
+function Diy() {
+  const id = useIds('diy')
+  return (
+    <Carre>
+      <Fond id={id('f')} de="#ffedd5" a="#fb923c" />
+      <g fill="#9a3412" opacity="0.3">
+        {[8, 20, 32, 44, 56].map((x) => [8, 20, 32, 44, 56].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />))}
+      </g>
+      <path d="M32 7 L49 24 V54 H15 V24 Z" fill="#fffaf2" stroke="#9a3412" strokeWidth="2.4" strokeLinejoin="round" />
+      <circle cx="32" cy="29" r="5.5" fill="#7c2d12" />
+      <path d="M28 45 h8" stroke="#c2410c" strokeWidth="2.4" strokeLinecap="round" />
+      <g transform="rotate(38 44 42)">
+        <rect x="41.8" y="31" width="4.6" height="29" rx="2.2" fill="#b45309" stroke="#fffaf2" strokeWidth="1.2" />
+        <path d="M35 25 H50 Q54 25 55.5 30 L50 32.5 H35 Z" fill="#475569" stroke="#fffaf2" strokeWidth="1.2" strokeLinejoin="round" />
+      </g>
+    </Carre>
+  )
+}
+
 // Piano Tab : touches de piano, main gauche en bleu et main droite en orange
 function PianoTab() {
   const id = useIds('piano-tab')
@@ -558,6 +578,7 @@ export const VISUELS = {
   lecture: Lecture,
   couture: Couture,
   patrons: Patrons,
+  diy: Diy,
   'piano-tab': PianoTab,
   todo: Todo,
   maison: Maison,

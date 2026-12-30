@@ -15,6 +15,7 @@ function couleurPour(pathname, profilId, unlocked) {
   // Application Couture (galerie publique et atelier de Julie) : fond Vichy pastel
   if (estSiteGalerie() || pathname.startsWith('/couture') || (unlocked && pathname.startsWith('/julie/couture'))) return '#fffafc'
   if (unlocked && pathname.startsWith('/julie/patrons')) return '#f8fbff'
+  if (unlocked && pathname.startsWith('/julie/diy')) return '#fffaf2'
   if (pathname.startsWith('/labo')) return '#070b16'
   if (pathname.startsWith('/lecture')) return '#fbf7f0'
   if (pathname.startsWith('/cours-francais/savoir-ecrire')) return unlocked ? '#f8fafc' : FOND_PIN.maxence
@@ -36,8 +37,8 @@ export default function CouleurBarre() {
   const { profilId, unlocked } = usePin()
 
   useEffect(() => {
-    // Patrons : la page d'ajout du menu Partager s'affiche sans code
-    const sansCode = pathname.startsWith('/julie/patrons') && search.includes('lien=')
+    // Patrons et DIY : la page d'ajout du menu Partager s'affiche sans code
+    const sansCode = /^\/julie\/(patrons|diy)/.test(pathname) && search.includes('lien=')
     const couleur = couleurPour(pathname, profilId, unlocked || sansCode)
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {

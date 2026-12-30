@@ -30,6 +30,8 @@ const MathematicsApp = lazy(() => import('./apps/mathematics/MathematicsApp.jsx'
 const EnqueteEvalApp = lazy(() => import('./apps/enquete-eval/EnqueteEvalApp.jsx'))
 const PatronsApp = lazy(() => import('./apps/patrons/PatronsApp.jsx'))
 const PatronsAjoutRapide = lazy(() => import('./apps/patrons/AjoutRapide.jsx'))
+const DiyApp = lazy(() => import('./apps/diy/DiyApp.jsx'))
+const DiyAjoutRapide = lazy(() => import('./apps/diy/AjoutRapide.jsx'))
 const PianoTabApp = lazy(() => import('./apps/piano-tab/PianoTabApp.jsx'))
 const MarvelApp = lazy(() => import('./apps/marvel/MarvelApp.jsx'))
 const ConcertsApp = lazy(() => import('./apps/concerts/ConcertsApp.jsx'))
@@ -167,9 +169,9 @@ function Protege({ children, verrou }) {
   return children
 }
 
-// Patrons de Julie : code PIN comme partout, sauf pour AJOUTER un lien depuis le menu Partager
-// de l'iPhone (/julie/patrons?lien=…) : une page à part, qui ne montre rien de la réserve.
-function PatronsJulie() {
+// Réserves de liens de Julie (Patrons et modèles, Idées DIY) : code PIN comme partout, sauf pour AJOUTER un lien depuis le menu Partager
+// de l'iPhone (/julie/patrons?lien=…, /julie/diy?lien=…) : une page à part, qui ne montre rien de la réserve.
+function ReserveJulie({ base, Appli, AjoutRapide }) {
   const { unlocked } = usePin()
   const { search, hash } = useLocation()
   const navigate = useNavigate()
@@ -177,10 +179,10 @@ function PatronsJulie() {
   if (partage) {
     return (
       <Suspense fallback={<Chargement />}>
-        <PatronsAjoutRapide
+        <AjoutRapide
           partage={partage}
           onOuvrir={() => {
-            navigate('/julie/patrons', { replace: true })
+            navigate(base, { replace: true })
             setPartage('')
           }}
         />
@@ -190,7 +192,7 @@ function PatronsJulie() {
   return (
     <Protege>
       <Suspense fallback={<Chargement />}>
-        <PatronsApp base="/julie/patrons" retour="/julie" />
+        <Appli base={base} retour="/julie" />
       </Suspense>
     </Protege>
   )
@@ -397,7 +399,10 @@ export default function App() {
         <Route path="/julie/couture/:onglet" element={<Protege><CoutureAtelierView /></Protege>} />
 
         {/* Patrons et modèles : la réserve de liens de Julie */}
-        <Route path="/julie/patrons/*" element={<PatronsJulie />} />
+        <Route path="/julie/patrons/*" element={<ReserveJulie key="patrons" base="/julie/patrons" Appli={PatronsApp} AjoutRapide={PatronsAjoutRapide} />} />
+
+        {/* Idées DIY : même appli, pour les projets à fabriquer */}
+        <Route path="/julie/diy/*" element={<ReserveJulie key="diy" base="/julie/diy" Appli={DiyApp} AjoutRapide={DiyAjoutRapide} />} />
 
         {/* Galerie couture publique, à partager (pas de PIN, juste le code « julie ») */}
         <Route path="/couture" element={<CodeAcces><CoutureGalerieView /></CodeAcces>} />

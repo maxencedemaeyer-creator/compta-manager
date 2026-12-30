@@ -1,4 +1,4 @@
-import { Activity, Music, Piano, PartyPopper, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, Newspaper, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
+import { Activity, Music, Piano, PartyPopper, ClipboardList, ChefHat, Clapperboard, Home, ListChecks, Globe, Hammer, Newspaper, BookAudio, BookOpenText, FlaskConical, Gamepad2, GitBranch, Map as CarteIcone, MessageSquarePlus, Shapes, Projector, Scissors, Sprout, Wallet, Wine } from 'lucide-react'
 
 // =============================================================
 //  Liste des applications du site (adresses sous /maxence).
@@ -193,6 +193,15 @@ export const APPS = [
     description: 'Ma réserve de liens et d’idées',
     icon: Scissors,
     couleur: 'from-sky-300 via-blue-400 to-blue-600',
+    profils: ['julie'],
+  },
+  {
+    id: 'diy',
+    to: '/julie/diy',
+    nom: 'Idées DIY',
+    description: 'Mes projets à fabriquer',
+    icon: Hammer,
+    couleur: 'from-amber-300 via-orange-400 to-orange-600',
     profils: ['julie'],
   },
   {
