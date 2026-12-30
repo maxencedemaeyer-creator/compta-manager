@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Images, Link2, Loader2, Plus, Search, Tags, X } from 'lucide-react'
 import { Pastille, StylesPatrons, boutonBleu, champ } from './Habillage.jsx'
+import ChoixAffichage, { GRILLES, useAffichage } from './Affichage.jsx'
 import Ajout from './Ajout.jsx'
 import Categories from './Categories.jsx'
 import Fiche from './Fiche.jsx'
@@ -11,34 +12,44 @@ import { extraireLiens, lienPartage, titreAffiche } from './liens.js'
 
 const simplifier = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-function Carte({ patron, categories, cherche, onOuvrir }) {
+function Carte({ patron, categories, cherche, taille, onOuvrir }) {
+  const grand = taille === 'grand'
+  const petit = taille === 'petit'
   const siennes = categories.filter((c) => patron.categories?.includes(c.id))
   return (
     <button
       onClick={onOuvrir}
-      className={`text-left min-w-0 rounded-[1.4rem] bg-white p-1.5 shadow-[0_10px_30px_-22px_rgba(23,37,84,0.6)] active:scale-[0.98] transition ${
+      aria-label={petit ? `${titreAffiche(patron)}${patron.valide ? ' (validé)' : ''}` : undefined}
+      className={`flex flex-col text-left min-w-0 ${grand ? 'rounded-[1.4rem] p-1.5' : petit ? 'rounded-2xl p-1' : 'rounded-[1.2rem] p-1'} bg-white shadow-[0_10px_30px_-22px_rgba(23,37,84,0.6)] active:scale-[0.98] transition ${
         patron.valide ? 'ring-2 ring-green-600' : 'ring-1 ring-blue-100'
       }`}
     >
-      <div className="relative aspect-[4/5] rounded-[1.1rem] overflow-hidden bg-blue-50">
-        <Visuel patron={patron} cherche={cherche} />
-        {patron.valide && (
+      <div className={`relative w-full overflow-hidden bg-blue-50 ${grand ? 'aspect-[4/5] rounded-[1.1rem]' : petit ? 'aspect-square rounded-xl' : 'aspect-[4/5] rounded-2xl'}`}>
+        <Visuel patron={patron} cherche={cherche} taille={taille} />
+        {patron.valide && !grand && (
+          <span className="absolute top-1 left-1 rounded-full bg-green-700 p-0.5 text-white shadow ring-2 ring-white">
+            <BadgeCheck size={petit ? 14 : 18} aria-label="Validé" />
+          </span>
+        )}
+        {patron.valide && grand && (
           <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-green-700 pl-1.5 pr-3 py-1 text-sm font-bold text-white shadow-lg ring-2 ring-white">
             <BadgeCheck size={20} /> Validé
           </span>
         )}
       </div>
-      <div className="px-1.5 pt-2 pb-1">
-        <p className="font-semibold text-sm leading-snug text-blue-950 line-clamp-2 [overflow-wrap:anywhere]">{titreAffiche(patron)}</p>
-        {siennes.length > 0 ? (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-blue-950/70">
-            <span className="flex -space-x-1">{siennes.map((c) => <Pastille key={c.id} couleur={c.couleur} taille={16} />)}</span>
-            <span className="truncate">{siennes.map((c) => c.nom).join(', ')}</span>
-          </p>
-        ) : (
-          <p className="mt-1 text-xs text-blue-950/60 truncate">{patron.site}</p>
-        )}
-      </div>
+      {!petit && (
+        <div className={grand ? 'px-1.5 pt-2 pb-1' : 'px-1 pt-1.5 pb-0.5'}>
+          <p className={`font-semibold ${grand ? 'text-sm' : 'text-xs'} leading-snug text-blue-950 line-clamp-2 [overflow-wrap:anywhere]`}>{titreAffiche(patron)}</p>
+          {siennes.length > 0 ? (
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-blue-950/70">
+              <span className="flex -space-x-1">{siennes.map((c) => <Pastille key={c.id} couleur={c.couleur} taille={16} />)}</span>
+              <span className="truncate">{siennes.map((c) => c.nom).join(', ')}</span>
+            </p>
+          ) : (
+            <p className="mt-1 text-xs text-blue-950/60 truncate">{patron.site}</p>
+          )}
+        </div>
+      )}
     </button>
   )
 }
@@ -54,6 +65,7 @@ export default function PatronsApp({ base, retour }) {
   const { liste: patrons, chargement, erreur } = usePatrons()
   const { liste: categories } = useCategories()
   const enCours = useApercus(patrons)
+  const [taille, choisirTaille] = useAffichage()
   const [fenetre, setFenetre] = useState(null) // null | { type: 'ajout' | 'categories' | 'fiche', id?, nouveau? }
   const [filtre, setFiltre] = useState(null)
   const [recherche, setRecherche] = useState('')
@@ -129,10 +141,11 @@ export default function PatronsApp({ base, retour }) {
     <div className="patrons-app min-h-dvh patrons-vichy text-blue-950">
       <StylesPatrons />
       <main className="max-w-3xl mx-auto px-4 sm:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(8rem+env(safe-area-inset-bottom))]">
-        <div className="py-2">
+        <div className="py-2 flex items-center justify-between">
           <Link to={retour} className="w-11 h-11 rounded-full bg-white ring-1 ring-blue-100 shadow-sm flex items-center justify-center text-blue-800" aria-label="Retour à l'accueil">
             <ArrowLeft size={20} />
           </Link>
+          {patrons.length > 0 && <ChoixAffichage taille={taille} onChoisir={choisirTaille} />}
         </div>
         <h1 className="patrons-titre mt-2 text-[2.75rem] leading-none">{valides ? 'Mes patrons validés' : 'Patrons et modèles'}</h1>
 
@@ -191,9 +204,9 @@ export default function PatronsApp({ base, retour }) {
                   : 'Pas encore de patron validé. Ouvre un modèle que tu as réussi et touche « Valider ce patron ».'}
             </p>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className={`grid ${GRILLES[taille]}`}>
               {visibles.map((p) => (
-                <Carte key={p.id} patron={p} categories={categories} cherche={enCours.has(p.id)} onOuvrir={() => setFenetre({ type: 'fiche', id: p.id })} />
+                <Carte key={p.id} patron={p} categories={categories} cherche={enCours.has(p.id)} taille={taille} onOuvrir={() => setFenetre({ type: 'fiche', id: p.id })} />
               ))}
             </div>
           )}
