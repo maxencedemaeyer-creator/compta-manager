@@ -87,7 +87,7 @@ const MAX_DEMANDES = 200
 const MAX_CARACTERES = 100000
 const compteurs = new Map()
 
-export function freinAntiRobot(req, caracteres) {
+export function freinAntiRobot(req, caracteres, limites = { demandes: MAX_DEMANDES, caracteres: MAX_CARACTERES }) {
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'inconnu').split(',')[0].trim()
   const maintenant = Date.now()
   let c = compteurs.get(ip)
@@ -96,5 +96,5 @@ export function freinAntiRobot(req, caracteres) {
   c.caracteres += caracteres
   compteurs.set(ip, c)
   if (compteurs.size > 5000) compteurs.clear()
-  return c.demandes > MAX_DEMANDES || c.caracteres > MAX_CARACTERES
+  return c.demandes > limites.demandes || c.caracteres > limites.caracteres
 }

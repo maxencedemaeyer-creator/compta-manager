@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { TAILLES_TEXTE, VITESSE_DEFAUT, VOIX_DEFAUT } from '../../config/lectureVoix.js'
-// Polices hébergées sur le site (aucun appel à Google) : seulement le latin, les graisses utiles
+// Polices hébergées sur le site (aucun appel à Google) : le latin, les graisses utiles
+// (latin-ext : roumain et polonais du traducteur, chargé seulement si une de ces lettres apparaît)
+import '@fontsource/lexend/latin-ext-400.css'
+import '@fontsource/lexend/latin-ext-600.css'
+import '@fontsource/lexend/latin-ext-700.css'
 import '@fontsource/lexend/latin-400.css'
 import '@fontsource/lexend/latin-500.css'
 import '@fontsource/lexend/latin-600.css'

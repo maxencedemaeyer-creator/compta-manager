@@ -15,7 +15,7 @@ import { chargerPolices } from '../../components/lecture/reglages.js'
 //  Trois choix :
 //   - Photo    → « Prendre une photo » ou « Choisir dans la galerie »
 //   - Document → fichier de la tablette / de l'ordinateur (PDF, Word, texte)
-//   - Traduire → français ↔ anglais (texte écrit ou photographié)
+//   - Traduire → neuf langues (texte écrit ou photographié)
 //  En dessous : l'historique des lectures de la classe.
 // =============================================================
 function dateCourte(ts) {
@@ -155,7 +155,7 @@ export default function LectureView() {
           </span>
           <span>
             <span className="block text-lg font-bold">Traduire</span>
-            <span className="block text-sm text-indigo-950/55">Français ↔ anglais : écris ou photographie un texte</span>
+            <span className="block text-sm text-indigo-950/55">Neuf langues : écris ou photographie un texte</span>
           </span>
         </Link>
         {entree('camera', { accept: 'image/*', capture: 'environment' })}

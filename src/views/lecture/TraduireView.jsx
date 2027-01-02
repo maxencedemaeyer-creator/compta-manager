@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowLeftRight, Camera, Check, Copy, Languages, X } from 'lucide-react'
-import { LANGUES, langueDe, lignesATraduire } from '../../utils/traducteur.js'
-import { BoutonEcouter, Erreur, Preparation, useTraduction } from '../../components/lecture/traduction.jsx'
+import { LANGUES, attributsLangue, cibleDepuis, langueChoisie, langueDe, lignesATraduire, retenirLangue } from '../../utils/traducteur.js'
+import { BoutonEcouter, ChoixLangue, Erreur, useTraduction } from '../../components/lecture/traduction.jsx'
 import { chargerPolices } from '../../components/lecture/reglages.js'
 import EcranAnalyse from '../../components/lecture/EcranAnalyse.jsx'
 import Recadrage from '../../components/lecture/Recadrage.jsx'
@@ -10,20 +10,20 @@ import { PAS_DE_TEXTE } from '../../hooks/useLecture.js'
 
 // =============================================================
 //  Lis-moi — « Traduire » : écrire (ou photographier) un texte, le lire dans l'autre langue
-//  Français ↔ anglais, calculé sur la tablette (utils/traducteur.js) : rien n'est envoyé
-//  ni enregistré.
+//  Neuf langues, dans tous les sens (utils/traducteur.js) : le texte part au service de
+//  traduction, rien n'est enregistré.
 // =============================================================
 const LIMITE = 5000
 
 export default function TraduireView() {
   const [de, setDe] = useState('fr')
-  const vers = de === 'fr' ? 'en' : 'fr'
+  const [vers, setVers] = useState(() => cibleDepuis('fr', langueChoisie()))
   const [texte, setTexte] = useState('')
   const [copie, setCopie] = useState(false)
   const [recadrage, setRecadrage] = useState(null)
   const [analyse, setAnalyse] = useState(null)
   const photo = useRef(null)
-  const { lignes, enCours, preparation, erreur, reessayer } = useTraduction(texte, de, vers, true, 450)
+  const { lignes, enCours, erreur, reessayer } = useTraduction(texte, de, vers, true, 800)
   const resultat = lignes.map((l) => (l.puce ? `${l.puce} ` : '') + (l.cible ?? '…')).join('\n')
 
   useEffect(() => {
@@ -31,11 +31,23 @@ export default function TraduireView() {
   }, [])
 
   // la langue se devine toute seule dès qu'il y a une phrase (l'élève n'a rien à régler)
-  const proposee = texte.trim().split(/\s+/).length >= 4 ? langueDe(texte) : de
+  const devinee = texte.trim().split(/\s+/).length >= 4 ? langueDe(texte) : de
+  const proposee = devinee === 'pt' && de === 'pt-br' ? de : devinee // (les deux portugais se ressemblent trop)
+
+  const choisirDe = (l) => {
+    setDe(l)
+    if (l === vers) setVers(de)
+  }
+  const choisirVers = (l) => {
+    setVers(l)
+    if (l === de) setDe(vers)
+    if (l !== 'fr') retenirLangue(l)
+  }
 
   const echanger = () => {
     const t = enCours || !lignes.length ? texte : resultat
     setDe(vers)
+    setVers(de)
     setTexte(t)
   }
 
@@ -48,7 +60,9 @@ export default function TraduireView() {
         .map((l) => (l.puce ? `${l.puce} ` : '') + l.source)
         .join('\n')
       if (!/\p{L}{2}/u.test(lu)) throw Object.assign(new Error("Je n'ai pas trouvé de texte."), { code: PAS_DE_TEXTE })
-      setDe(langueDe(lu))
+      const l = langueDe(lu)
+      setDe(l)
+      setVers(cibleDepuis(l, l === vers ? de : vers))
       setTexte(lu.slice(0, LIMITE))
       setAnalyse(null)
     } catch (e) {
@@ -65,12 +79,6 @@ export default function TraduireView() {
       /* copie refusée par le navigateur */
     }
   }
-
-  const etiquette = (l) => (
-    <span className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-white text-lg font-semibold shadow-sm ring-1 ring-indigo-950/5">
-      <span aria-hidden>{LANGUES[l].drapeau}</span> {LANGUES[l].nom}
-    </span>
-  )
 
   return (
     <div className="min-h-[100dvh] bg-[#fbf7f0] text-indigo-950" style={{ fontFamily: "'Lexend', system-ui, sans-serif" }}>
@@ -89,7 +97,7 @@ export default function TraduireView() {
         </header>
 
         <div className="mt-6 flex items-center gap-2">
-          {etiquette(de)}
+          <ChoixLangue valeur={de} onChange={choisirDe} label="Langue du texte" className="h-12 flex-1 px-3 text-base sm:text-lg" />
           <button
             onClick={echanger}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 transition active:scale-95"
@@ -97,15 +105,15 @@ export default function TraduireView() {
           >
             <ArrowLeftRight size={22} />
           </button>
-          {etiquette(vers)}
+          <ChoixLangue valeur={vers} onChange={choisirVers} label="Traduire en" className="h-12 flex-1 px-3 text-base sm:text-lg" />
         </div>
 
         {proposee !== de && (
           <button
-            onClick={() => setDe(proposee)}
+            onClick={() => choisirDe(proposee)}
             className="mt-3 w-full rounded-2xl bg-amber-100 px-4 py-3 text-left text-sm text-amber-950 ring-1 ring-amber-300/60"
           >
-            On dirait de l’{LANGUES[proposee].nom.toLowerCase()} : <b>traduire de l’{LANGUES[proposee].nom.toLowerCase()}</b>
+            Ce texte a l’air écrit en {LANGUES[proposee].nom.toLowerCase()} : <b>touche ici pour changer la langue</b>
           </button>
         )}
 
@@ -114,8 +122,8 @@ export default function TraduireView() {
             <textarea
               value={texte}
               onChange={(e) => setTexte(e.target.value.slice(0, LIMITE))}
-              lang={de}
-              placeholder={de === 'fr' ? 'Écris ton texte ici…' : 'Write your text here…'}
+              {...attributsLangue(de)}
+              placeholder={LANGUES[de].invite}
               aria-label="Texte à traduire"
               className="min-h-[11rem] w-full flex-1 resize-none bg-transparent px-2 pt-1 text-xl leading-relaxed outline-none placeholder:text-indigo-950/30 sm:min-h-[18rem]"
             />
@@ -135,11 +143,10 @@ export default function TraduireView() {
 
           <section className="flex flex-col rounded-[2rem] bg-emerald-50 p-4 shadow-sm ring-1 ring-emerald-900/10" aria-live="polite">
             <div className="min-h-[11rem] flex-1 px-2 pt-1 text-xl leading-relaxed sm:min-h-[18rem]">
-              <Preparation valeur={preparation} />
               <Erreur message={erreur} onReessayer={reessayer} />
               {texte.trim() ? (
-                <p lang={vers} className={`whitespace-pre-wrap transition-opacity ${enCours ? 'opacity-50' : ''}`}>
-                  {resultat || (enCours && preparation === null ? '…' : '')}
+                <p {...attributsLangue(vers)} className={`whitespace-pre-wrap transition-opacity ${enCours ? 'opacity-50' : ''}`}>
+                  {resultat || (enCours ? '…' : '')}
                 </p>
               ) : (
                 <p className="text-indigo-950/30">Traduction</p>
@@ -158,9 +165,9 @@ export default function TraduireView() {
           </section>
         </div>
         <p className="mt-6 text-center text-xs text-indigo-950/40">
-          Traduction automatique : elle peut se tromper. Ton texte reste sur cet appareil.
+          Traduction automatique : elle peut se tromper.
           <br />
-          Traducteur libre de Firefox (Mozilla, projet Bergamot), licence MPL 2.0
+          Le texte est envoyé à un service de traduction sur internet (Mistral). N’écris pas de nom de famille ni d’adresse.
         </p>
       </div>
 

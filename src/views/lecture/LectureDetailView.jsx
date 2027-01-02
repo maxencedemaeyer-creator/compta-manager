@@ -18,7 +18,7 @@ import useLecteur from '../../components/lecture/useLecteur.js'
 import { chargerPolices, useReglages } from '../../components/lecture/reglages.js'
 import { MOTEUR_VOIX } from '../../config/lectureVoix.js'
 import { TraductionTexte } from '../../components/lecture/traduction.jsx'
-import { langueDe, preparerTraducteur, traducteurDejaGarde, traduireMot, traduireTexte } from '../../utils/traducteur.js'
+import { cibleDepuis, langueDe, retenirLangue, traduireMot, traduireTexte } from '../../utils/traducteur.js'
 import { ecouterPreparation, prechargerPiper } from '../../utils/voixPiper.js'
 
 // =============================================================
@@ -31,7 +31,7 @@ import { ecouterPreparation, prechargerPiper } from '../../utils/voixPiper.js'
 //  - Pendant la lecture : phrase surlignée doucement, mot en jaune,
 //    ⟲ revient à la phrase précédente.
 //  - Aa : police, vitesse de lecture, taille, interligne, espacement, fond doux, focus.
-//  - Traduire (français ↔ anglais) : tout le texte (bouton en haut), un mot ou un passage (bulle).
+//  - Traduire (neuf langues, la dernière choisie est retenue) : tout le texte (bouton en haut), un mot ou un passage (bulle).
 //  - « Sons en couleur » : les 8 sons des cartes de la classe (utils/phonemes.js), réglage mémorisé.
 //  - Ordinateur, clavier : Espace (lire/pause), Échap (tout le texte), ← (revenir).
 // =============================================================
@@ -65,7 +65,7 @@ export default function LectureDetailView() {
   const [enregistrement, setEnregistrement] = useState(false)
   const [recadrage, setRecadrage] = useState(null) // photo d'une nouvelle page
   const [analyse, setAnalyse] = useState(null)
-  const [traduction, setTraduction] = useState(null) // null, ou langue d'origine ('fr' / 'en') : texte dans les deux langues
+  const [traduction, setTraduction] = useState(null) // null, ou { de, vers } : texte dans les deux langues
   const nouvellePage = useRef(null)
   const derniere = useRef(null) // dernière lecture lancée { debut, fin } (pour ⟲)
 
@@ -270,12 +270,11 @@ export default function LectureDetailView() {
     }
   }
 
-  // Traduire le mot touché (dans sa phrase) ou le passage choisi, vers l'autre langue
-  const traduireBulle = async (onPreparation) => {
+  // Traduire le mot touché (dans sa phrase) ou le passage choisi, vers la langue choisie
+  const traduireBulle = async (choix) => {
     const de = langueDe(texte)
-    const vers = de === 'fr' ? 'en' : 'fr'
-    const garde = await traducteurDejaGarde(de, vers)
-    await preparerTraducteur(de, vers, garde ? undefined : onPreparation)
+    const vers = cibleDepuis(de, choix)
+    if (vers === choix) retenirLangue(vers)
     if (bulle.type === 'passage') {
       const lignes = await traduireTexte(texte.slice(debut, fin), de, vers)
       return { texte: lignes.map((l) => l.cible).join(' '), langue: vers }
@@ -362,7 +361,8 @@ export default function LectureDetailView() {
                 onClick={() => {
                   lecteur.arreter()
                   effacerSelection()
-                  setTraduction((t) => (t ? null : langueDe(texte)))
+                  const de = langueDe(texte)
+                  setTraduction((t) => (t ? null : { de, vers: cibleDepuis(de) }))
                 }}
                 aria-pressed={!!traduction}
                 aria-label={traduction ? 'Revenir au texte' : 'Traduire tout le texte'}
@@ -467,9 +467,13 @@ export default function LectureDetailView() {
           ) : traduction ? (
             <TraductionTexte
               texte={texte}
-              de={traduction}
-              vers={traduction === 'fr' ? 'en' : 'fr'}
-              onChangerSens={() => setTraduction((t) => (t === 'fr' ? 'en' : 'fr'))}
+              de={traduction.de}
+              vers={traduction.vers}
+              onDe={(de) => setTraduction((t) => ({ de, vers: de === t.vers ? t.de : t.vers }))}
+              onVers={(vers) => {
+                setTraduction((t) => ({ vers, de: vers === t.de ? t.vers : t.de }))
+                if (vers !== 'fr') retenirLangue(vers)
+              }}
               taillePx={Math.min(taillePx, 28)}
               famille={police.famille}
               interligne={interligne}
@@ -542,6 +546,7 @@ export default function LectureDetailView() {
           onPhrase={lirePhrase}
           onCorriger={corrigerMot}
           onTraduire={traduireBulle}
+          langueCible={cibleDepuis(langueDe(texte))}
           onFermer={fermerBulle}
         />
       )}

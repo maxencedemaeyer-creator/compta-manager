@@ -36,7 +36,6 @@
     "three": "^0.170.0"
   },
   "devDependencies": {
-    "@browsermt/bergamot-translator": "^0.4.9",
     "@deepailab/ocr-detector": "^3.10.0",
     "@deepailab/ocr-recognizer": "^3.10.0",
     "@vitejs/plugin-react": "^4.3.3",

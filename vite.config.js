@@ -2,7 +2,6 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { INSTALLABLES } from './src/config/installables.js'
 import { fichiersOcr } from './scripts/lecture/modeles-ocr.mjs'
-import { MODELES_MOZILLA, fichiersTraduction } from './scripts/lecture/fichiers-traduction.mjs'
 
 // =============================================================
 //  Numéro de version du site
@@ -39,11 +38,10 @@ function applisInstallables() {
   }
 }
 
-// Lis-moi : modèles du moteur de lecture des photos (PaddleOCR), servis par le site sous /lecture/ocr/,
-// et moteur du traducteur, sous /lecture/traduction/v1/
+// Lis-moi : modèles du moteur de lecture des photos (PaddleOCR), servis par le site sous /lecture/ocr/
 // (fabriqués à partir des paquets npm : rien de lourd dans Git ; voir scripts/lecture/modeles-ocr.mjs)
 function modelesOcr() {
-  const fichiers = { ...fichiersOcr(), ...fichiersTraduction() }
+  const fichiers = fichiersOcr()
   const memoire = new Map()
   const contenu = (nom) => {
     if (!memoire.has(nom)) memoire.set(nom, fichiers[nom]())
@@ -71,12 +69,6 @@ function modelesOcr() {
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), fichierVersion(), applisInstallables(), modelesOcr()],
-  // Lis-moi, traducteur : les modèles viennent de chez Mozilla (même règle dans vercel.json)
-  server: {
-    proxy: {
-      '/lecture/traduction/modeles': { target: new URL(MODELES_MOZILLA).origin, changeOrigin: true, rewrite: (c) => new URL(MODELES_MOZILLA).pathname + c.replace('/lecture/traduction/modeles', '') },
-    },
-  },
   define: {
     __APP_VERSION__: JSON.stringify(VERSION),
   },

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Languages, Pencil, Play, Volume2, X } from 'lucide-react'
-import { BoutonEcouter } from './traduction.jsx'
+import { BoutonEcouter, ChoixLangue } from './traduction.jsx'
+import { ErreurTraduction, attributsLangue } from '../../utils/traducteur.js'
 
 // =============================================================
 //  Appli « Lis-moi » : petite bulle au-dessus du mot touché
@@ -9,7 +10,7 @@ import { BoutonEcouter } from './traduction.jsx'
 //             · traduire ce mot (dans sa phrase)
 //  Un passage (après un glissement) : ▶ Lire le passage · le traduire
 // =============================================================
-export default function BulleMot({ mot, ancre, passage = false, onLirePassage, onLireDIci, onEcouterMot, onPhrase, onCorriger, onTraduire, onFermer }) {
+export default function BulleMot({ mot, ancre, passage = false, onLirePassage, onLireDIci, onEcouterMot, onPhrase, onCorriger, onTraduire, langueCible, onFermer }) {
   const [edition, setEdition] = useState(null)
   const [pos, setPos] = useState(null)
   const [traduction, setTraduction] = useState(null) // { attente } | { texte, langue } | { erreur }
@@ -37,17 +38,20 @@ export default function BulleMot({ mot, ancre, passage = false, onLirePassage, o
     return () => window.removeEventListener('scroll', fermer)
   }, [onFermer, edition])
 
-  const traduire = async () => {
-    setTraduction({ attente: 'Je traduis…' })
+  const demande = useRef(0) // (langue changée en cours de route : seule la dernière demande compte)
+  const traduire = async (vers = langueCible) => {
+    const n = ++demande.current
+    const maj = (t) => n === demande.current && setTraduction(t)
+    setTraduction({ attente: 'Je traduis…', langue: vers })
     try {
-      setTraduction(await onTraduire((p) => setTraduction({ attente: `Première fois : je télécharge le traducteur… ${Math.round(p * 100)} %` })))
+      maj(await onTraduire(vers))
     } catch (e) {
       console.warn('Traducteur :', e)
-      setTraduction({ erreur: 'Pas de traduction pour le moment (connexion ?).' })
+      maj({ erreur: e instanceof ErreurTraduction ? e.message : 'Pas de traduction pour le moment.', langue: vers })
     }
   }
   const boutonTraduire = onTraduire && (
-    <button onClick={traduire} className="flex h-11 w-11 items-center justify-center rounded-xl active:bg-white/15" aria-label={passage ? 'Traduire le passage' : 'Traduire ce mot'}>
+    <button onClick={() => traduire()} className="flex h-11 w-11 items-center justify-center rounded-xl active:bg-white/15" aria-label={passage ? 'Traduire le passage' : 'Traduire ce mot'}>
       <Languages size={20} />
     </button>
   )
@@ -68,10 +72,11 @@ export default function BulleMot({ mot, ancre, passage = false, onLirePassage, o
     >
       {traduction && (
         <div className="mb-1 flex max-w-[min(26rem,calc(100vw-2rem))] items-center gap-2 rounded-xl bg-white/10 py-1 pl-3 pr-1" aria-live="polite">
-          <span lang={traduction.langue} className={`max-h-[35dvh] min-h-9 min-w-0 flex-1 overflow-y-auto py-1.5 ${traduction.texte ? 'text-lg font-semibold' : 'text-sm text-white/70'}`}>
+          <span {...(traduction.texte ? attributsLangue(traduction.langue) : {})} className={`max-h-[35dvh] min-h-9 min-w-0 flex-1 overflow-y-auto py-1.5 ${traduction.texte ? 'text-lg font-semibold' : 'text-sm text-white/70'}`}>
             {traduction.texte || traduction.attente || traduction.erreur}
           </span>
           {traduction.texte && <BoutonEcouter texte={traduction.texte} langue={traduction.langue} petit clair />}
+          <ChoixLangue sombre valeur={traduction.langue} onChange={traduire} label="Traduire en" className="h-9 w-24 shrink-0 px-2 text-sm" />
         </div>
       )}
       {passage ? (
