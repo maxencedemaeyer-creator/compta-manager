@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LANGUES, cibleDepuis, langueDe, lignesATraduire, traduireMot, traduireTexte } from '../traducteur.js'
-import { DESCRIPTIONS, traduireTextes, verifierDemande } from '../../../api/_traduction.js'
+import { DESCRIPTIONS, defautDe, traduireTextes, verifierDemande } from '../../../api/_traduction.js'
 import { lexiquePour } from '../../../api/_lexique.js'
 import handler from '../../../api/traduire.js'
 
@@ -104,6 +104,22 @@ describe('api/traduire', () => {
     vi.stubEnv('MISTRAL_API_KEY', 'cle-de-test')
     service(() => reponse({ phrase: 'I am eating an [[avocado]].', mot: '[[avocado]]' }))
     expect(await appeler({ mot: 'avocat', avant: 'Je mange un ', apres: '.', de: 'fr', vers: 'en' })).toEqual([200, { mot: 'avocado', phrase: 'I am eating an avocado.' }])
+  })
+  it('passe au modèle suivant si le premier est refusé', async () => {
+    vi.stubEnv('MISTRAL_API_KEY', 'cle-de-test')
+    vi.stubEnv('MISTRAL_MODEL_TRADUCTION', '')
+    service((_u, o) => (JSON.parse(o.body).model === 'mistral-large-4-0' ? json({}, 403) : reponse({ t1: 'Olá' })))
+    expect(await traduireTextes(['Bonjour'], 'fr', 'pt')).toEqual(['Olá'])
+  })
+  it('repère une traduction abîmée et la redemande', async () => {
+    expect(defautDe('Marie ______ une pomme. (manger)', 'Maria je jabłko. (jeść)')).toMatch('blank')
+    expect(defautDe('Je suis fatiguée, dit Marie.', 'I’m tired,')).toMatch('end')
+    expect(defautDe('Je suis fatiguée, dit Marie.', 'I’m tired,” said Marie.')).toMatch('quotation')
+    expect(defautDe('La règle', '**Linijka**')).toMatch('formatting')
+    expect(defautDe('Je suis fatiguée, dit Marie.', '„Jestem zmęczona” – mówi Marie.')).toBe(null)
+    vi.stubEnv('MISTRAL_API_KEY', 'cle-de-test')
+    service((_u, o) => reponse({ t1: /previous attempt/.test(o.body) ? 'Marie ______ an apple.' : 'Marie eats an apple.' }))
+    expect(await traduireTextes(['Marie ______ une pomme.'], 'fr', 'en')).toEqual(['Marie ______ an apple.'])
   })
   it('réessaie quand la classe va trop vite, et explique les limites', async () => {
     vi.stubEnv('MISTRAL_API_KEY', 'cle-de-test')
